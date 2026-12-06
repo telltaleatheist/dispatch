@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Runs the PHPUnit suite on the server, against the test database only.
+# Copies the plugin, the theme, the mu-plugin, the tests and the Composer files to ~/dispatch-dev/public-src on the server, installs the
+# dev tools there when composer.lock changes, then runs PHPUnit. Links (the installer's payload) are sent as the files
+# they point to. Arguments go to PHPUnit: bin/test --filter Stories
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# The server's .bashrc warns on every non-interactive login; keep that out of the results.
+exec > >(grep --line-buffered -v 'line editing not enabled') 2>&1
+# Nothing personal or secret reaches the repository: checked here, on this machine, before anything is copied.
+bin/check-public
+HOST="${DISPATCH_TEST_HOST:?Set DISPATCH_TEST_HOST to the ssh host that runs the tests}"
+DEV=dispatch-dev   # under the server user's home
+SRC=public-src     # this repo's copy there, beside the private site repo's src
+
+# The Windows installer's source and build script come too, for the tests that read them (DSP-80); a local build of
+# the installer doesn't (the tests make their own stand-in).
+COPYFILE_DISABLE=1 rsync -a --copy-links --delete --exclude=.DS_Store --exclude='/dispatch/installers/.build/' \
+	--include='/composer.json' --include='/composer.lock' --include='/phpunit.xml.dist' \
+	--include='/dispatch/***' --include='/dispatch-theme/***' --include='/tests/***' --include='/clients/***' \
+	--include='/bin/' --include='/bin/build-installer' \
+	--exclude='*' ./ "$HOST:$DEV/$SRC/"
+
+ssh "$HOST" bash -s -- "$DEV" "$SRC" "$@" <<'REMOTE'
+set -euo pipefail
+DEV="$HOME/$1"; SRC="$2"; shift 2
+cd "$DEV/$SRC"
+if [ ! -d vendor ] || ! cmp -s composer.lock "$DEV/.installed-$SRC.lock" 2>/dev/null; then
+	php8.3 "$DEV/composer.phar" install --quiet --no-interaction --no-progress
+	[ -f composer.lock ] && cp composer.lock "$DEV/.installed-$SRC.lock"
+fi
+WP_TESTS_DIR="$DEV/wp-develop/tests/phpunit" MCP_ADAPTER_DIR="$DEV/plugins/mcp-adapter" php8.3 vendor/bin/phpunit "$@"
+REMOTE

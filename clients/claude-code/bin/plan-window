@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Token use on this machine between two times, from every Claude Code transcript (DSP-157).
+
+    bin/plan-window [--json] START END [START END ...]
+
+START and END are ISO 8601 UTC, like 2026-12-04T09:00:00Z (the plan's weekly reset) and the time of a reading.
+Reads ~/.claude/projects/**/*.jsonl, subagent transcripts included. A call's usage repeats on each of its content
+blocks, so each message id is counted once per file. Prints, per window and model family: calls, input, output,
+cache read, 5-minute and 1-hour cache writes, and the cost at API list prices (PRICES, the weights). A family with no
+price here (Haiku, say) is listed apart under "unpriced" with its tokens and no cost, never priced as another.
+
+--json prints the same as one JSON object, which is what a plan reading takes (POST it to Dispatch's
+record-plan-reading, or paste it into the form on a calibration page). On another machine, send the script over ssh:
+
+    ssh laptop 'python - --json START END' < plan-window
+
+Stdlib only; it reads transcripts and nothing leaves the machine.
+"""
+import collections
+import glob
+import json
+import os
+import socket
+import sys
+
+# Per million tokens: input, output, cache read, 5-minute write, 1-hour write. API list prices for Opus 5.5 and
+# Sonnet 5.5 (2026-12); change them when Anthropic does, and a reading keeps the prices it was weighed with.
+PRICES = {
+    "opus": {"input": 4, "output": 20, "read": 0.2, "write_5m": 5, "write_1h": 8},
+    "sonnet": {"input": 2, "output": 10, "read": 0.1, "write_5m": 2.5, "write_1h": 4},
+}
+KINDS = ("input", "output", "read", "write_5m", "write_1h")
+FAMILIES = ("opus", "sonnet", "haiku", "fable")
+
+
+def family(model):
+    """A model id's family ("claude-opus-5-5" is opus); a model of no family known here keeps its own id."""
+    for f in FAMILIES:
+        if f in model:
+            return f
+    return model or "unknown"
+
+
+def usage(u):
+    """One call's tokens by kind. cache_creation splits writes by cache lifetime; older transcripts give only the
+    total, counted as 5-minute writes."""
+    cc = u.get("cache_creation") or {}
+    return {
+        "input": u.get("input_tokens", 0) or 0,
+        "output": u.get("output_tokens", 0) or 0,
+        "read": u.get("cache_read_input_tokens", 0) or 0,
+        "write_5m": (cc.get("ephemeral_5m_input_tokens", 0) if cc else u.get("cache_creation_input_tokens", 0)) or 0,
+        "write_1h": cc.get("ephemeral_1h_input_tokens", 0) or 0,
+    }
+
+
+def calls_since(first, root):
+    """Every call from first on: (file, message id) -> (timestamp, tokens by kind, model)."""
+    calls = {}
+    for f in glob.glob(os.path.join(root, "**", "*.jsonl"), recursive=True):
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if '"usage"' not in line:
+                    continue
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                m = d.get("message") or {}
+                u, ts = m.get("usage"), d.get("timestamp", "")
+                if isinstance(u, dict) and ts >= first:
+                    calls[(f, m.get("id") or ts)] = (ts, usage(u), m.get("model") or "")
+    return calls
+
+
+def window(calls, start, end):
+    """Totals by family for calls in [start, end): the priced families with their cost, and the unpriced apart."""
+    by = collections.defaultdict(collections.Counter)
+    for ts, tokens, model in calls.values():
+        if start <= ts < end and any(tokens.values()):
+            c = by[family(model)]
+            c["calls"] += 1
+            c.update(tokens)
+    priced, unpriced, usd = {}, {}, 0.0
+    for fam, c in sorted(by.items()):
+        row = {k: c[k] for k in ("calls",) + KINDS}
+        if fam in PRICES:
+            row["usd"] = round(sum(PRICES[fam][k] * c[k] for k in KINDS) / 1e6, 2)
+            usd += row["usd"]
+            priced[fam] = row
+        else:
+            unpriced[fam] = row
+    raw = sum(c[k] for c in by.values() for k in KINDS)
+    return {"start": start, "end": end, "families": priced, "unpriced": unpriced, "raw": raw, "usd": round(usd, 2)}
+
+
+def main(argv):
+    as_json = "--json" in argv
+    argv = [a for a in argv if a != "--json"]
+    if len(argv) < 2 or len(argv) % 2:
+        sys.exit(__doc__)
+    pairs = list(zip(argv[0::2], argv[1::2]))
+    calls = calls_since(min(a for a, _ in pairs), os.path.expanduser("~/.claude/projects"))
+    windows = [window(calls, a, b) for a, b in pairs]
+    if as_json:
+        print(json.dumps({"machine": socket.gethostname(), "prices": PRICES, "windows": windows}))
+        return
+    for w in windows:
+        print(f"{w['start']} to {w['end']}")
+        for fam, row in list(w["families"].items()) + list(w["unpriced"].items()):
+            cost = f", usd {row['usd']:.2f}" if "usd" in row else ", no price here: left out of usd"
+            print(f"  {fam}: " + ", ".join(f"{k} {row[k]:,}" for k in ("calls",) + KINDS) + cost)
+        print(f"  raw tokens {w['raw']:,}, total usd {w['usd']:.2f}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

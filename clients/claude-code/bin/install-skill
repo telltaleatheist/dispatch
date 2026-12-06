@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Installs the Dispatch skill (skill/: SKILL.md and the reference files it points to, DSP-97) for Claude
+# Code, with the watcher beside it (skill/dispatch-watch, a link to bin/dispatch-watch).
+#   Mac (this machine): ~/.claude/skills/dispatch is a symlink to the repo's folder, so a pull updates it.
+#   PC: copies at C:\Users\<user>\.claude\skills\dispatch\, sent over ssh and checked by checksum.
+# Usage: bin/install-skill here | mac | pc | both     (here: this machine, from its own clone, linked like the Mac)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+SRC="$PWD/skill"
+what="${1:-both}"
+
+if [ "$what" = here ] || [ "$what" = mac ] || [ "$what" = both ]; then
+	mkdir -p "$HOME/.claude/skills"
+	dest="$HOME/.claude/skills/dispatch"
+	if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$SRC" ]; then
+		echo "mac: already linked"
+	elif [ -e "$dest" ]; then
+		echo "mac: $dest exists and isn't the link; look at it first" >&2; exit 1
+	else
+		ln -s "$SRC" "$dest" && echo "mac: linked $dest -> $SRC"
+	fi
+fi
+
+if [ "$what" = pc ] || [ "$what" = both ]; then
+	ssh pc 'powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path $HOME\.claude\skills\dispatch | Out-Null"' >/dev/null
+	for f in $(cd "$SRC" && ls *.md) dispatch-watch; do   # the whole folder
+		scp -q "$SRC/$f" "pc:.claude/skills/dispatch/$f"   # byte for byte (a link is followed); the checksum below proves it
+		want=$(shasum -a 256 "$SRC/$f" | cut -d' ' -f1)
+		got=$(ssh pc "powershell -NoProfile -Command \"(Get-FileHash \$HOME\\.claude\\skills\\dispatch\\$f -Algorithm SHA256).Hash\"" 2>/dev/null | tr -d '\r' | tr 'A-F' 'a-f' | grep -oE '[0-9a-f]{64}' || true)
+		[ "$want" = "$got" ] && echo "pc: copied $f, checksum matches" || { echo "pc: $f checksum differs (want $want, got ${got:-nothing})" >&2; exit 1; }
+	done
+fi

@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Watches a Dispatch project live and prints one line per event, the moment it happens (DSP-24).
+
+  bin/dispatch-watch --project DSP [--story DSP-24] [--agent NAME] [--kind comment] [--people]
+                     [--since CURSOR] [--cursor-file PATH]
+
+Made for Claude Code's Monitor tool: each line wakes the waiting agent. --people keeps only what people did on the
+website and answers to questions, so an agent waiting on the owner hears their answer or comment at once. --kind can be given
+more than once, or as a comma list (comment,question_answered). It reads Dispatch's event stream (Server-Sent Events,
+GET /wp-json/dispatch/v1/stream), which ends every 25 seconds or so; it reconnects on its own and resumes from the
+last event it saw, so nothing is missed or printed twice. --since starts from a cursor (an event's id) instead of now.
+--cursor-file keeps the cursor in a file and starts from it, so a watch started again (a Monitor re-armed after it
+expires) goes on where the last one stopped.
+
+It finds Dispatch the way the token hook does: DISPATCH_URL, or the dispatch MCP server in ~/.claude.json. The key is
+DISPATCH_KEY (or else the key file ~/.config/dispatch/key the Linux setup saves) and the name DISPATCH_AGENT, as for
+the MCP server. Quiet: nothing but events and plain errors. A
+refusal (a wrong key, an unknown project or kind) ends it with exit code 1; a dropped connection or a busy server is
+said once and retried. Python 3, standard library only.
+"""
+import argparse
+import base64
+import json
+import os
+import signal
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HOME = os.path.expanduser("~")
+READ_TIMEOUT = 60      # seconds with nothing from the server before it counts as dropped (a request holds about 25)
+MAX_WAIT = 60          # the longest pause between retries
+TEXT_MAX = 300         # characters of an event's text on its line
+
+
+def dispatch_key():
+    """DISPATCH_KEY, or else the key file the Linux setup saves (DSP-81)."""
+    k = os.environ.get("DISPATCH_KEY", "").strip()
+    if not k:
+        try:
+            with open(os.path.join(HOME, ".config", "dispatch", "key"), encoding="utf-8") as f:
+                k = "".join(f.read().split())
+        except OSError:
+            k = ""
+    return k
+
+
+def say(msg):
+    print(msg, flush=True)
+
+
+def endpoint():
+    """The stream's address, from the MCP server the agent already uses (so no address lives in this script)."""
+    url = os.environ.get("DISPATCH_URL")
+    if not url:
+        try:
+            # The server is "dsp" (the Claude app reserves "dispatch"); a machine set up before may still say "dispatch".
+            with open(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or HOME, ".claude.json"), encoding="utf-8") as f:
+                servers = json.load(f)["mcpServers"]
+            url = next(servers[s]["url"] for s in ("dsp", "dispatch") if s in servers)
+        except (OSError, ValueError, KeyError, TypeError, StopIteration):
+            return None
+    return url.split("/wp-json/")[0] + "/wp-json/dispatch/v1/stream"
+
+
+def line(e):
+    """One event as one plain line: story, kind, subject, who, and what was said."""
+    by = e.get("by") or {}
+    who = by.get("agent") or by.get("user") or "someone"
+    if by.get("agent") == "web" and by.get("user"):
+        who = f"{by['user']} on the website"
+    parts = [p for p in (e.get("story"), e.get("kind"), e.get("subject")) if p]
+    out = " ".join(parts) + f" by {who}"
+    text = " ".join(str(e.get("text") or "").split())
+    if len(text) > TEXT_MAX:
+        text = text[:TEXT_MAX - 3] + "..."
+    return out + (f": {text}" if text else "")
+
+
+class Watch:
+    def __init__(self, args):
+        self.url = endpoint()
+        self.args = args
+        self.cursor = args.since
+        if self.cursor is None and args.cursor_file:
+            try:
+                with open(args.cursor_file, encoding="utf-8") as f:
+                    saved = f.read().strip()
+                self.cursor = int(saved) if saved.isdigit() else None
+            except OSError:
+                pass
+        self.retry = float(os.environ.get("DISPATCH_WATCH_RETRY", "3"))
+        self.failing = None  # the error last said, so an outage is said once
+
+    def query(self):
+        q = {"project": self.args.project}
+        if self.args.story:
+            q["story"] = self.args.story
+        if self.args.agent:
+            q["agent"] = self.args.agent
+        kinds = [k.strip() for ks in self.args.kind or [] for k in ks.split(",") if k.strip()]
+        if kinds:
+            q["kinds"] = ",".join(kinds)
+        if self.args.people:
+            q["people"] = "1"
+        return self.url + "?" + urllib.parse.urlencode(q)
+
+    def request(self):
+        headers = {
+            "Accept": "text/event-stream",
+            "Cache-Control": "no-cache",
+            "Authorization": "Basic " + dispatch_key(),
+            "X-Dispatch-Agent": os.environ.get("DISPATCH_AGENT") or "dispatch-watch",
+        }
+        if self.cursor is not None:
+            headers["Last-Event-ID"] = str(self.cursor)
+        return urllib.request.Request(self.query(), headers=headers)
+
+    def fail(self, msg):
+        if msg != self.failing:
+            say(f"dispatch-watch: {msg}")
+        self.failing = msg
+
+    def run(self):
+        if not self.url:
+            say("dispatch-watch: can't find Dispatch: set DISPATCH_URL, or add the dispatch MCP server to ~/.claude.json.")
+            return 1
+        if not dispatch_key():
+            say("dispatch-watch: DISPATCH_KEY is not set (and there's no ~/.config/dispatch/key); start a new terminal so it is loaded.")
+            return 1
+        wait, early = self.retry, 0
+        while True:
+            try:
+                with urllib.request.urlopen(self.request(), timeout=READ_TIMEOUT) as resp:
+                    if not (resp.headers.get("Content-Type") or "").startswith("text/event-stream"):
+                        raise ValueError("Dispatch didn't answer with an event stream (is the stream deployed?).")
+                    ended = self.read(resp)
+                if ended:
+                    self.failing, early = None, 0
+                    wait = self.retry
+                    continue  # the server ended the request, as it does every 25 seconds or so: go on at once
+                early += 1  # cut off before its closing cursor: go on from the last event, after a pause
+                if early >= 3:
+                    self.fail("the stream keeps ending early. Retrying.")
+            except urllib.error.HTTPError as err:
+                msg = self.message(err)
+                if err.code == 503:
+                    self.fail(f"{msg} Retrying.")
+                    wait = max(wait, float(err.headers.get("Retry-After") or wait))
+                elif 400 <= err.code < 500:
+                    say(f"dispatch-watch: {msg}")
+                    return 1
+                else:
+                    self.fail(f"Dispatch answered {err.code}: {msg} Retrying.")
+            except (urllib.error.URLError, OSError) as err:
+                reason = getattr(err, "reason", None) or err
+                self.fail(f"lost the connection to Dispatch ({reason}). Retrying.")
+            except ValueError as err:
+                self.fail(f"{err} Retrying.")
+            time.sleep(wait)
+            wait = min(MAX_WAIT, wait * 2)
+
+    @staticmethod
+    def message(err):
+        try:
+            body = json.loads(err.read().decode("utf-8", "replace"))
+            return str(body.get("message") or body.get("code") or err.reason)
+        except (ValueError, OSError, AttributeError):
+            return str(err.reason)
+
+    def read(self, resp):
+        """Reads frames until the server ends the request; prints events and keeps the cursor. True when the request
+        ended as it should, with the closing cursor."""
+        fields = {}
+        data = []
+        ended = False
+        for raw in resp:
+            text = raw.decode("utf-8", "replace").rstrip("\r\n")
+            if text == "":
+                if data or "id" in fields:
+                    self.frame(fields, "\n".join(data))
+                    ended = fields.get("event") == "cursor"
+                fields, data = {}, []
+                continue
+            if text.startswith(":"):
+                continue
+            name, _, value = text.partition(":")
+            value = value[1:] if value.startswith(" ") else value
+            if name == "data":
+                data.append(value)
+            elif name == "retry" and value.isdigit():
+                self.retry = max(1.0, int(value) / 1000)
+            elif name in ("id", "event"):
+                fields[name] = value
+        return ended
+
+    def frame(self, fields, data):
+        kind = fields.get("event", "message")
+        if kind == "error":
+            try:
+                say(f"dispatch-watch: {json.loads(data)['message']}")
+            except (ValueError, KeyError, TypeError):
+                say(f"dispatch-watch: {data}")
+        elif kind != "cursor":
+            try:
+                say(line(json.loads(data)))
+            except (ValueError, TypeError, AttributeError):
+                pass
+        if fields.get("id", "").isdigit():
+            self.cursor = int(fields["id"])
+            self.save()
+
+    def save(self):
+        """Keeps the cursor in --cursor-file, so a watch started again (a Monitor re-armed) goes on from it."""
+        if not self.args.cursor_file:
+            return
+        try:
+            tmp = self.args.cursor_file + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(f"{self.cursor}\n")
+            os.replace(tmp, self.args.cursor_file)
+        except OSError as err:
+            self.fail(f"can't keep the cursor in {self.args.cursor_file} ({err.strerror}).")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="dispatch-watch", description="Prints one line per Dispatch event, as it happens.")
+    p.add_argument("--project", required=True, help="the project key, like DSP")
+    p.add_argument("--story", help="only this story's events (its questions and comments included)")
+    p.add_argument("--agent", help="only events by this agent")
+    p.add_argument("--kind", action="append", help="only this kind of event (again, or a comma list, for more)")
+    p.add_argument("--people", action="store_true", help="only what people did on the website, and answers to questions")
+    p.add_argument("--since", type=int, help="start after this cursor (an event's id) instead of now")
+    p.add_argument("--cursor-file", help="keep the cursor in this file and start from it, so a watch started again misses nothing")
+    args = p.parse_args()
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+    try:
+        return Watch(args).run()
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

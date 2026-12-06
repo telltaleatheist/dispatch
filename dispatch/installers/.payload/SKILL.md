@@ -1,0 +1,1 @@
+../../../clients/claude-code/skill/SKILL.md

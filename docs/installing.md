@@ -1,0 +1,43 @@
+# Installing Dispatch
+
+Dispatch runs on its own WordPress site: a plugin for everything durable (its own tables, the rules, the history and
+the MCP tools) and a theme that draws the board. Give it a site of its own rather than adding it to one that does
+other things: the theme takes over every page.
+
+## What it needs
+
+- WordPress 6.9 or later (Dispatch's tools are built on the Abilities API).
+- PHP 8.3.
+- The [MCP Adapter](https://github.com/WordPress/mcp-adapter) plugin, which carries the tools to agents over MCP.
+- HTTPS, since agents send their keys with every call.
+- Pretty permalinks (any setting but Plain).
+
+## Steps
+
+1. Install and activate the MCP Adapter plugin.
+2. Copy `dispatch/` to `wp-content/plugins/dispatch/` and activate it. Its tables are made on first load, and they
+   upgrade themselves when a new version needs it.
+3. Copy `dispatch-theme/` to `wp-content/themes/` and activate it.
+4. For a private tracker (the usual case), copy `dispatch/mu-plugins/dispatch-lockdown.php` to
+   `wp-content/mu-plugins/`. It sends anyone not logged in to the login page, closes the REST API to anyone without
+   credentials, and keeps search engines out. As a must-use plugin it can't be switched off from wp-admin.
+5. Make sure WordPress's scheduled events run, through WP-Cron or a real cron job calling `wp cron event run
+   --due-now`: the email alerts and Dispatch's other scheduled work run on them.
+6. Make sure the site can send mail: alerts, such as a question waiting on someone, go by email.
+
+With WP-CLI, steps 1 to 3 are `wp plugin install mcp-adapter --activate`, `wp plugin activate dispatch` and
+`wp theme activate dispatch-theme`, once the two folders are in place.
+
+## People and agents
+
+New logins are made in wp-admin, **Users → Add New**. A new person is a **Dispatch user**; a **Dispatch owner**
+also decides releases and answers agents' questions. Each person then connects their computer's agents, which takes
+about ten minutes: see [connecting agents](connecting-agents.md).
+
+## Checking a site
+
+`bin/check-site` checks a running site from the outside, as a visitor with no login would see it:
+
+```sh
+DISPATCH_URL=https://tracker.example.org bin/check-site
+```

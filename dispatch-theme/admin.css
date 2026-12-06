@@ -1,0 +1,349 @@
+/*
+ * The back end in Dispatch's look (DSP-79): loaded on every back-end page after WordPress's own styles, by admin.php.
+ * The colors and the heading font are the theme's: style.css's @font-face and :root rules are printed just before
+ * this file, so every var(--…) here is the same one the site uses. WordPress's own buttons, focus rings and checkboxes
+ * follow --wp-admin-theme-color, which admin.php sets to the theme's amber.
+ *
+ * The bar and the menu are styled everywhere; the page itself (forms, tables, notices, panels) only where <body>
+ * has the dispatch-admin class, which the block editor's screens don't get.
+ */
+
+/* ---------- the page ---------- */
+html.wp-toolbar, body.dispatch-admin, .dispatch-admin #wpwrap, .dispatch-admin #wpcontent, .dispatch-admin #wpbody,
+.dispatch-admin #wpbody-content { background: var(--bg); }
+body.dispatch-admin { color: var(--text); color-scheme: dark;
+                      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.dispatch-admin a { color: var(--link); }
+.dispatch-admin a:hover, .dispatch-admin a:active, .dispatch-admin a:focus { color: var(--accent2); }
+.dispatch-admin a:focus { box-shadow: 0 0 0 2px var(--accent); outline: 0; border-radius: 2px; }
+.dispatch-admin h1, .dispatch-admin h2, .dispatch-admin h3, .dispatch-admin h4 { color: #fff; }
+.dispatch-admin .wrap h1, .dispatch-admin .wrap .wp-heading-inline, .dispatch-admin .wrap > h2:first-child {
+  font: 700 28px/1.2 "Saira Condensed", "Arial Narrow", system-ui, sans-serif; text-transform: uppercase;
+  letter-spacing: .06em; color: #fff; }
+.dispatch-admin .wrap h2, .dispatch-admin .postbox .hndle, .dispatch-admin .postbox h2, .dispatch-admin .card .title {
+  font: 700 20px/1.25 "Saira Condensed", "Arial Narrow", system-ui, sans-serif; text-transform: uppercase;
+  letter-spacing: .05em; color: #fff; }
+.dispatch-admin .wrap h3 { color: var(--accent2); }
+.dispatch-admin p, .dispatch-admin li, .dispatch-admin dd, .dispatch-admin dt, .dispatch-admin label,
+.dispatch-admin .form-table th, .dispatch-admin .form-table td { color: var(--text); }
+.dispatch-admin .description, .dispatch-admin p.description, .dispatch-admin .form-wrap p, .dispatch-admin .howto,
+.dispatch-admin .subsubsub, .dispatch-admin .count, .dispatch-admin .displaying-num, .dispatch-admin #wpfooter,
+.dispatch-admin #wpfooter p, .dispatch-admin .row-actions, .dispatch-admin .row-actions span { color: var(--muted); }
+.dispatch-admin hr { border-color: var(--line); }
+.dispatch-admin code, .dispatch-admin kbd { background: var(--code); border: 1px solid var(--line); border-radius: 5px;
+  color: var(--text); padding: 1px 5px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+.dispatch-admin pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+  padding: 10px 12px; overflow-x: auto; }
+.dispatch-admin pre code { border: 0; padding: 0; background: none; }
+.dispatch-admin ::selection { background: var(--accent); color: #15110a; }
+
+/* ---------- buttons: amber for the main one, outlined for the rest ---------- */
+.dispatch-admin.wp-core-ui .button, .dispatch-admin.wp-core-ui .button-secondary, .dispatch-admin .wrap .page-title-action {
+  background: transparent; border: 1px solid var(--line); border-radius: 7px; color: var(--text); box-shadow: none;
+  text-shadow: none; }
+.dispatch-admin.wp-core-ui .button:hover, .dispatch-admin.wp-core-ui .button-secondary:hover,
+.dispatch-admin .wrap .page-title-action:hover {
+  background: var(--panel); border-color: var(--accent); color: var(--accent2); }
+.dispatch-admin.wp-core-ui .button:focus, .dispatch-admin.wp-core-ui .button-secondary:focus,
+.dispatch-admin .wrap .page-title-action:focus {
+  background: transparent; border-color: var(--accent); color: var(--accent2); box-shadow: 0 0 0 1px var(--accent); }
+.dispatch-admin.wp-core-ui .button:active, .dispatch-admin.wp-core-ui .button-secondary:active {
+  background: var(--panel2); border-color: var(--accent); color: var(--accent2); }
+.dispatch-admin.wp-core-ui .button-primary {
+  background: var(--accent); border: 1px solid var(--accent); border-radius: 7px; color: #15110a; text-shadow: none;
+  box-shadow: none; font-family: "Saira Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 700;
+  font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
+.dispatch-admin.wp-core-ui .button-primary:hover, .dispatch-admin.wp-core-ui .button-primary:active {
+  background: var(--accent2); border-color: var(--accent2); color: #15110a; }
+.dispatch-admin.wp-core-ui .button-primary:focus {
+  background: var(--accent2); border-color: var(--accent2); color: #15110a;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.dispatch-admin.wp-core-ui .button-primary.button-hero, .dispatch-admin.wp-core-ui .button-hero {
+  font-size: 20px; padding: 6px 28px; min-height: 46px; line-height: 1.6; }
+.dispatch-admin.wp-core-ui .button:disabled, .dispatch-admin.wp-core-ui .button.disabled,
+.dispatch-admin.wp-core-ui .button-primary:disabled, .dispatch-admin.wp-core-ui .button-primary.disabled {
+  background: var(--panel) !important; border-color: var(--line) !important; color: var(--muted) !important; }
+.dispatch-admin.wp-core-ui .button.delete, .dispatch-admin.wp-core-ui .button-link-delete, .dispatch-admin .submitdelete,
+.dispatch-admin .row-actions .delete a, .dispatch-admin .row-actions .trash a { color: var(--red); }
+.dispatch-admin.wp-core-ui .button.delete:hover { border-color: var(--red); color: var(--red); background: #241615; }
+.dispatch-admin.wp-core-ui .button-link { color: var(--link); }
+.dispatch-admin.wp-core-ui .button-link:hover { color: var(--accent2); }
+
+/* ---------- forms ---------- */
+.dispatch-admin input[type=text], .dispatch-admin input[type=password], .dispatch-admin input[type=email],
+.dispatch-admin input[type=url], .dispatch-admin input[type=number], .dispatch-admin input[type=search],
+.dispatch-admin input[type=tel], .dispatch-admin input[type=date], .dispatch-admin input[type=datetime-local],
+.dispatch-admin input[type=time], .dispatch-admin input[type=month], .dispatch-admin input[type=week],
+.dispatch-admin input[type=color], .dispatch-admin textarea, .dispatch-admin select, .dispatch-admin.wp-core-ui select {
+  background-color: var(--code); border: 1px solid var(--line); border-radius: 7px; color: var(--text); box-shadow: none; }
+.dispatch-admin input::placeholder, .dispatch-admin textarea::placeholder { color: var(--muted); opacity: 1; }
+.dispatch-admin input[type=text]:focus, .dispatch-admin input[type=password]:focus, .dispatch-admin input[type=email]:focus,
+.dispatch-admin input[type=url]:focus, .dispatch-admin input[type=number]:focus, .dispatch-admin input[type=search]:focus,
+.dispatch-admin input[type=tel]:focus, .dispatch-admin input[type=date]:focus, .dispatch-admin textarea:focus,
+.dispatch-admin select:focus, .dispatch-admin.wp-core-ui select:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); outline: 0; color: var(--text); }
+.dispatch-admin input[readonly], .dispatch-admin input:disabled, .dispatch-admin textarea[readonly],
+.dispatch-admin textarea:disabled, .dispatch-admin select:disabled, .dispatch-admin.wp-core-ui select:disabled {
+  background-color: var(--panel); color: var(--muted); border-color: var(--line); }
+/* the select's arrow, light on the dark box */
+.dispatch-admin select, .dispatch-admin.wp-core-ui select {
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%206l5%205%205-5%202%201-7%207-7-7%202-1z%22%20fill%3D%22%238d95a3%22%2F%3E%3C%2Fsvg%3E");
+  background-repeat: no-repeat; background-position: right 8px top 55%; background-size: 16px 16px; }
+.dispatch-admin.wp-core-ui select:hover { color: var(--accent2); }
+.dispatch-admin input[type=checkbox], .dispatch-admin input[type=radio] {
+  background: var(--code); border: 1px solid var(--muted); box-shadow: none; }
+.dispatch-admin input[type=checkbox]:checked, .dispatch-admin input[type=radio]:checked {
+  background: var(--accent); border-color: var(--accent); }
+.dispatch-admin input[type=checkbox]:checked::before {
+  content: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M14.83%204.89l1.34.94-5.81%208.38H9.02L5.78%209.67l1.34-1.25%202.57%202.4z%27%20fill%3D%27%2315110a%27%2F%3E%3C%2Fsvg%3E") / ''; }
+.dispatch-admin input[type=radio]:checked::before { background-color: #15110a; }
+.dispatch-admin input[type=checkbox]:focus, .dispatch-admin input[type=radio]:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.dispatch-admin .form-table { border-top: 0; }
+.dispatch-admin .form-table th { font-weight: 600; }
+.dispatch-admin fieldset legend, .dispatch-admin .form-table fieldset label { color: var(--text); }
+/* the password box and its strength meter, as on the login page */
+.dispatch-admin #pass-strength-result { background: var(--code); border: 1px solid var(--line); border-radius: 7px; color: var(--text); }
+.dispatch-admin #pass-strength-result.short, .dispatch-admin #pass-strength-result.bad { background: #3a1f1c; border-color: var(--red); }
+.dispatch-admin #pass-strength-result.good { background: #3a2c10; border-color: var(--accent); }
+.dispatch-admin #pass-strength-result.strong { background: #1d3320; border-color: var(--green); }
+.dispatch-admin #pass1.short, .dispatch-admin #pass1.bad { border-color: var(--red); }
+.dispatch-admin #pass1.good { border-color: var(--accent); }
+.dispatch-admin #pass1.strong { border-color: var(--green); }
+
+/* ---------- panels: WordPress's boxes as the site's panels ---------- */
+.dispatch-admin .postbox, .dispatch-admin .card, .dispatch-admin .stuffbox, .dispatch-admin .welcome-panel,
+.dispatch-admin .plugin-card, .dispatch-admin .wp-filter, .dispatch-admin .health-check-accordion,
+.dispatch-admin .community-events, .dispatch-admin #dashboard-widgets .postbox-container .empty-container {
+  background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: none; color: var(--text); }
+.dispatch-admin .postbox-header, .dispatch-admin .postbox .inside, .dispatch-admin .plugin-card-bottom {
+  border-color: var(--line); background: transparent; }
+.dispatch-admin .postbox .handle-order-higher, .dispatch-admin .postbox .handle-order-lower,
+.dispatch-admin .postbox .handlediv { color: var(--muted); }
+.dispatch-admin #screen-meta, .dispatch-admin #contextual-help-back, .dispatch-admin .contextual-help-tabs .active {
+  background: var(--panel); border-color: var(--line); color: var(--text); box-shadow: none; }
+.dispatch-admin #screen-meta-links .show-settings {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 7px; color: var(--muted); box-shadow: none; }
+.dispatch-admin #screen-meta-links .show-settings:hover, .dispatch-admin #screen-meta-links .show-settings:focus {
+  color: var(--accent2); border-color: var(--accent); }
+.dispatch-admin #screen-meta-links .show-settings::after { color: inherit; }
+.dispatch-admin .contextual-help-tabs ul li a { color: var(--link); }
+.dispatch-admin .contextual-help-tabs .active a { color: var(--text); }
+.dispatch-admin .nav-tab-wrapper, .dispatch-admin .wrap h2.nav-tab-wrapper { border-bottom-color: var(--line); }
+.dispatch-admin .nav-tab { background: var(--panel); border-color: var(--line); color: var(--muted); }
+.dispatch-admin .nav-tab:hover, .dispatch-admin .nav-tab:focus { background: var(--panel2); color: var(--accent2); }
+.dispatch-admin .nav-tab-active, .dispatch-admin .nav-tab-active:hover, .dispatch-admin .nav-tab-active:focus {
+  background: var(--bg); border-bottom-color: var(--bg); color: #fff; }
+
+/* ---------- notices: on the dark panel, with the site's colored edge ---------- */
+.dispatch-admin .notice, .dispatch-admin div.updated, .dispatch-admin div.error, .dispatch-admin .update-nag,
+.dispatch-admin .notice-alt, .dispatch-admin .update-message {
+  background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--link); border-radius: 8px;
+  box-shadow: none; color: var(--text); }
+.dispatch-admin .notice p, .dispatch-admin div.updated p, .dispatch-admin div.error p { color: var(--text); }
+.dispatch-admin .notice-success, .dispatch-admin div.updated { border-left-color: var(--green); background: #15241a; }
+.dispatch-admin .notice-error, .dispatch-admin div.error { border-left-color: var(--red); background: #241615; }
+.dispatch-admin .notice-warning, .dispatch-admin .update-nag, .dispatch-admin .update-message { border-left-color: var(--accent); background: #241d10; }
+.dispatch-admin .notice-info { border-left-color: var(--link); }
+.dispatch-admin .notice-dismiss::before { color: var(--muted); }
+.dispatch-admin .notice-dismiss:hover::before, .dispatch-admin .notice-dismiss:focus::before { color: var(--accent2); }
+
+/* ---------- tables ---------- */
+.dispatch-admin .widefat { background: var(--panel); border: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+.dispatch-admin .widefat td, .dispatch-admin .widefat th, .dispatch-admin .widefat td p, .dispatch-admin .widefat td ol,
+.dispatch-admin .widefat td ul, .dispatch-admin .widefat th p { color: var(--text); }
+.dispatch-admin .widefat thead th, .dispatch-admin .widefat thead td, .dispatch-admin .widefat tfoot th,
+.dispatch-admin .widefat tfoot td { border-color: var(--line); color: var(--muted); }
+.dispatch-admin .widefat thead th a, .dispatch-admin .widefat tfoot th a { color: var(--muted); }
+.dispatch-admin .widefat thead th a:hover, .dispatch-admin .widefat tfoot th a:hover { color: var(--accent2); }
+.dispatch-admin .widefat td, .dispatch-admin .widefat th { border-color: var(--line); }
+.dispatch-admin .striped > tbody > :nth-child(odd), .dispatch-admin ul.striped > :nth-child(odd),
+.dispatch-admin .alternate { background: var(--panel2); }
+.dispatch-admin .striped > tbody > :nth-child(even) { background: var(--panel); }
+.dispatch-admin .wp-list-table tbody tr:hover { background: #20242c; }
+.dispatch-admin .wp-list-table .column-primary strong, .dispatch-admin .wp-list-table .row-title,
+.dispatch-admin .wp-list-table strong a { color: #fff; }
+.dispatch-admin .sorting-indicator::before { color: var(--muted); }
+.dispatch-admin .subsubsub a { color: var(--link); }
+.dispatch-admin .subsubsub a.current { color: #fff; }
+.dispatch-admin .tablenav .tablenav-pages a, .dispatch-admin .tablenav-pages-navspan {
+  background: transparent; border-color: var(--line); color: var(--text); }
+/* plugins: the active ones marked with the amber edge */
+.dispatch-admin .plugins tr, .dispatch-admin .plugins .inactive td, .dispatch-admin .plugins .inactive th,
+.dispatch-admin .plugins .active td, .dispatch-admin .plugins .active th { background: var(--panel); }
+.dispatch-admin .plugins .active td, .dispatch-admin .plugins .active th { background: var(--panel2); }
+.dispatch-admin .plugins .active th.check-column { border-left-color: var(--accent); }
+.dispatch-admin .plugins .plugin-update-tr .plugin-update { background: var(--panel2); box-shadow: none; }
+.dispatch-admin .plugins .plugin-title strong, .dispatch-admin .plugins .theme-title strong { color: #fff; }
+
+/* ---------- the footer ---------- */
+.dispatch-admin #wpfooter { border-top: 1px solid var(--line); }
+.dispatch-admin #wpfooter a { color: var(--muted); }
+
+/* ---------- the media library and its window ---------- */
+.dispatch-admin .media-modal-content, .dispatch-admin .media-frame-content, .dispatch-admin .media-frame-router,
+.dispatch-admin .media-frame-title, .dispatch-admin .media-frame-toolbar .media-toolbar,
+.dispatch-admin .attachments-browser .media-toolbar, .dispatch-admin .media-frame .media-toolbar,
+.dispatch-admin .uploader-inline, .dispatch-admin .media-sidebar, .dispatch-admin .media-frame-menu .media-menu,
+.dispatch-admin .edit-attachment-frame .attachment-media-view, .dispatch-admin .edit-attachment-frame .attachment-info {
+  background: var(--panel); border-color: var(--line); color: var(--text); }
+.dispatch-admin .media-modal-content .media-frame-title h1, .dispatch-admin .media-frame-title h2 {
+  font: 700 22px/1.3 "Saira Condensed", "Arial Narrow", system-ui, sans-serif; text-transform: uppercase;
+  letter-spacing: .05em; color: #fff; }
+.dispatch-admin .media-router .media-menu-item { color: var(--muted); }
+.dispatch-admin .media-router .media-menu-item.active, .dispatch-admin .media-router .media-menu-item:hover { color: var(--accent2); }
+.dispatch-admin .media-router .media-menu-item.active::after { background: var(--accent); }
+.dispatch-admin .media-modal-close .media-modal-icon::before, .dispatch-admin .media-sidebar h2,
+.dispatch-admin .attachment-details label .name, .dispatch-admin .media-sidebar .setting .name { color: var(--muted); }
+.dispatch-admin .attachment-preview { background: var(--panel2); }
+.dispatch-admin .attachment.details { box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 7px var(--accent); }
+.dispatch-admin .attachment.details .check, .dispatch-admin .media-progress-bar div, .dispatch-admin .media-item .bar {
+  background-color: var(--accent); }
+
+/* ---------- the top bar: Dispatch's name and mark, as on the site's own bar ---------- */
+#wpadminbar { background: #07080a; box-shadow: inset 0 -1px 0 var(--line); color: var(--text); }
+#wpadminbar .ab-item, #wpadminbar a.ab-item, #wpadminbar > #wp-toolbar span.ab-label,
+#wpadminbar > #wp-toolbar span.noticon { color: var(--text); }
+#wpadminbar .ab-icon, #wpadminbar .ab-icon::before, #wpadminbar .ab-item::before, #wpadminbar .ab-item::after,
+#wpadminbar #adminbarsearch::before { color: var(--muted); }
+#wpadminbar:not(.mobile) .ab-top-menu > li:hover > .ab-item, #wpadminbar:not(.mobile) .ab-top-menu > li > .ab-item:focus,
+#wpadminbar.nojq .quicklinks .ab-top-menu > li > .ab-item:focus, #wpadminbar.nojs .ab-top-menu > li.menupop:hover > .ab-item,
+#wpadminbar .ab-top-menu > li.menupop.hover > .ab-item {
+  background: var(--panel); color: var(--accent2); }
+#wpadminbar:not(.mobile) > #wp-toolbar li:hover span.ab-label, #wpadminbar:not(.mobile) > #wp-toolbar li.hover span.ab-label,
+#wpadminbar:not(.mobile) > #wp-toolbar a:focus span.ab-label, #wpadminbar:not(.mobile) li:hover .ab-icon::before,
+#wpadminbar:not(.mobile) li:hover .ab-item::before, #wpadminbar:not(.mobile) li:hover .ab-item::after,
+#wpadminbar li:hover .ab-icon::before, #wpadminbar li.hover .ab-icon::before, #wpadminbar li a:focus .ab-icon::before {
+  color: var(--accent2); }
+#wpadminbar .menupop .ab-sub-wrapper { background: var(--panel2); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+#wpadminbar .quicklinks .menupop ul.ab-sub-secondary, #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu { background: var(--panel); }
+#wpadminbar .ab-submenu .ab-item, #wpadminbar .quicklinks .menupop ul li a, #wpadminbar .quicklinks .menupop.hover ul li a,
+#wpadminbar.nojs .quicklinks .menupop:hover ul li a { color: var(--text); }
+#wpadminbar .quicklinks .menupop ul li a:hover, #wpadminbar .quicklinks .menupop ul li a:focus,
+#wpadminbar .quicklinks .menupop.hover ul li a:hover, #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+#wpadminbar.nojs .quicklinks .menupop:hover ul li a:hover { color: var(--accent2); }
+#wpadminbar #wp-admin-bar-user-info .display-name { color: #fff; }
+#wpadminbar #wp-admin-bar-user-info .username { color: var(--muted); }
+#wpadminbar #wp-admin-bar-user-info a:hover .display-name { color: var(--accent2); }
+#wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img { border-color: var(--line); background: var(--panel); }
+#wpadminbar #wp-admin-bar-my-account .display-name { color: var(--text); }
+#wpadminbar .ab-top-menu > li.menupop.hover > .ab-item .display-name,
+#wpadminbar:not(.mobile) .ab-top-menu > li:hover > .ab-item .display-name { color: var(--accent2); }
+#wpadminbar .ab-top-menu > #wp-admin-bar-updates .ab-label, #wpadminbar .update-count { color: var(--accent2); }
+/* the name and mark: the Dispatch menu's clipboard in amber, the name in the heading font */
+#wpadminbar #wp-admin-bar-dispatch-brand > .ab-item { padding: 0 12px 0 10px; }
+#wpadminbar #wp-admin-bar-dispatch-brand .ab-icon { margin-right: 6px; }
+#wpadminbar #wp-admin-bar-dispatch-brand .ab-icon::before { content: "\f481"; top: 2px; color: var(--accent); }
+#wpadminbar #wp-admin-bar-dispatch-brand .ab-label { color: #fff; font: 700 19px/32px "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
+  text-transform: uppercase; letter-spacing: .06em; }
+#wpadminbar #wp-admin-bar-dispatch-brand:hover .ab-label, #wpadminbar #wp-admin-bar-dispatch-brand > .ab-item:focus .ab-label { color: var(--accent2); }
+#wpadminbar #wp-admin-bar-dispatch-brand:hover .ab-icon::before { color: var(--accent2); }
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a { background: var(--panel); }
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon::before { color: var(--accent2); }
+
+/* ---------- the menu on the left ---------- */
+#adminmenuback, #adminmenuwrap, #adminmenu { background: #07080a; }
+#adminmenuback { border-right: 1px solid var(--line); }
+#adminmenu a { color: var(--text); }
+#adminmenu .wp-menu-name { font: 700 16px/1.3 "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
+  text-transform: uppercase; letter-spacing: .05em; }
+#adminmenu div.wp-menu-image::before { color: var(--muted); }
+#adminmenu a:hover, #adminmenu li.menu-top:hover, #adminmenu li.opensub > a.menu-top, #adminmenu li > a.menu-top:focus {
+  background-color: var(--panel); color: var(--accent2); }
+#adminmenu li.menu-top:hover div.wp-menu-image::before, #adminmenu li.opensub > a.menu-top div.wp-menu-image::before,
+#adminmenu li a:focus div.wp-menu-image::before, #adminmenu li:hover div.wp-menu-image::before { color: var(--accent2); }
+#adminmenu .wp-submenu, #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+#adminmenu a.wp-has-current-submenu:focus + .wp-submenu, .folded #adminmenu .wp-has-current-submenu .wp-submenu {
+  background: var(--panel); }
+#adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+#adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after { border-right-color: var(--panel); }
+#adminmenu .wp-submenu .wp-submenu-head { color: var(--text); }
+#adminmenu .wp-submenu a, #adminmenu .wp-has-current-submenu .wp-submenu a, #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+#adminmenu .wp-has-current-submenu.opensub .wp-submenu a { color: var(--muted); }
+#adminmenu .wp-submenu a:focus, #adminmenu .wp-submenu a:hover, #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+#adminmenu .wp-has-current-submenu .wp-submenu a:hover, #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a:hover,
+#adminmenu .wp-has-current-submenu.opensub .wp-submenu a:hover { background: transparent; color: var(--accent2); }
+#adminmenu .wp-submenu li.current a, #adminmenu a.wp-has-current-submenu:focus + .wp-submenu li.current a,
+#adminmenu .wp-has-current-submenu.opensub .wp-submenu li.current a { color: #fff; }
+#adminmenu .wp-submenu li.current a:hover, #adminmenu .wp-submenu li.current a:focus { color: var(--accent2); }
+#adminmenu li.current a.menu-top, #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
+#adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head, .folded #adminmenu li.current.menu-top {
+  background: var(--accent); color: #15110a; }
+#adminmenu li.wp-has-current-submenu div.wp-menu-image::before, #adminmenu a.current:hover div.wp-menu-image::before,
+#adminmenu li.current div.wp-menu-image::before, #adminmenu li.wp-has-current-submenu a:focus div.wp-menu-image::before,
+#adminmenu li.wp-has-current-submenu.opensub div.wp-menu-image::before { color: #15110a; }
+/* the notch pointing at the page is the page's color */
+ul#adminmenu a.wp-has-current-submenu::after, ul#adminmenu > li.current > a.current::after { border-right-color: var(--bg); }
+#adminmenu .menu-counter, #adminmenu .awaiting-mod, #adminmenu .update-plugins { background: var(--accent); color: #15110a; }
+#adminmenu li.current a .awaiting-mod, #adminmenu li a.wp-has-current-submenu .update-plugins,
+#adminmenu li:hover a .awaiting-mod, #adminmenu li.menu-top:hover > a .update-plugins { background: #15110a; color: var(--accent2); }
+#adminmenu .wp-menu-separator, #adminmenu div.separator { border-color: var(--line); }
+#collapse-button { color: var(--muted); }
+#collapse-button:hover, #collapse-button:focus { background: var(--panel); color: var(--accent2); }
+#collapse-button .collapse-button-label { font: 700 14px/1 "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
+  text-transform: uppercase; letter-spacing: .05em; }
+div#wp-responsive-toggle a::before { color: var(--muted); }
+.wp-responsive-open div#wp-responsive-toggle a { background: var(--accent); border-color: transparent; }
+
+/* ---------- your Dispatch home: the site's panels, buttons and key box ---------- */
+.dispatch-home { max-width: 880px; }
+.dispatch-home .dispatch-lead { font-size: 16px; max-width: 660px; }
+.dispatch-home .dispatch-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.dispatch-home .dispatch-links .button { margin: 0; }
+.dispatch-home .panel { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line);
+  border-radius: 10px; padding: 4px 20px 16px; margin: 18px 0; font-size: 14.5px; }
+.dispatch-home .panel h2 { margin: 16px 0 8px; }
+.dispatch-home .panel p, .dispatch-home .panel li { font-size: 14.5px; }
+.dispatch-home .dispatch-newkey { border-color: var(--accent); border-top-width: 4px; }
+.dispatch-home .dispatch-newkey h2 { color: var(--accent2); }
+.dispatch-home .panel .dispatch-newkey { margin: 14px 0 6px; } /* under the form that made it */
+.dispatch-home .dispatch-keybox { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+.dispatch-home .dispatch-keybox input { flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 8px 12px;
+  border-color: var(--accent); color: #fff; font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+.dispatch-home .dispatch-keybox .button { min-height: 44px; padding: 0 22px; }
+.dispatch-home .dispatch-other { margin-left: 10px; color: var(--muted); }
+.dispatch-home details { margin: 6px 0; border-top: 1px solid var(--line); padding-top: 4px; }
+.dispatch-home summary { cursor: pointer; color: var(--accent2); font-weight: 600; padding: 6px 0; }
+.dispatch-home summary:hover { color: #fff; }
+.dispatch-home details ol { margin-left: 22px; }
+.dispatch-home pre { white-space: pre-wrap; word-break: break-all; font-size: 12.5px; }
+.dispatch-home #dispatch-key-name { width: min(360px, 100%); margin: 4px 8px 6px 0; min-height: 36px; }
+.dispatch-home label[for=dispatch-key-name] { color: var(--muted); }
+.dispatch-home .dispatch-keys { max-width: 760px; border-radius: 8px; overflow: hidden; }
+.dispatch-home .dispatch-keys td { vertical-align: middle; }
+.dispatch-home .dispatch-keys form { margin: 0; text-align: right; }
+.dispatch-home .dispatch-keys .dispatch-rename { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 6px; }
+.dispatch-home .dispatch-keys .dispatch-rename input[type="text"] { width: 12em; max-width: 100%; }
+.dispatch-home > details.dispatch-byhand { border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  padding: 4px 20px 8px; margin: 18px 0; }
+
+/* ---------- phones ---------- */
+@media screen and (max-width: 782px) {
+  /* the brand stays in the bar, after the menu button */
+  #wpadminbar li#wp-admin-bar-dispatch-brand { display: block; }
+  #wpadminbar #wp-admin-bar-dispatch-brand > .ab-item { width: auto; padding: 0 10px 0 4px; }
+  #wpadminbar #wp-admin-bar-dispatch-brand .ab-icon { margin-right: 4px; }
+  #wpadminbar #wp-admin-bar-dispatch-brand .ab-icon { width: 46px; }
+  /* WordPress hides the bar's words on a phone (for screen readers only); the name stays */
+  #wpadminbar #wp-admin-bar-dispatch-brand .ab-label { position: static; display: inline-block; width: auto; height: auto;
+    margin: 0; overflow: visible; clip-path: none; font-size: 24px; line-height: 46px; vertical-align: top; }
+  #adminmenu .wp-menu-name { font-size: 18px; }
+  .dispatch-admin .wrap h1, .dispatch-admin .wrap .wp-heading-inline { font-size: 26px; }
+  .dispatch-admin.wp-core-ui .button-primary { font-size: 17px; }
+  .dispatch-home .panel { padding: 2px 14px 12px; }
+  .dispatch-home .dispatch-other { display: block; margin: 10px 0 0; }
+  .dispatch-home .dispatch-links .button { flex: 1 1 auto; text-align: center; }
+  .dispatch-home .dispatch-keys, .dispatch-home .dispatch-keys tbody, .dispatch-home .dispatch-keys tr { display: block; }
+  .dispatch-home .dispatch-keys thead { display: none; }
+  .dispatch-home .dispatch-keys td { display: block; width: auto; padding: 4px 12px; border: 0; }
+  .dispatch-home .dispatch-keys tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .dispatch-home .dispatch-keys form { text-align: left; }
+  .dispatch-home .dispatch-keys .dispatch-rename { justify-content: flex-start; }
+  .dispatch-home #dispatch-key-name { width: 100%; margin-right: 0; }
+  .dispatch-home .dispatch-keybox .button { flex: 1 1 100%; }
+  .dispatch-home > details.dispatch-byhand { padding: 4px 14px 8px; }
+}
+
+/* A line to copy into a terminal (DSP-124): kept whole on one line, scrolled sideways rather than broken. */
+.dispatch-admin pre.dispatch-line { overflow-x: auto; white-space: pre; user-select: all; }

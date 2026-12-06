@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# Builds an installer for one site: the Windows one, dispatch-setup.exe (DSP-80), or the Mac one, the Dispatch Setup
+# app in dispatch-setup.zip (DSP-58):
+#   bin/build-installer windows|mac https://<site>
+#   bin/build-installer windows|mac http://127.0.0.1:<port> <folder>   a test build, for a stand-in Dispatch on the
+#       computer it runs on, written to <folder> (never to the plugin, so never served); a Mac one is signed ad hoc
+#       and not notarized
+# The Mac build (on a Mac, with the Xcode command line tools) puts the Mac and Linux setup script, filled in for the
+# site by Installer::steps(), in a small app (clients/claude-code/mac/launcher.c starts it with --dialog), signs it with the hardened
+# runtime as DISPATCH_SIGN_IDENTITY (a Developer ID Application identity, by name or SHA-1), notarizes it with the
+# notarytool keychain profile DISPATCH_NOTARY_PROFILE, staples it and zips it: installers/.build/mac-installer and
+# its manifest. While the site, the script and the app's sources are unchanged, the last build is kept, not notarized
+# again.
+# It fills in the Windows steps for the site with the plugin's own Installer::steps() (the same text the plain
+# script's second part is), builds clients/claude-code/windows/dispatch-setup.nsi around them with makensis, and puts the program and its
+# manifest in dispatch/installers/.build/ (not in git; bin/deploy builds and copies it). The server sends it
+# only while the manifest matches: built for this site, from the steps it would fill in now (Installer::built).
+# Needs php and makensis (on the Mac: brew install makensis). The .exe holds no key.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+usage() { sed -n '2,7p' "$0"; exit 2; }
+PLATFORM="${1:-}"
+[ "$PLATFORM" = windows ] || [ "$PLATFORM" = mac ] || usage
+SITE="${2:-}"
+SITE="${SITE%/}"
+TEST_OUT="${3:-}"
+# The site goes into the installer as a plain address: no quotes, spaces or anything else to escape.
+if [ -n "$TEST_OUT" ]; then
+	[[ "$SITE" =~ ^http://127\.0\.0\.1:[0-9]+$ ]] || { echo "A test build is for http://127.0.0.1:<port> (got: '$SITE')."; exit 2; }
+else
+	[[ "$SITE" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { echo "The site must look like https://example.com (got: '$SITE')."; exit 2; }
+fi
+MCP_URL="$SITE/wp-json/mcp/dispatch"
+command -v php >/dev/null || { echo "php is needed to fill in the steps."; exit 1; }
+
+OUT="${TEST_OUT:-dispatch/installers/.build}"
+STAGE="$(mktemp -d "${TMPDIR:-/tmp}/dispatch-build.XXXXXX")"
+trap 'command rm -rf "$STAGE"' EXIT
+COMMIT="$(git rev-parse --short HEAD)"
+COUNT="$(git rev-list --count HEAD)"
+
+if [ "$PLATFORM" = mac ]; then
+	for tool in cc codesign ditto xcrun; do
+		command -v "$tool" >/dev/null || { echo "$tool is needed: the Mac installer is built on a Mac with the Xcode command line tools."; exit 1; }
+	done
+	if [ -z "$TEST_OUT" ] && { [ -z "${DISPATCH_SIGN_IDENTITY:-}" ] || [ -z "${DISPATCH_NOTARY_PROFILE:-}" ]; }; then
+		echo "Set DISPATCH_SIGN_IDENTITY (the Developer ID Application identity) and DISPATCH_NOTARY_PROFILE (the notarytool"
+		echo "keychain profile) for a Mac build: bin/deploy sets them."
+		exit 2
+	fi
+	# The script, filled in by the plugin's own code: the Linux download, byte for byte.
+	STEPS_SHA="$(php -d display_errors=stderr -r '
+		define("ABSPATH", "/");
+		define("Dispatch\\DIR", $argv[1]);
+		function apply_filters( $hook, $value ) { return $value; }
+		require $argv[1] . "/src/Error.php";
+		require $argv[1] . "/src/Installer.php";
+		$steps = Dispatch\Installer::steps( array( "SITE" => $argv[2], "MCP_URL" => $argv[3] ), "mac" );
+		if ( str_contains( $steps, "{{" ) ) { fwrite( STDERR, "The script still has a placeholder.\n" ); exit( 1 ); }
+		file_put_contents( $argv[4], $steps );
+		echo hash( "sha256", $steps );
+	' "$PWD/dispatch" "$SITE" "$MCP_URL" "$STAGE/setup.sh")"
+	# The app's own sources: a change to either is a new app.
+	SOURCE_SHA="$(cat clients/claude-code/mac/launcher.c bin/build-installer | shasum -a 256 | cut -d' ' -f1)"
+	if [ -z "$TEST_OUT" ] && [ -f "$OUT/mac-installer" ] && [ -f "$OUT/mac-installer.manifest" ] && php -r '
+		$m = json_decode( (string) file_get_contents( $argv[1] ), true );
+		$want = array( "sha256" => hash_file( "sha256", $argv[2] ), "site" => $argv[3], "mcp_url" => $argv[4], "steps_sha256" => $argv[5], "source_sha256" => $argv[6], "notarized" => true );
+		foreach ( $want as $k => $v ) { if ( ! is_array( $m ) || ( $m[ $k ] ?? null ) !== $v ) { exit( 1 ); } }
+	' "$OUT/mac-installer.manifest" "$OUT/mac-installer" "$SITE" "$MCP_URL" "$STEPS_SHA" "$SOURCE_SHA"; then
+		echo "Kept $OUT/mac-installer: already built, signed and notarized for $SITE from this script and these sources."
+		exit 0
+	fi
+
+	APP="$STAGE/Dispatch Setup.app"
+	mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+	cc -O2 -Wall -Werror -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -o "$APP/Contents/MacOS/dispatch-setup" clients/claude-code/mac/launcher.c
+	command cp -f "$STAGE/setup.sh" "$APP/Contents/Resources/setup.sh"
+	chmod 644 "$APP/Contents/Resources/setup.sh"
+	cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key><string>dispatch-setup</string>
+	<key>CFBundleIdentifier</key><string>dispatch.setup</string>
+	<key>CFBundleName</key><string>Dispatch Setup</string>
+	<key>CFBundleDisplayName</key><string>Dispatch Setup</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0.$COUNT</string>
+	<key>CFBundleVersion</key><string>1.0.$COUNT</string>
+	<key>LSMinimumSystemVersion</key><string>11.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSHumanReadableCopyright</key><string>Dispatch setup, commit $COMMIT</string>
+</dict>
+</plist>
+PLIST
+	plutil -lint -s "$APP/Contents/Info.plist"
+	NOTARIZED=false
+	if [ -n "$TEST_OUT" ]; then
+		codesign --force --sign - "$APP"
+	else
+		codesign --force --options runtime --timestamp --sign "$DISPATCH_SIGN_IDENTITY" "$APP"
+		codesign --verify --strict --deep "$APP"
+		ditto -c -k --keepParent "$APP" "$STAGE/notarize.zip"
+		echo "Notarizing (this takes a few minutes)"
+		xcrun notarytool submit "$STAGE/notarize.zip" --keychain-profile "$DISPATCH_NOTARY_PROFILE" --wait --output-format json > "$STAGE/notary.json" || true
+		if ! grep -Eq '"status" *: *"Accepted"' "$STAGE/notary.json"; then
+			echo "Apple didn't accept the app for notarization:"; cat "$STAGE/notary.json"; echo
+			id="$(sed -nE 's/.*"id" *: *"([^"]*)".*/\1/p' "$STAGE/notary.json")"
+			[ -z "$id" ] || xcrun notarytool log "$id" --keychain-profile "$DISPATCH_NOTARY_PROFILE" || true
+			exit 1
+		fi
+		xcrun stapler staple -q "$APP"
+		xcrun stapler validate -q "$APP"
+		spctl -a -t exec "$APP"
+		NOTARIZED=true
+	fi
+	ditto -c -k --sequesterRsrc --keepParent "$APP" "$STAGE/dispatch-setup.zip"
+	mkdir -p "$OUT"
+	[ -n "$TEST_OUT" ] || printf '# Never served: Dispatch sends the installer itself, to people logged in (Dispatch\\Installer::built).\nRequire all denied\n' > "$OUT/.htaccess"
+	command cp -f "$STAGE/dispatch-setup.zip" "$OUT/mac-installer"
+	php -r '
+		$m = array(
+			"file"          => "dispatch-setup.zip",
+			"sha256"        => hash_file( "sha256", $argv[1] ),
+			"bytes"         => filesize( $argv[1] ),
+			"site"          => $argv[2],
+			"mcp_url"       => $argv[3],
+			"steps_sha256"  => $argv[4],
+			"source_sha256" => $argv[5],
+			"notarized"     => "true" === $argv[6],
+			"commit"        => $argv[7],
+			"built"         => gmdate( "Y-m-d\TH:i:s\Z" ),
+		);
+		file_put_contents( $argv[8], json_encode( $m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" );
+	' "$OUT/mac-installer" "$SITE" "$MCP_URL" "$STEPS_SHA" "$SOURCE_SHA" "$NOTARIZED" "$COMMIT" "$OUT/mac-installer.manifest"
+	echo "Built $OUT/mac-installer ($(wc -c < "$OUT/mac-installer" | tr -d ' ') bytes, notarized: $NOTARIZED, commit $COMMIT) for $SITE"
+	exit 0
+fi
+
+command -v makensis >/dev/null || { echo "makensis is needed: on the Mac, brew install makensis."; exit 1; }
+
+# The steps, filled in by the plugin's own code, with a byte order mark so Windows PowerShell reads them as UTF-8.
+STEPS_SHA="$(php -d display_errors=stderr -r '
+	define("ABSPATH", "/");
+	define("Dispatch\\DIR", $argv[1]);
+	function apply_filters( $hook, $value ) { return $value; }
+	require $argv[1] . "/src/Error.php";
+	require $argv[1] . "/src/Installer.php";
+	$steps = Dispatch\Installer::steps( array( "SITE" => $argv[2], "MCP_URL" => $argv[3] ) );
+	if ( str_contains( $steps, "{{" ) ) { fwrite( STDERR, "The steps still have a placeholder.\n" ); exit( 1 ); }
+	file_put_contents( $argv[4], "\xEF\xBB\xBF" . $steps );
+	echo hash( "sha256", $steps );
+' "$PWD/dispatch" "$SITE" "$MCP_URL" "$STAGE/dispatch-setup.ps1")"
+
+NSIS="$(makensis -VERSION)"
+makensis -V2 -WX -DSITE="$SITE" -DSTEPS="$STAGE/dispatch-setup.ps1" -DOUTFILE="$STAGE/dispatch-setup.exe" \
+	-DVERSION="1.0.$COUNT.0" -DVERSION_TEXT="1.0.$COUNT ($COMMIT)" clients/claude-code/windows/dispatch-setup.nsi
+
+mkdir -p "$OUT"
+[ -n "$TEST_OUT" ] || printf '# Never served: Dispatch sends the installer itself, to people logged in (Dispatch\\Installer::built).\nRequire all denied\n' > "$OUT/.htaccess"
+command cp -f "$STAGE/dispatch-setup.exe" "$OUT/windows-installer"
+php -r '
+	$m = array(
+		"file"         => "dispatch-setup.exe",
+		"sha256"       => hash_file( "sha256", $argv[1] ),
+		"bytes"        => filesize( $argv[1] ),
+		"site"         => $argv[2],
+		"mcp_url"      => $argv[3],
+		"steps_sha256" => $argv[4],
+		"nsis"         => $argv[5],
+		"commit"       => $argv[6],
+		"built"        => gmdate( "Y-m-d\TH:i:s\Z" ),
+	);
+	file_put_contents( $argv[7], json_encode( $m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" );
+' "$OUT/windows-installer" "$SITE" "$MCP_URL" "$STEPS_SHA" "$NSIS" "$COMMIT" "$OUT/windows-installer.manifest"
+echo "Built $OUT/windows-installer ($(wc -c < "$OUT/windows-installer" | tr -d ' ') bytes, NSIS $NSIS, commit $COMMIT) for $SITE"

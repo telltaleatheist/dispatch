@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""What Dispatch cost in this machine's Claude Code sessions, read from their transcripts (DSP-100).
+
+    bin/dispatch-cost [--days 7] [--before 14] [--sessions]
+
+For each session of the last --days that used Dispatch (and its subagents): Dispatch's own share, counted as the
+token hook counts it (its calls and results, the skill and its reference files, its tool definitions and
+instructions), next to the memory and CLAUDE.md text loaded in the same session. Then, for the same projects, the
+sessions of the --before days before each one's first Dispatch session, with the memory and CLAUDE.md text they
+loaded. That text is what was loaded instead, not proven savings. Last, the context a session had built up when it
+made its first edit, before Dispatch and with it.
+
+Every Dispatch figure is an estimate from bytes, as in the hook (2.9 bytes a token for JSON, 3.8 for prose); usage
+figures are the transcripts' own counts. Stdlib only; nothing leaves the machine.
+"""
+import argparse
+import datetime as dt
+import glob
+import importlib.util
+import json
+import os
+import statistics
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("hook", os.path.join(HERE, "..", "hooks", "dispatch-tokens.py"))
+hook = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hook)
+
+EDITS = ("Edit", "Write", "NotebookEdit", "MultiEdit")
+
+
+def is_memory(path):
+    p = str(path).replace("\\", "/")
+    return p.endswith("CLAUDE.md") or "/memory/" in p or p.endswith("MEMORY.md")
+
+
+def read_session(path):
+    """One pass over a session's main transcript: when it started, whether it used Dispatch, its usage, the memory
+    and CLAUDE.md text it loaded, and the context it had when it first edited a file."""
+    out = {"start": None, "dispatch": False, "fresh": 0, "cache_read": 0, "output": 0, "memory": 0.0,
+           "first_edit_context": None}
+    loaded, mem_reads, seen = set(), set(), set()
+    for raw in hook.lines_from(path, 0, {}):
+        if out["start"] is None and b'"timestamp"' in raw:
+            try:
+                out["start"] = hook.parse_ts(json.loads(raw).get("timestamp"))
+            except ValueError:
+                pass
+        if not any(k in raw for k in (b'"usage"', b'"instructions"', b'"tool_use"', b'"tool_result"')):
+            continue
+        try:
+            d = json.loads(raw)
+        except ValueError:
+            continue
+        if d.get("type") == "attachment":
+            a = d.get("attachment") or {}
+            if a.get("type") == "instructions":
+                for f in a.get("files") or []:
+                    if f.get("path") not in loaded:
+                        loaded.add(f.get("path"))
+                        out["memory"] += hook.tokens_of(f.get("content") or "", False)
+            continue
+        if d.get("type") not in ("assistant", "user"):
+            continue
+        m = d.get("message") or {}
+        u = m.get("usage")
+        if d.get("type") == "assistant" and u and m.get("id") not in seen:
+            seen.add(m.get("id"))
+            out["fresh"] += int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
+            out["cache_read"] += int(u.get("cache_read_input_tokens") or 0)
+            out["output"] += int(u.get("output_tokens") or 0)
+        content = m.get("content")
+        if not isinstance(content, list):
+            continue
+        for b in content:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use":
+                name, inp = str(b.get("name", "")), b.get("input") or {}
+                if name.startswith(("mcp__dsp__", "mcp__dispatch__")):
+                    out["dispatch"] = True
+                if name in EDITS and out["first_edit_context"] is None and u:
+                    out["first_edit_context"] = (int(u.get("input_tokens") or 0) + int(u.get("cache_read_input_tokens") or 0)
+                                                 + int(u.get("cache_creation_input_tokens") or 0))
+                if name == "Read" and is_memory(inp.get("file_path", "")):
+                    mem_reads.add(b.get("id"))
+            elif b.get("type") == "tool_result" and b.get("tool_use_id") in mem_reads:
+                out["memory"] += hook.tokens_of(hook.result_text(b.get("content")), False)
+    return out
+
+
+def n(v):
+    return f"{round(v):,}"
+
+
+def mean(xs):
+    return statistics.mean(xs) if xs else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--before", type=int, default=14)
+    ap.add_argument("--sessions", action="store_true", help="list every session")
+    ap.add_argument("--projects", default=os.path.expanduser("~/.claude/projects"))
+    args = ap.parse_args()
+
+    now = dt.datetime.now(dt.timezone.utc)
+    since = now - dt.timedelta(days=args.days)
+    oldest = since - dt.timedelta(days=args.before)
+    by_dir = {}
+    for path in glob.glob(os.path.join(args.projects, "*", "*.jsonl")):
+        if dt.datetime.fromtimestamp(os.path.getmtime(path), dt.timezone.utc) < oldest:
+            continue
+        s = read_session(path)
+        if not s["start"]:
+            continue
+        s["path"], s["project"] = path, os.path.basename(os.path.dirname(path))
+        by_dir.setdefault(s["project"], []).append(s)
+
+    with_d, before = [], []
+    for project, sessions in by_dir.items():
+        firsts = [s["start"] for s in sessions if s["dispatch"]]
+        if not firsts:
+            continue
+        first = min(firsts)
+        for s in sessions:
+            if s["dispatch"] and s["start"] >= since:
+                share = hook.dispatch_share(hook.transcripts(s["path"]), {})
+                s["share"], s["share_total"] = share, sum(share.values())
+                with_d.append(s)
+            elif not s["dispatch"] and first - dt.timedelta(days=args.before) <= s["start"] < first:
+                before.append(s)
+
+    print(f"Sessions on this machine that used Dispatch, {since:%b %d} to {now:%b %d}: {len(with_d)}")
+    if not with_d:
+        return
+    tot = {k: sum(s["share"][k] for s in with_d) for k in ("calls", "skill", "tools")}
+    per = mean([s["share_total"] for s in with_d])
+    print(f"  Dispatch's own share, average a session: about {n(per)} tokens (budget {n(hook_budget())}).")
+    print(f"    its calls and results {n(tot['calls'] / len(with_d))}, the skill and its files {n(tot['skill'] / len(with_d))},"
+          f" its tool definitions and instructions {n(tot['tools'] / len(with_d))}")
+    print(f"    highest {n(max(s['share_total'] for s in with_d))}, lowest {n(min(s['share_total'] for s in with_d))}")
+    print(f"  New context a session wrote, on average: {n(mean([s['fresh'] for s in with_d]))} tokens"
+          f" (Dispatch's share is {100 * per / max(mean([s['fresh'] for s in with_d]), 1):.1f}% of it).")
+    print(f"  Memory and CLAUDE.md text loaded in the same sessions: about {n(mean([s['memory'] for s in with_d]))} tokens a session.")
+    print()
+    print(f"The same projects' sessions in the {args.before} days before their first Dispatch session: {len(before)}")
+    if before:
+        print(f"  Memory and CLAUDE.md text loaded: about {n(mean([s['memory'] for s in before]))} tokens a session"
+              " (what was loaded instead; not proven savings).")
+    fe_b = [s["first_edit_context"] for s in before if s["first_edit_context"]]
+    fe_d = [s["first_edit_context"] for s in with_d if s["first_edit_context"]]
+    print()
+    if fe_b and fe_d:
+        print("Context built up by the first edit, the median session:")
+        print(f"  before Dispatch {n(statistics.median(fe_b))} tokens ({len(fe_b)} sessions),"
+              f" with it {n(statistics.median(fe_d))} ({len(fe_d)} sessions)")
+    else:
+        print("Context by the first edit: not enough sessions with an edit on both sides to compare.")
+    if args.sessions:
+        print()
+        for s in sorted(with_d, key=lambda s: s["start"]):
+            print(f"  {s['start']:%b %d %H:%M} {s['project'][-30:]:30} dispatch {n(s['share_total']):>7}"
+                  f" memory {n(s['memory']):>7} new context {n(s['fresh']):>11}")
+
+
+def hook_budget():
+    return 5000  # Tokens::BUDGET on the server
+
+
+if __name__ == "__main__":
+    main()

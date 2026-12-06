@@ -1,0 +1,4 @@
+/vendor/
+.DS_Store
+__pycache__/
+/dispatch/installers/.build/

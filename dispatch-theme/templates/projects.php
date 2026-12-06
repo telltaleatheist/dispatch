@@ -1,0 +1,80 @@
+<?php namespace DispatchTheme; ?>
+<?php if ( ! $d['has_keys'] ) : ?>
+	<section class="panel setupfirst">
+		<h2 class="display">Set up this computer first</h2>
+		<p>You haven't set up a computer yet. Your Dispatch home has the installer, which connects a computer to
+			Dispatch so your agents can work on your projects, and the key it asks for.</p>
+		<a class="button big" href="<?php echo esc_url( url( 'setup' ) ); ?>">Set up this computer</a>
+	</section>
+<?php endif; ?>
+<h1 class="display">Projects</h1>
+<?php if ( $d['has_keys'] ) : ?>
+	<p class="muted small"><a href="<?php echo esc_url( url( 'setup' ) ); ?>">Set up another computer</a></p>
+<?php endif; ?>
+<?php if ( current_user_can( \Dispatch\Roles::WRITE ) ) : ?>
+	<?php
+	// New project (DSP-85): a plain form, posted back and made with Projects::create, as update_project with create does. After a
+	// refusal it comes back open, with the refusal and what was typed.
+	$typed   = fn( string $f ) => isset( $_GET[ "np_$f" ] ) ? sanitize_text_field( wp_unslash( $_GET[ "np_$f" ] ) ) : '';
+	$problem = $typed( 'error' );
+	$who     = $typed( 'who' ) ?: ( current_user_can( \Dispatch\Roles::MANAGE ) ? 'shared' : 'private' );
+	?>
+	<details class="panel adder" id="new-project"<?php echo $problem ? ' open' : ''; ?>>
+		<summary class="display">New project</summary>
+		<form class="newproject" method="post" action="<?php echo esc_url( url( 'projects' ) ); ?>">
+			<?php wp_nonce_field( 'dispatch_new_project' ); ?>
+			<input type="hidden" name="dispatch_form" value="new_project">
+			<div class="row">
+				<label class="grow">Name <input name="name" required maxlength="200" placeholder="Sarah's garden" value="<?php echo esc_attr( $typed( 'name' ) ); ?>"></label>
+				<label>Key <input name="key" required maxlength="10" placeholder="SG" class="keyfield" value="<?php echo esc_attr( $typed( 'key' ) ); ?>"></label>
+			</div>
+			<p class="muted small hintline">The key starts each story's number, like SG-12: 2 to 10 letters and digits, starting with a letter.</p>
+			<label>What it is <input name="description" maxlength="1000" placeholder="A line or two" value="<?php echo esc_attr( $typed( 'description' ) ); ?>"></label>
+			<fieldset class="platforms">
+				<legend>Who can see it</legend>
+				<label class="choice"><input type="radio" name="who" value="private"<?php checked( 'private', $who ); ?>> Private: you and the people you add</label>
+				<label class="choice"><input type="radio" name="who" value="shared"<?php checked( 'shared', $who ); ?>> Shared: everyone with a Dispatch account</label>
+			</fieldset>
+			<?php if ( $problem ) : ?><p class="error bad" role="alert"><?php echo esc_html( $problem ); ?></p><?php endif; ?>
+			<button type="submit" class="button">Create</button>
+			<span class="muted small">The owner sees every project. You can change who sees it later, on its board.</span>
+		</form>
+	</details>
+<?php endif; ?>
+<?php
+// A card is a div, not a link: it holds the board's link (stretched over the whole card) and the Ideas link (DSP-162).
+$cards = function ( array $projects ) use ( $d ) {
+	?>
+	<div class="projects">
+		<?php foreach ( $projects as $p ) : ?>
+			<div class="project panel">
+				<a class="key display cover" href="<?php echo esc_url( url( 'board', $p['key'] ) ); ?>"><?php echo esc_html( $p['key'] ); ?></a>
+				<b><?php echo esc_html( $p['name'] ); ?></b>
+				<?php if ( $p['description'] ) : ?><span class="muted"><?php echo esc_html( $p['description'] ); ?></span><?php endif; ?>
+				<span class="counts">
+					<?php foreach ( STATUS_LABELS as $status => $label ) : ?>
+						<?php if ( ! empty( $p['counts'][ $status ] ) ) : ?>
+							<span class="count s-<?php echo esc_attr( $status ); ?>"><?php echo esc_html( $label ); ?> <b><?php echo (int) $p['counts'][ $status ]; ?></b></span>
+						<?php endif; ?>
+					<?php endforeach; ?>
+				</span>
+				<?php $left = $d['ideas_left'][ $p['key'] ] ?? 0; ?>
+				<a class="ideaslink small" href="<?php echo esc_url( url( 'ideas', $p['key'] ) ); ?>"><?php echo esc_html( 'Ideas' . ( $left ? ' · ' . number_format( $left ) . ' to sort' : '' ) ); ?></a>
+			</div>
+		<?php endforeach; ?>
+	</div>
+	<?php
+};
+?>
+<?php if ( ! $d['projects'] ) : ?>
+	<p class="muted">No projects yet. Make one above, or ask an agent to make one with update_project (create: true).</p>
+<?php else : ?>
+	<?php $cards( $d['projects'] ); ?>
+<?php endif; ?>
+<?php if ( $d['others'] ) : // DSP-116: the owner can open them, but they aren't theirs, so they're kept apart ?>
+	<details class="others" id="others">
+		<summary class="display">Other people's projects <small><?php echo count( $d['others'] ); ?></small></summary>
+		<p class="muted small">Private projects made by others. You see them as the owner; they aren't in your own list.</p>
+		<?php $cards( $d['others'] ); ?>
+	</details>
+<?php endif; ?>

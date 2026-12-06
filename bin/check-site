@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# Checks a running Dispatch site from the outside, as a visitor with no login would see it.
+# Usage: DISPATCH_URL=https://example.org [DISPATCH_SSH=server] bin/check-site
+# With DISPATCH_SSH (the server's ssh host, as the site's normal user), it also checks that mail still goes.
+# Exits 1 if any check fails. Small requests only (the server's bandwidth is metered).
+set -u
+URL="${DISPATCH_URL:?set DISPATCH_URL to the site, e.g. https://example.org}"
+URL="${URL%/}"
+HOST="${URL#https://}"
+UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) dispatch-check"
+fails=0
+
+pass() { printf '  ok    %s\n' "$1"; }
+fail() { printf '  FAIL  %s (%s)\n' "$1" "$2"; fails=$((fails + 1)); }
+
+# status <url> [curl args...]: prints the HTTP status code
+status() { local u="$1"; shift; curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$@" "$u"; }
+# headers <url> [curl args...]: prints the response headers
+headers() { local u="$1"; shift; curl -s -D - -o /dev/null -A "$UA" "$@" "$u"; }
+
+echo "Checking $URL"
+
+h=$(headers "http://$HOST/")
+if grep -qiE '^HTTP/[0-9.]+ 301' <<<"$h" && grep -qi "^location: https://$HOST/" <<<"$h"; then
+	pass "plain HTTP goes to HTTPS"
+else fail "plain HTTP goes to HTTPS" "$(head -1 <<<"$h")"; fi
+
+h=$(headers "$URL/")
+if grep -qiE '^HTTP/[0-9.]+ 302' <<<"$h" && grep -qi '^location: .*/wp-login\.php?redirect_to=' <<<"$h"; then
+	pass "logged out, the front page sends you to the login page"
+else fail "logged out, the front page sends you to the login page" "$(head -1 <<<"$h" | tr -d '\r')"; fi
+grep -qi '^strict-transport-security: max-age=' <<<"$h" && pass "HSTS is on" || fail "HSTS is on" "no header"
+grep -qi '^x-robots-tag: noindex' <<<"$h" && pass "the front page says noindex" || fail "the front page says noindex" "no X-Robots-Tag"
+
+# The old setup page (DSP-56; it leads to the Dispatch home now, DSP-78) is behind the login, a post to it too; the
+# installer templates are never served (each stops at its first line when requested directly).
+h=$(headers "$URL/setup/")
+grep -qiE '^HTTP/[0-9.]+ 302' <<<"$h" && grep -qi '^location: .*/wp-login\.php' <<<"$h" && pass "logged out, the setup page sends you to the login page" \
+	|| fail "logged out, the setup page sends you to the login page" "$(head -1 <<<"$h" | tr -d '\r')"
+h=$(headers "$URL/setup/" -X POST -d 'platform=windows&computer=check')
+grep -qiE '^HTTP/[0-9.]+ 302' <<<"$h" && grep -qi '^location: .*/wp-login\.php' <<<"$h" && pass "logged out, a download sends you to the login page" \
+	|| fail "logged out, a download sends you to the login page" "$(head -1 <<<"$h" | tr -d '\r')"
+# The installer downloads from the Dispatch home (DSP-78) are behind the login: a visitor gets no file.
+for p in windows mac linux; do
+	h=$(headers "$URL/wp-admin/admin-post.php?action=dispatch_installer&platform=$p")
+	if ! grep -qiE '^HTTP/[0-9.]+ 200' <<<"$h" && ! grep -qi '^content-disposition: attachment' <<<"$h"; then pass "logged out, the $p installer is not sent ($(head -1 <<<"$h" | tr -d '\r' | cut -d' ' -f2))"
+	else fail "logged out, the $p installer is not sent" "it was"; fi
+done
+# The Linux line's setup link (DSP-81) needs no login, but only one Dispatch signed, for a while: a made-up one is refused.
+h=$(headers "$URL/wp-admin/admin-post.php?action=dispatch_setup_script&platform=linux&until=9999999999&sig=0000")
+if grep -qiE '^HTTP/[0-9.]+ 403' <<<"$h" && ! grep -qi '^content-disposition: attachment' <<<"$h"; then pass "a made-up setup link is refused (403)"
+else fail "a made-up setup link is refused" "$(head -1 <<<"$h" | tr -d '\r')"; fi
+for t in windows.cmd windows-steps.ps1 setup.sh; do
+	body=$(curl -s -A "$UA" "$URL/wp-content/plugins/dispatch/installers/$t.php")
+	if [ -z "$body" ] || ! grep -q 'DISPATCH\|{{' <<<"$body"; then pass "the $t template is not served"
+	else fail "the $t template is not served" "it was"; fi
+done
+# The files the installer carries inside the download (DSP-57: the skill and the token hook) are never served.
+for f in SKILL.md dispatch-watch dispatch-tokens.py .htaccess; do
+	s=$(status "$URL/wp-content/plugins/dispatch/installers/.payload/$f")
+	[ "$s" != 200 ] && pass "the installer's $f is not served ($s)" || fail "the installer's $f is not served" "$s"
+done
+# The built Windows installer (DSP-80) is sent by Dispatch to people logged in, never by the web server.
+for f in windows-installer windows-installer.manifest mac-installer mac-installer.manifest .htaccess; do
+	s=$(status "$URL/wp-content/plugins/dispatch/installers/.build/$f")
+	[ "$s" != 200 ] && pass "the built installer's $f is not served ($s)" || fail "the built installer's $f is not served" "$s"
+done
+
+s=$(status "$URL/?p=1")
+[ "$s" = 302 ] && pass "a post URL needs a login too" || fail "a post URL needs a login too" "$s"
+s=$(status "$URL/feed/")
+[ "$s" = 302 ] && pass "the feed needs a login" || fail "the feed needs a login" "$s"
+
+# /login is the login page's address (DSP-77): it leads to the form itself, not to the form with /login as the next stop.
+h=$(headers "$URL/login")
+if grep -qiE '^HTTP/[0-9.]+ 30[12]' <<<"$h" && grep -qiE '^location: [^?]*/wp-login\.php\s*$' <<<"$h"; then
+	pass "/login leads to the login page"
+else fail "/login leads to the login page" "$(grep -iE '^(HTTP|location)' <<<"$h" | tr -d '\r' | tr '\n' ' ')"; fi
+
+login=$(curl -s -D - -A "$UA" "$URL/wp-login.php")
+grep -qiE '^HTTP/[0-9.]+ 200' <<<"$login" && pass "the login page loads" || fail "the login page loads" "$(head -1 <<<"$login" | tr -d '\r')"
+grep -qi "<meta name='robots' content='[^']*noindex" <<<"$login" && pass "the login page has a noindex tag" \
+	|| fail "the login page has a noindex tag" "no meta robots noindex"
+grep -qi '^x-robots-tag: noindex' <<<"$login" && pass "the login page says noindex in its headers" \
+	|| fail "the login page says noindex in its headers" "no X-Robots-Tag"
+
+for path in /wp-json/ /wp-json/wp/v2/users /wp-json/wp/v2/posts "/?rest_route=/" /wp-json/dispatch/v1/client /wp-json/dispatch/v1/client/SKILL.md; do
+	s=$(status "$URL$path")
+	[ "$s" = 401 ] && pass "REST $path refuses without credentials" || fail "REST $path refuses without credentials" "$s"
+done
+# A story's files (DSP-43) are sent only to people logged in: the page link goes to the login, REST asks for credentials.
+h=$(headers "$URL/a/1/")
+grep -qiE '^HTTP/[0-9.]+ 302' <<<"$h" && grep -qi '^location: .*/wp-login\.php' <<<"$h" && pass "logged out, an attachment sends you to the login page" \
+	|| fail "logged out, an attachment sends you to the login page" "$(head -1 <<<"$h" | tr -d '\r')"
+s=$(status "$URL/wp-json/dispatch/v1/attachments/1")
+[ "$s" = 401 ] && pass "REST refuses an attachment without credentials" || fail "REST refuses an attachment without credentials" "$s"
+s=$(status "$URL/wp-json/dispatch/v1/attachments" -X POST -F 'key=DSP-1' -F 'body=x' -F 'file=@/dev/null')
+[ "$s" = 401 ] && pass "REST refuses an upload without credentials" || fail "REST refuses an upload without credentials" "$s"
+s=$(status "$URL/wp-json/mcp/dispatch" -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
+[ "$s" = 401 ] && pass "the MCP server refuses without credentials" || fail "the MCP server refuses without credentials" "$s"
+s=$(status "$URL/wp-json/" -u "nobody:not-a-real-application-password")
+[ "$s" = 401 ] && pass "REST refuses a wrong application password" || fail "REST refuses a wrong application password" "$s"
+
+s=$(status "$URL/wp-admin/admin-ajax.php?action=heartbeat")
+[ "$s" = 403 ] && pass "admin-ajax refuses visitors" || fail "admin-ajax refuses visitors" "$s"
+
+robots=$(curl -s -A "$UA" "$URL/robots.txt")
+grep -q '^Disallow: /$' <<<"$robots" && pass "robots.txt disallows everything" || fail "robots.txt disallows everything" "$(head -c 60 <<<"$robots" | tr "\n" " ")"
+s=$(status "$URL/wp-sitemap.xml")
+[ "$s" != 200 ] && pass "no sitemap ($s)" || fail "no sitemap" "200"
+
+for path in /xmlrpc.php /wp-signup.php; do
+	s=$(status "$URL$path")
+	[ "$s" = 403 ] && pass "$path is refused" || fail "$path is refused" "$s"
+done
+# Deleted or denied; either way never served (a deleted .html goes on to WordPress, which asks for a login).
+for path in /readme.html /license.txt /wp-config.php /wp-config-sample.php; do
+	s=$(status "$URL$path")
+	[ "$s" != 200 ] && pass "$path is not served ($s)" || fail "$path is not served" "$s"
+done
+
+# The Claude app's sign-in (DSP-84), logged out. Its first call must be a 401 that says where to sign in, and the
+# sign-in addresses must answer Anthropic's servers, which name themselves Claude.
+mcp='{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+h=$(headers "$URL/wp-json/mcp/dispatch" -X POST -H 'Content-Type: application/json' -d "$mcp")
+grep -qi "^www-authenticate: Bearer resource_metadata=\"$URL/.well-known/oauth-protected-resource/wp-json/mcp/dispatch\"" <<<"$h" \
+	&& pass "the MCP server's 401 says where to sign in" || fail "the MCP server's 401 says where to sign in" "$(grep -i '^www-auth' <<<"$h" | head -1)"
+body=$(curl -s -A "$UA" "$URL/.well-known/oauth-protected-resource/wp-json/mcp/dispatch")
+grep -q "\"resource\":\"$URL/wp-json/mcp/dispatch\"" <<<"$body" && pass "the protected resource metadata loads" \
+	|| fail "the protected resource metadata loads" "$(head -c 80 <<<"$body")"
+body=$(curl -s -A "$UA" "$URL/.well-known/oauth-authorization-server")
+grep -q '"client_id_metadata_document_supported":true' <<<"$body" && grep -q '"code_challenge_methods_supported":\["S256"\]' <<<"$body" \
+	&& pass "the sign-in server's metadata loads" || fail "the sign-in server's metadata loads" "$(head -c 80 <<<"$body")"
+h=$(headers "$URL/oauth/authorize/?response_type=code")
+grep -qiE '^location: [^ ]*wp-login\.php' <<<"$h" && pass "the consent page sends you to the login" \
+	|| fail "the consent page sends you to the login" "$(grep -iE '^(HTTP|location)' <<<"$h" | tr -d '\r' | tr '\n' ' ')"
+body=$(curl -s -A "$UA" -d 'grant_type=authorization_code&code=not-a-real-code' "$URL/oauth/token")
+grep -q '"error":"invalid_grant"' <<<"$body" && pass "the token address refuses a made-up code" || fail "the token address refuses a made-up code" "$(head -c 80 <<<"$body")"
+claude="Claude-User (+https://support.anthropic.com/)"
+s=$(curl -s -o /dev/null -w '%{http_code}' -A "$claude" -X POST -H 'Content-Type: application/json' -d "$mcp" "$URL/wp-json/mcp/dispatch")
+[ "$s" = 401 ] && pass "Claude's servers reach the MCP server's 401" || fail "Claude's servers reach the MCP server's 401" "$s"
+for path in /.well-known/oauth-protected-resource/wp-json/mcp/dispatch /.well-known/oauth-authorization-server; do
+	s=$(curl -s -o /dev/null -w '%{http_code}' -A "$claude" "$URL$path")
+	[ "$s" = 200 ] && pass "Claude's servers read $path" || fail "Claude's servers read $path" "$s"
+done
+s=$(curl -s -o /dev/null -w '%{http_code}' -A "$claude" -d 'grant_type=refresh_token&refresh_token=not-a-real-token' "$URL/oauth/token")
+[ "$s" = 400 ] && pass "Claude's servers reach the token address" || fail "Claude's servers reach the token address" "$s"
+s=$(curl -s -o /dev/null -w '%{http_code}' -A "$claude" "$URL/wp-json/dispatch/v1/attachments/1")
+[ "$s" = 401 ] && pass "Claude's servers get nothing without signing in" || fail "Claude's servers get nothing without signing in" "$s"
+
+# Mail (DSP-35): the site's sender address is on a domain whose SPF names this server and which publishes the DKIM key
+# the server signs with; the mail server's name matches the address's reverse DNS; and Gmail takes a sender and a
+# recipient from the server (the session quits before any message, so nothing is sent).
+if [ -n "${DISPATCH_SSH:-}" ]; then
+	from=$(ssh "$DISPATCH_SSH" "cd ~/web/$HOST/public_html && wp option get dispatch_mail_from" 2>/dev/null | tr -d '\r' | tail -1)
+	ip=$(dig +short A "$HOST" | tail -1)
+	if [[ "$from" == *@*.* ]]; then
+		pass "the site sends from its own address"
+		dom="${from#*@}"
+		spf=$(dig +short TXT "$dom" | tr -d '"' | grep -i '^v=spf1')
+		grep -qE "(^| )ip4:$ip( |$)" <<<"$spf" && grep -qE ' -all$' <<<"$spf" && pass "SPF for $dom names this server" || fail "SPF for $dom names this server" "${spf:-none}"
+		grep -q 'p=' <<<"$(dig +short TXT "mail._domainkey.$dom")" && pass "$dom publishes its DKIM key" || fail "$dom publishes its DKIM key" "no mail._domainkey record"
+		grep -qi 'v=DMARC1' <<<"$(dig +short TXT "_dmarc.$dom")" && pass "$dom has a DMARC policy" || fail "$dom has a DMARC policy" "none"
+	else
+		fail "the site sends from its own address" "dispatch_mail_from is not set"
+	fi
+	ptr=$(dig +short -x "$ip" | sed 's/\.$//')
+	name=$(ssh "$DISPATCH_SSH" '/usr/sbin/exim4 -bP primary_hostname' 2>/dev/null | sed 's/.*= //')
+	[ -n "$ptr" ] && [ "$name" = "$ptr" ] && pass "the mail server's name matches the reverse DNS ($ptr)" || fail "the mail server's name matches the reverse DNS" "exim: ${name:-?}, PTR: ${ptr:-none}"
+	smtp=$(ssh "$DISPATCH_SSH" "mx=\$(dig +short MX gmail.com | sort -n | head -1 | cut -d' ' -f2); { sleep 2; printf 'EHLO $ptr\r\n'; sleep 2; printf 'MAIL FROM:<$from>\r\n'; sleep 2; printf 'RCPT TO:<postmaster@gmail.com>\r\n'; sleep 2; printf 'QUIT\r\n'; } | timeout 20 openssl s_client -starttls smtp -connect \$mx:25 -crlf -quiet 2>/dev/null" 2>/dev/null | grep -cE '^250 2\.1\.[05] ')
+	[ "$smtp" = 2 ] && pass "Gmail's server accepts a connection and the addresses from the server (nothing sent; this doesn't prove delivery, the live test mail does)" || fail "Gmail's server accepts a connection and the addresses from the server (nothing sent; this doesn't prove delivery, the live test mail does)" "$smtp of 2 accepted"
+else
+	echo "  skip  mail (set DISPATCH_SSH to check it)"
+fi
+
+if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; exit 1; fi

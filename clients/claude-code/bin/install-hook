@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Installs the Dispatch token hook (hooks/dispatch-tokens.py) for Claude Code at user scope: copies the script to
+# ~/.claude/hooks/ and adds its entries to ~/.claude/settings.json: PostToolUse for the dispatch check_out and
+# check_in tools, PreCompact for the reminder around compaction (DSP-104), and SessionStart for the session briefing
+# (DSP-105)
+# (hooks/install-settings.py; it keeps a dated copy of the old settings beside them).
+# It changes every Claude Code session on that machine, so it runs only with the owner's OK (given 2026-11-30 for
+# the owner's Mac and PC). On anyone else's machine, they run it themselves from their own clone: bin/install-hook here
+# It leaves ~/.claude/settings.json.before-dispatch-hook-<date> beside the settings: on the owner's machines, file it
+# with `ledger backup <path> --project dispatch --what <machine>-claude-settings-before-token-hook`.
+# Usage: bin/install-hook [--rest | --no-rest] here | mac | pc | both        bin/install-hook remove here | mac | pc | both
+#   here: this machine, whatever it is (macOS, Linux, or Git Bash on Windows); mac and pc: the owner's two machines.
+#   --rest also measures check-ins made over REST from Bash (DSP-47): the hook then starts on every Bash call, so it is
+#   off unless asked; --no-rest turns it off again. With neither, the machine keeps what it has.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+remove=""
+rest=""
+[ "${1:-}" = remove ] && { remove="--remove"; shift; }
+case "${1:-}" in --rest | --no-rest) rest="$1"; shift ;; esac
+what="${1:-both}"
+want=$(shasum -a 256 hooks/dispatch-tokens.py | cut -d' ' -f1)
+
+if [ "$what" = here ] || [ "$what" = mac ] || [ "$what" = both ]; then
+	py=$(command -v python3 || command -v python || true)
+	[ -n "$py" ] || { echo "$what: needs Python 3 (python3 or python on the PATH)" >&2; exit 1; }
+	mkdir -p "$HOME/.claude/hooks"
+	[ -z "$remove" ] && command cp -f hooks/dispatch-tokens.py "$HOME/.claude/hooks/dispatch-tokens.py"
+	echo "${what/both/mac}: $("$py" hooks/install-settings.py $remove $rest)"
+fi
+
+if [ "$what" = pc ] || [ "$what" = both ]; then
+	ssh pc 'powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path $HOME\.claude\hooks | Out-Null"' >/dev/null
+	if [ -z "$remove" ]; then
+		scp -q hooks/dispatch-tokens.py 'pc:.claude/hooks/dispatch-tokens.py'
+		got=$(ssh pc 'powershell -NoProfile -Command "(Get-FileHash $HOME\.claude\hooks\dispatch-tokens.py -Algorithm SHA256).Hash"' 2>/dev/null | tr -d '\r' | tr 'A-F' 'a-f' | grep -oE '[0-9a-f]{64}' || true)
+		[ "$want" = "$got" ] || { echo "pc: checksum differs (want $want, got ${got:-nothing})" >&2; exit 1; }
+	fi
+	scp -q hooks/install-settings.py 'pc:.claude/hooks/install-dispatch-hook.py'
+	echo "pc: $(ssh pc "python .claude/hooks/install-dispatch-hook.py $remove $rest; Remove-Item .claude/hooks/install-dispatch-hook.py" 2>/dev/null | tr -d '\r')"
+fi

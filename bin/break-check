@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Shows a test catches the bug it's for: breaks one file on purpose, runs the tests, puts the file back.
+#
+#   bin/break-check "what the break is" <file> <exact text> <replacement> [PHPUnit arguments...]
+#
+# The text must appear exactly once. The file is saved first and restored from that copy afterwards (checked byte
+# for byte), even if the run is interrupted. Prints which tests failed; exits 1 if none did (the break went unseen).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+[ $# -ge 4 ] || { sed -n '2,7p' "$0"; exit 2; }
+what="$1"; file="$2"; old="$3"; new="$4"; shift 4
+
+saved="$(mktemp "${TMPDIR:-/tmp}/break-check.XXXXXX")"
+/bin/cp "$file" "$saved"
+restore() {
+	/bin/cp "$saved" "$file"
+	if cmp -s "$saved" "$file"; then /bin/rm -f "$saved"; echo "(restored $file)"
+	else echo "RESTORE FAILED: the saved copy of $file is $saved"; exit 3; fi
+}
+trap restore EXIT
+
+python3 - "$file" "$old" "$new" <<'EOF' || exit 2
+import sys, pathlib
+f, old, new = sys.argv[1:]
+p = pathlib.Path(f); s = p.read_text()
+n = s.count(old)
+if n != 1:
+    sys.exit(f"The text to break appears {n} times in {f}; it must appear exactly once.")
+p.write_text(s.replace(old, new))
+EOF
+
+echo "=== break: $what"
+out="$(bin/test "$@" 2>&1)"
+grep -E '^[0-9]+\) |^Tests:|^OK' <<<"$out"
+if grep -q '^OK' <<<"$out"; then echo "NOT CAUGHT: every test still passes with this break."; exit 1; fi

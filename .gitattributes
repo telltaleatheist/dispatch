@@ -1,0 +1,15 @@
+# Zips made with git archive (bin/build, releases) hold only what a site installs.
+/tests            export-ignore
+/bin              export-ignore
+/docs             export-ignore
+/clients          export-ignore
+/composer.json    export-ignore
+/composer.lock    export-ignore
+/phpunit.xml.dist export-ignore
+/.gitattributes   export-ignore
+/.gitignore       export-ignore
+/.github          export-ignore
+
+* text=auto eol=lf
+*.png binary
+*.ttf binary

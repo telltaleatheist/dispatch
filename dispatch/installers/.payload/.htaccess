@@ -1,0 +1,2 @@
+# Never served: the installer reads these files and puts them inside the download (Dispatch\Installer::payload).
+Require all denied

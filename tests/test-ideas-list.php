@@ -1,0 +1,96 @@
+<?php
+use Dispatch\Actor;
+use Dispatch\Service\Ideas;
+use Dispatch\Service\Projects;
+
+/**
+ * The Ideas link is always on the board, and the Ideas page lists every idea to read (DSP-161), filtered by group and
+ * state, each Yes linked to its story; the one-at-a-time sorter stays the default.
+ */
+class Test_Ideas_List extends Dispatch_TestCase {
+
+	private Actor $veronica;
+
+	public function set_up() {
+		parent::set_up();
+		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
+		$this->veronica = $this->member( 'web' );
+		Projects::create( $this->veronica, 'WWK', 'Woodwork', '', false );
+		Projects::create( $this->veronica, 'EMP', 'Empty', '', false );
+		Ideas::add( $this->veronica, 'WWK', array(
+			array( 'title' => 'A darts league', 'body' => 'Tuesday nights.', 'group' => 'The bar', 'source' => 'The ideas doc' ),
+			array( 'title' => 'Happy hour', 'body' => 'Five to seven.', 'group' => 'The bar' ),
+			array( 'title' => 'Herb garden', 'body' => 'By the back door.', 'group' => 'Garden' ),
+			array( 'title' => 'A jukebox', 'body' => '' ),
+		) );
+		Ideas::choose( $this->veronica, 'WWK', 1, 'yes', 'Ask Sam first.' );
+		Ideas::choose( $this->veronica, 'WWK', 2, 'no', 'Too loud.' );
+		Ideas::choose( $this->veronica, 'WWK', 3, 'later' );
+		wp_set_current_user( $this->veronica->user_id );
+		$this->set_permalink_structure( '/%postname%/' );
+	}
+
+	private function page( string $path ): string {
+		$this->go_to( home_url( $path ) );
+		ob_start();
+		require get_template_directory() . '/templates/page.php';
+		return ob_get_clean();
+	}
+
+	private function numbers( string $group = '', string $state = '' ): array {
+		return array_column( Ideas::list( $this->veronica, 'WWK', $group, $state )['list'], 'number' );
+	}
+
+	public function test_every_board_links_to_its_ideas_with_or_without_any() {
+		$button = fn( string $key, string $text ) => '<a class="button small ideasbutton" href="' . home_url( "/p/$key/ideas/" ) . '">' . $text . '</a>';
+		$board  = $this->page( '/p/WWK/' );
+		$this->assertStringContainsString( $button( 'WWK', 'Ideas · 2 to sort' ), $board, 'New and put off: 2 to sort, as a button.' );
+		$this->assertMatchesRegularExpression( '#<div class="titlerow">\s*<h1 class="display">Woodwork .*?</h1>\s*(<\?php.*?\?>)?\s*<a class="button small ideasbutton"#s', $board, 'Beside the title, not down in the muted line.' );
+		$empty = $this->page( '/p/EMP/' );
+		$this->assertStringContainsString( $button( 'EMP', 'Ideas' ), $empty, 'An empty bank still has its button.' );
+		$this->assertStringNotContainsString( 'to sort', $empty );
+		$this->assertStringContainsString( 'Ideas get here when an agent adds them with add_ideas', $this->page( '/p/EMP/ideas/' ) );
+		$this->assertStringContainsString( 'Ideas get here when an agent adds them with add_ideas', $this->page( '/p/EMP/ideas/?list=1' ) );
+	}
+
+	public function test_the_list_filters_by_group_and_state() {
+		$this->assertSame( array( 1, 2, 3, 4 ), $this->numbers() );
+		$this->assertSame( array( 1, 2 ), $this->numbers( 'The bar' ) );
+		$this->assertSame( array( 4 ), $this->numbers( Ideas::NO_GROUP ), 'The ideas with no group.' );
+		$this->assertSame( array( 1 ), $this->numbers( '', 'yes' ) );
+		$this->assertSame( array( 2 ), $this->numbers( 'The bar', 'no' ), 'Both at once.' );
+		$this->assertSame( array(), $this->numbers( 'Garden', 'yes' ) );
+		$this->assertSame( array( 1, 2, 3, 4 ), $this->numbers( 'Gone', 'maybe' ), 'Unknown filters fall back to all.' );
+		$one = Ideas::list( $this->veronica, 'WWK', '', 'yes' )['list'][0];
+		$this->assertSame( array( 'yes', 'Ask Sam first.', 'WWK-1' ), array( $one['state'], $one['note'], $one['story'] ) );
+	}
+
+	public function test_the_list_view_shows_each_idea_with_its_story_and_the_sorter_stays_the_default() {
+		$sorter = $this->page( '/p/WWK/ideas/' );
+		$this->assertStringContainsString( '<h2>A jukebox</h2>', $sorter, 'One idea at a time: the new one first.' );
+		$this->assertStringNotContainsString( '<h2>Happy hour</h2>', $sorter );
+		$this->assertStringContainsString( '<b>Sort one at a time</b>', $sorter, 'The sorter is the default.' );
+		$this->assertStringContainsString( '?list=1">All as a list</a>', $sorter );
+
+		$html = $this->page( '/p/WWK/ideas/?list=1&group=The+bar' );
+		$this->assertStringContainsString( '<b>All as a list</b>', $html );
+		$this->assertStringContainsString( '>Sort one at a time</a>', $html );
+		$this->assertStringContainsString( '<h2>A darts league</h2>', $html );
+		$this->assertStringContainsString( '<h2>Happy hour</h2>', $html );
+		$this->assertStringNotContainsString( '<h2>Herb garden</h2>', $html, 'Filtered to The bar.' );
+		$this->assertStringContainsString( '<a class="small" href="' . home_url( '/s/WWK-1/' ) . '">WWK-1</a>', $html, 'A Yes links to its story.' );
+		$this->assertStringContainsString( 'Note: Too loud.', $html );
+		$this->assertStringContainsString( '<option value="The bar" selected=\'selected\'>The bar (2)</option>', $html );
+		$this->assertStringContainsString( '<option value="(no group)">No group (1)</option>', $html );
+		$this->assertStringContainsString( '2 shown · 4 in all', $html );
+	}
+
+	public function test_the_projects_page_links_each_project_s_ideas() { // DSP-162
+		$html = $this->page( '/' );
+		$this->assertStringContainsString( '<a class="ideaslink small" href="' . home_url( '/p/WWK/ideas/' ) . '">Ideas · 2 to sort</a>', $html );
+		$this->assertStringContainsString( '<a class="ideaslink small" href="' . home_url( '/p/EMP/ideas/' ) . '">Ideas</a>', $html, 'Shown with no ideas too.' );
+		$this->assertStringContainsString( '<a class="key display cover" href="' . home_url( '/p/WWK/' ) . '">WWK</a>', $html, 'The card still opens the board.' );
+		$this->assertDoesNotMatchRegularExpression( '#<a [^>]*>(?:(?!</a>).)*<a #s', $html, 'No link inside another.' );
+		$this->assertSame( array( 'WWK' => 2, 'EMP' => 0 ), Ideas::left_for( array( 'WWK', 'EMP' ) ) );
+	}
+}

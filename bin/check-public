@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Fails when anything personal or secret is in the repository's files, before it can reach the public history.
+
+    bin/check-public            checks every file git would commit (tracked, and new files not ignored)
+
+Three checks:
+- Words from one owner's own setup: their names, domain, servers, machines and plan data (WORDS, kept hashed).
+- Email addresses outside the example domains (RFC 2606), git's own ssh user, and the few generic names in WORD_OK.
+- gitleaks, over the same files, for keys and tokens. It must be installed (https://github.com/gitleaks/gitleaks).
+
+Third-party license texts and lock files (package metadata) are left out (SKIP). Exits 1 on any finding, naming the
+file, line and what was found; bin/test runs it first.
+"""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# One owner's own words: their names, domain, servers, machines and plan data. Kept as the first 16 hex digits of each
+# word's SHA-256, lowercase, so the list doesn't itself publish them. A line's words are its runs of letters and
+# digits, alone and joined by hyphens up to four at a time (a host name like a-b-c, a date-named file).
+WORDS = {
+    "b8746e3fc5eb4f3d", "b7b7c8bdb4136a4c", "d2a1ba788399c8d1", "8549884043865ec1", "ab1cb712f2dca756",
+    "c1d35cc3471fe509", "5642db2f0051f0cc", "6d596182b201c083", "b7933ed6180d9e28", "40a7e9acb06295d6",
+    "b2eb8398853615ed", "04d52bfb8ce8b5a3", "5667ef73dac709ef", "dbdd60556bd5ca31", "e6087d180636883d",
+    "18b0c8790d3e2722", "b3acaf56d1eabd82",
+}
+TOKEN_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*", re.I)
+
+
+# More words, in plain text, comma-separated: for the tests, which plant one of their own.
+EXTRA = {w.strip().lower() for w in os.environ.get("CHECK_PUBLIC_EXTRA_WORDS", "").split(",") if w.strip()}
+
+
+def words_in(line):
+    """Each word of the line that is in WORDS or EXTRA."""
+    hits = []
+    for run in TOKEN_RE.findall(line):
+        parts = run.lower().split("-")
+        for i in range(len(parts)):
+            for j in range(i + 1, min(i + 4, len(parts)) + 1):
+                w = "-".join(parts[i:j])
+                if w in EXTRA or hashlib.sha256(w.encode()).hexdigest()[:16] in WORDS:
+                    hits.append(w)
+    return hits
+
+
+EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}", re.I)
+EMAIL_DOMAIN_OK = re.compile(r"(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$", re.I)
+EMAIL_USER_OK = {"git", "user", "u", "postmaster"}  # an ssh remote's user, and generic names in comments and tests
+
+# IPv4 addresses other than loopback, unspecified and the documentation ranges (RFC 5737).
+IP_RE = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?!\.?\d)")
+IP_OK = re.compile(r"^(127\.|0\.0\.0\.0$|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)")
+
+SKIP = {"LICENSE", "composer.lock", "dispatch-theme/assets/font/OFL.txt"}
+
+
+def files():
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                         capture_output=True, check=True).stdout.decode()
+    return sorted(f for f in out.split("\0") if f and f not in SKIP and os.path.isfile(os.path.join(ROOT, f)))
+
+
+def scan(paths):
+    found = []
+    for rel in paths:
+        try:
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+                lines = fh.read().splitlines()
+        except (UnicodeDecodeError, OSError):
+            continue  # a font or an image
+        for n, line in enumerate(lines, 1):
+            for w in words_in(line):
+                found.append(f"{rel}:{n}: the word \"{w}\"")
+            for m in EMAIL_RE.finditer(line):
+                user, domain = m.group(0).rsplit("@", 1)
+                if not EMAIL_DOMAIN_OK.search(domain) and user.lower() not in EMAIL_USER_OK:
+                    found.append(f"{rel}:{n}: the email address {m.group(0)}")
+            for m in IP_RE.finditer(line):
+                if all(int(p) <= 255 for p in m.groups()) and not IP_OK.match(m.group(0)):
+                    found.append(f"{rel}:{n}: the IP address {m.group(0)}")
+    return found
+
+
+def gitleaks(paths):
+    """gitleaks over a copy of exactly these files, so ignored files (a local build, a vendor folder) don't count."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for rel in paths:
+            dest = os.path.join(tmp, rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(os.path.join(ROOT, rel), "rb") as src, open(dest, "wb") as out:
+                out.write(src.read())
+        try:
+            run = subprocess.run(["gitleaks", "dir", tmp, "--no-banner", "--redact", "--exit-code", "1"],
+                                 capture_output=True, text=True)
+        except FileNotFoundError:
+            return ["gitleaks isn't installed, so the files weren't checked for keys: install it and run this again"]
+        if run.returncode == 1:
+            return ["gitleaks found a possible secret:\n" + (run.stdout + run.stderr).replace(tmp + "/", "").strip()]
+        if run.returncode != 0:
+            return ["gitleaks failed: " + (run.stderr or run.stdout).strip()]
+    return []
+
+
+def main():
+    paths = files()
+    found = scan(paths) + gitleaks(paths)
+    for f in found:
+        print(f)
+    if found:
+        print(f"check-public: {len(found)} finding(s). Nothing personal or secret goes in this repository.")
+        return 1
+    print(f"check-public: {len(paths)} files clean.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
