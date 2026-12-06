@@ -1,17 +1,32 @@
 #!/usr/bin/env bash
-# Runs the PHPUnit suite on the server, against the test database only.
-# Copies the plugin, the theme, the mu-plugin, the tests and the Composer files to ~/dispatch-dev/public-src on the server, installs the
-# dev tools there when composer.lock changes, then runs PHPUnit. Links (the installer's payload) are sent as the files
-# they point to. Arguments go to PHPUnit: bin/test --filter Stories
+# Runs the PHPUnit suite. Arguments go to PHPUnit: bin/test --filter Stories
+#
+# On this machine, by default: in a throwaway container (tests/env) with PHP 8.3 and a MariaDB of its own, through
+# Docker Compose; bin/test-here does the work inside it. Needs Docker running.
+#
+# With DISPATCH_TEST_HOST set to an ssh host instead: copies the plugin, the theme, the tests and the Composer files to
+# ~/dispatch-dev/public-src there and runs the suite against that server's own test setup (its ~/dispatch-dev holds
+# WordPress's test library in wp-develop, the MCP Adapter in plugins/mcp-adapter and composer.phar). Links (the
+# installer's payload) are sent as the files they point to.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# The server's .bashrc warns on every non-interactive login; keep that out of the results.
-exec > >(grep --line-buffered -v 'line editing not enabled') 2>&1
-# Nothing personal or secret reaches the repository: checked here, on this machine, before anything is copied.
+# Nothing personal or secret reaches the repository: checked here, on this machine, before anything runs.
 bin/check-public
-HOST="${DISPATCH_TEST_HOST:?Set DISPATCH_TEST_HOST to the ssh host that runs the tests}"
+
+if [ -z "${DISPATCH_TEST_HOST:-}" ]; then
+	command -v docker >/dev/null || { echo "bin/test needs Docker (or DISPATCH_TEST_HOST set to a test server)." >&2; exit 1; }
+	COMPOSE=(docker compose -f tests/env/compose.yml)
+	# The database goes with the run, whatever its result; the volumes (WordPress, the dev tools) stay.
+	trap '"${COMPOSE[@]}" down --timeout 5 >/dev/null 2>&1 || true' EXIT
+	"${COMPOSE[@]}" run --rm --build tests bin/test-here "$@"
+	exit
+fi
+
+HOST="$DISPATCH_TEST_HOST"
 DEV=dispatch-dev   # under the server user's home
 SRC=public-src     # this repo's copy there, beside the private site repo's src
+# The server's .bashrc may warn on every non-interactive login; keep that out of the results.
+exec > >(grep --line-buffered -v 'line editing not enabled') 2>&1
 
 # The Windows installer's source and build script come too, for the tests that read them (DSP-80); a local build of
 # the installer doesn't (the tests make their own stand-in).

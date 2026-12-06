@@ -1,7 +1,7 @@
 {
     "name": "dispatch/dispatch-dev",
     "description": "Dispatch: a project tracker for a person and AI agents. Dev tools only; the plugin itself needs no Composer.",
-    "license": "proprietary",
+    "license": "GPL-2.0-or-later",
     "require-dev": {
         "phpunit/phpunit": "^9.6",
         "yoast/phpunit-polyfills": "^4.0"

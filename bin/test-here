@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Runs the PHPUnit suite on this machine, against a MariaDB or MySQL database that is only for tests: every table in
+# it is dropped and made again. bin/test runs this inside its container; GitHub Actions runs it directly.
+#
+#   DB_NAME, DB_USER, DB_PASSWORD, DB_HOST   the test database (defaults: wordpress_test, root, empty, 127.0.0.1)
+#   DISPATCH_TEST_CACHE                      where WordPress and the MCP Adapter are kept between runs
+#                                            (default ~/.cache/dispatch-tests)
+#
+# Needs php 8.3 or later with mysqli and mbstring, composer, git, curl, unzip, python3 and a POSIX sh. The versions
+# below are the ones the suite is checked against; a download whose checksum doesn't match stops the run.
+# Arguments go to PHPUnit: bin/test-here --filter Stories
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+WP_VERSION=7.1.5
+WP_SHA256=053857d980eaee8702c617c685948becb9be2523ba0dcbc98e4dbb2300367c79
+MCP_ADAPTER_VERSION=0.7.2
+MCP_ADAPTER_SHA256=baab734f26bd347a87947d141bb0728a8594ab7f17af03d2ae2e95e31d828b5b
+
+CACHE="${DISPATCH_TEST_CACHE:-$HOME/.cache/dispatch-tests}"
+WP_DIR="$CACHE/wordpress-$WP_VERSION"            # WordPress itself, which the tests load
+LIB_DIR="$CACHE/wordpress-develop-$WP_VERSION"   # WordPress's test library, from its development repository
+MCP_DIR="$CACHE/mcp-adapter-$MCP_ADAPTER_VERSION"
+mkdir -p "$CACHE"
+
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+
+# Downloads $1 to $2 and stops unless its SHA-256 is $3.
+fetch() {
+	curl -fsSL --retry 3 -o "$2" "$1"
+	local got; got="$(sha256 "$2")"
+	[ "$got" = "$3" ] || { echo "The download of $1 has checksum $got, not $3: stopping." >&2; rm -f "$2"; exit 1; }
+}
+
+if [ ! -f "$WP_DIR/wp-settings.php" ]; then
+	echo "Fetching WordPress $WP_VERSION..."
+	rm -rf "$WP_DIR" "$WP_DIR.part" && mkdir -p "$WP_DIR.part"
+	fetch "https://wordpress.org/wordpress-$WP_VERSION.tar.gz" "$CACHE/wordpress.tar.gz" "$WP_SHA256"
+	tar -xzf "$CACHE/wordpress.tar.gz" -C "$WP_DIR.part" --strip-components=1 && rm -f "$CACHE/wordpress.tar.gz"
+	mv "$WP_DIR.part" "$WP_DIR"
+fi
+
+if [ ! -f "$LIB_DIR/tests/phpunit/includes/bootstrap.php" ]; then
+	echo "Fetching WordPress $WP_VERSION's test library..."
+	rm -rf "$LIB_DIR" "$LIB_DIR.part"
+	# Only the test library, at the release's tag: a sparse, shallow clone.
+	git clone --quiet --depth 1 --branch "$WP_VERSION" --filter=blob:none --sparse \
+		https://github.com/WordPress/wordpress-develop.git "$LIB_DIR.part"
+	git -C "$LIB_DIR.part" sparse-checkout set tests/phpunit/includes tests/phpunit/data
+	mv "$LIB_DIR.part" "$LIB_DIR"
+fi
+
+if [ ! -f "$MCP_DIR/mcp-adapter/mcp-adapter.php" ]; then
+	echo "Fetching the MCP Adapter $MCP_ADAPTER_VERSION..."
+	rm -rf "$MCP_DIR" "$MCP_DIR.part" && mkdir -p "$MCP_DIR.part"
+	fetch "https://github.com/WordPress/mcp-adapter/releases/download/v$MCP_ADAPTER_VERSION/mcp-adapter.zip" "$CACHE/mcp-adapter.zip" "$MCP_ADAPTER_SHA256"
+	unzip -q "$CACHE/mcp-adapter.zip" -d "$MCP_DIR.part" && rm -f "$CACHE/mcp-adapter.zip"
+	mv "$MCP_DIR.part" "$MCP_DIR"
+fi
+
+# The test library reads its settings from wp-tests-config.php beside it; written each run, from the environment.
+php -r '
+	$v = fn( $k, $d ) => var_export( getenv( $k ) !== false ? getenv( $k ) : $d, true );
+	file_put_contents( $argv[2], "<?php\n"
+		. "define( \"ABSPATH\", " . var_export( rtrim( $argv[1], "/" ) . "/", true ) . " );\n"
+		. "define( \"WP_DEFAULT_THEME\", \"twentytwentyfive\" );\n"
+		. "define( \"WP_DEBUG\", true );\n"
+		. "define( \"DB_NAME\", " . $v( "DB_NAME", "wordpress_test" ) . " );\n"
+		. "define( \"DB_USER\", " . $v( "DB_USER", "root" ) . " );\n"
+		. "define( \"DB_PASSWORD\", " . $v( "DB_PASSWORD", "" ) . " );\n"
+		. "define( \"DB_HOST\", " . $v( "DB_HOST", "127.0.0.1" ) . " );\n"
+		. "define( \"DB_CHARSET\", \"utf8mb4\" );\n"
+		. "define( \"DB_COLLATE\", \"\" );\n"
+		. "\$table_prefix = \"wptests_\";\n"
+		. "define( \"WP_TESTS_DOMAIN\", \"example.org\" );\n"
+		. "define( \"WP_TESTS_EMAIL\", \"admin@example.org\" );\n"
+		. "define( \"WP_TESTS_TITLE\", \"Dispatch tests\" );\n"
+		. "define( \"WP_PHP_BINARY\", " . var_export( PHP_BINARY, true ) . " );\n"
+		. "define( \"WPLANG\", \"\" );\n" );
+' "$WP_DIR" "$LIB_DIR/wp-tests-config.php"
+
+# The dev tools (PHPUnit), installed again only when composer.lock changes.
+if [ ! -f vendor/bin/phpunit ] || ! cmp -s composer.lock vendor/.installed.lock 2>/dev/null; then
+	composer install --quiet --no-interaction --no-progress
+	cp composer.lock vendor/.installed.lock
+fi
+
+WP_TESTS_DIR="$LIB_DIR/tests/phpunit" MCP_ADAPTER_DIR="$MCP_DIR/mcp-adapter" php vendor/bin/phpunit "$@"

@@ -24,13 +24,25 @@ What it adds over a general tracker:
 | `dispatch-meaning/` | Dispatch Meaning Search, a sister plugin that adds search by meaning (not built yet). |
 | `clients/claude-code/` | The Claude Code side: the skill, the token hook, the watcher, their installers, and the sources of the Mac and Windows setup programs. |
 | `tests/` | PHPUnit tests for the plugin and theme, and Python tests for the client scripts. |
-| `bin/` | `test` runs the tests; `break-check` shows a test catches its bug; `build-installer` builds the setup programs; `check-site` checks a running site from outside. |
+| `bin/` | `test` runs the tests (`test-here` is the part that runs inside the container or on GitHub); `break-check` shows a test catches its bug; `build-installer` builds the setup programs; `check-site` checks a running site from outside. |
 | `docs/` | [Installing](docs/installing.md), [connecting agents](docs/connecting-agents.md), [how it works](docs/how-it-works.md) and [the points scale](docs/points-scale.md). |
 
 ## Requirements
 
 WordPress 6.9 or later (it uses the Abilities API), PHP 8.3, and the [MCP Adapter](https://github.com/WordPress/mcp-adapter)
 plugin. Agents connect with Claude Code or any MCP client.
+
+## Running the tests
+
+`bin/test` runs the PHPUnit suite in a throwaway container: PHP 8.3 and a MariaDB of its own, through Docker Compose
+(`tests/env`). It needs Docker running, and [gitleaks](https://github.com/gitleaks/gitleaks) for the privacy check it
+runs first. The first run fetches WordPress, its test library and the MCP Adapter, at the versions pinned in
+`bin/test-here`, and keeps them in a Docker volume. Arguments go to PHPUnit: `bin/test --filter Stories`.
+
+To use a database you already have instead, run `bin/test-here` with `DB_HOST`, `DB_NAME`, `DB_USER` and
+`DB_PASSWORD` set. Every table in that database is dropped, so give it one that is only for tests. The Python tests
+run with `python3 -m unittest discover tests/<suite>`, for the suites `hook`, `plan`, `watch` and `public`. GitHub
+Actions runs all of them on every push and pull request (`.github/workflows/tests.yml`).
 
 ## License
 

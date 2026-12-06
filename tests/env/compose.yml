@@ -1,0 +1,33 @@
+# bin/test's throwaway test machine: the repository mounted at /repo, and a MariaDB whose data lives in memory and is
+# gone when the run ends. WordPress, the MCP Adapter and the PHP dev tools stay in volumes between runs.
+name: dispatch-tests
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress_test
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  tests:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: wordpress_test
+      DB_USER: root
+      DB_PASSWORD: ""
+    volumes:
+      - ../..:/repo
+      - vendor:/repo/vendor
+      - cache:/home/tester/.cache/dispatch-tests
+volumes:
+  vendor:
+  cache:

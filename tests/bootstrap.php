@@ -1,12 +1,12 @@
 <?php
 /**
  * PHPUnit bootstrap: WordPress's own test suite, with the Dispatch plugin and the lockdown mu-plugin loaded.
- * Runs on the server (bin/test), against the test database only.
+ * bin/test-here sets it up and runs it, in bin/test's container or on GitHub; against a test database only.
  */
 
 $_tests_dir = getenv( 'WP_TESTS_DIR' );
 if ( ! $_tests_dir || ! getenv( 'MCP_ADAPTER_DIR' ) ) {
-	fwrite( STDERR, "Set WP_TESTS_DIR to the WordPress test library and MCP_ADAPTER_DIR to the MCP Adapter plugin (bin/test does both).\n" );
+	fwrite( STDERR, "Set WP_TESTS_DIR to the WordPress test library and MCP_ADAPTER_DIR to the MCP Adapter plugin (bin/test-here does both).\n" );
 	exit( 1 );
 }
 
@@ -24,7 +24,7 @@ tests_add_filter( 'muplugins_loaded', function () {
 	delete_option( 'dispatch_schema_version' );
 
 	require dirname( __DIR__ ) . '/dispatch/mu-plugins/dispatch-lockdown.php';
-	// The MCP Adapter plugin, which Dispatch requires (bin/test points at the copy unpacked on the server).
+	// The MCP Adapter plugin, which Dispatch requires (bin/test-here points at the release it fetched).
 	require rtrim( getenv( 'MCP_ADAPTER_DIR' ) ?: '', '/' ) . '/mcp-adapter.php';
 	require dirname( __DIR__ ) . '/dispatch/dispatch.php';
 
