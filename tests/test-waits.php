@@ -110,7 +110,7 @@ class Test_Waits extends Dispatch_TestCase {
 		$this->assertSame( 'DSP-1', $out['blocked_by'][0]['key'] );
 
 		$this->set_permalink_structure( '/%postname%/' );
-		foreach ( array( '/s/DSP-2/' => 'It can\'t be started until that one is finished.', '/p/DSP/?view=all' => 'waits on DSP-1</span>' ) as $path => $want ) {
+		foreach ( array( '/s/DSP-2/' => esc_html( 'It can\'t be started until that one is finished.' ), '/p/DSP/?view=all' => 'waits on DSP-1</span>' ) as $path => $want ) {
 			$this->go_to( home_url( $path ) );
 			ob_start();
 			require get_template_directory() . '/templates/page.php';

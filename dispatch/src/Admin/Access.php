@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch\Admin;
+defined( 'ABSPATH' ) || exit;
 
 use Dispatch\Roles;
 

@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 use Dispatch\Service\Estimates;
 use Dispatch\Service\Stories;
@@ -221,6 +223,8 @@ final class Guide {
 			$retired .= "- `$old`: `$new`\n";
 		}
 
+		// The guide is Markdown text for agents, never HTML: a heredoc keeps it readable. The website escapes it when shown.
+		// phpcs:ignore PluginCheck.CodeAnalysis.Heredoc.NotAllowed
 		return <<<MD
 # Dispatch: the guide for agents
 

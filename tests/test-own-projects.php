@@ -66,7 +66,7 @@ class Test_Own_Projects extends Dispatch_TestCase {
 		ob_start();
 		require get_template_directory() . '/templates/page.php';
 		$html = ob_get_clean();
-		$apart = strpos( $html, 'Other people\'s projects' );
+		$apart = strpos( $html, esc_html( 'Other people\'s projects' ) );
 		$this->assertNotFalse( $apart );
 		$this->assertLessThan( $apart, strpos( $html, 'Omar alone' ) );
 		$this->assertGreaterThan( $apart, strpos( $html, 'Veronica alone' ), 'Only in the separate section, never mixed in.' );

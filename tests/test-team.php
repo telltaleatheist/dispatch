@@ -97,7 +97,7 @@ class Test_Team extends Dispatch_TestCase {
 		Workflow::check_out( $this->dev2, 'MW3-3' );
 		$this->age( 'MW3-3', 135, 12 );
 		$html = $page();
-		$this->assertStringContainsString( "Who's on what", $html );
+		$this->assertStringContainsString( esc_html( "Who's on what" ), $html );
 		$this->assertMatchesRegularExpression( '#<b class="who"[^>]*>bt dev 2</b>\s*<a href="[^"]*/s/MW3-3/"#', $html );
 		$this->assertMatchesRegularExpression( '/working\s*· held 2h 1[56]m\s*· last active 1[23]m ago/', $html );
 		$this->assertStringNotContainsString( 'No agent holds a story', $html );

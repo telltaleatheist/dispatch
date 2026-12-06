@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The skill and the hook keep themselves up to date (DSP-122). Each computer's Dispatch hook asks, at session start

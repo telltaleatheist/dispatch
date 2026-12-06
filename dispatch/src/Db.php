@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 /**
  * Small wrappers over $wpdb that throw a Dispatch\Error instead of returning false, plus transactions.
@@ -22,16 +24,17 @@ final class Db {
 		global $wpdb;
 		$outer = 0 === self::$depth && ! apply_filters( 'dispatch_inside_transaction', false );
 		$point = 'dispatch_' . self::$depth;
-		$wpdb->query( $outer ? 'START TRANSACTION' : "SAVEPOINT $point" );
+		// The savepoint's name is 'dispatch_' and a number this class counts: nothing from outside goes in.
+		$wpdb->query( $outer ? 'START TRANSACTION' : "SAVEPOINT $point" ); // phpcs:ignore WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		++self::$depth;
 		try {
 			$result = $fn();
 			--self::$depth;
-			$wpdb->query( $outer ? 'COMMIT' : "RELEASE SAVEPOINT $point" );
+			$wpdb->query( $outer ? 'COMMIT' : "RELEASE SAVEPOINT $point" ); // phpcs:ignore WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter -- see above
 			return $result;
 		} catch ( \Throwable $e ) {
 			--self::$depth;
-			$wpdb->query( $outer ? 'ROLLBACK' : "ROLLBACK TO SAVEPOINT $point" );
+			$wpdb->query( $outer ? 'ROLLBACK' : "ROLLBACK TO SAVEPOINT $point" ); // phpcs:ignore WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter -- see above
 			throw $e;
 		}
 	}
@@ -61,17 +64,17 @@ final class Db {
 	/** One row as an associative array, or null. $sql uses {table} placeholders for Dispatch tables. */
 	public static function row( string $sql, ...$args ): ?array {
 		global $wpdb;
-		return $wpdb->get_row( self::prepare( $sql, $args ), ARRAY_A ) ?: null;
+		return $wpdb->get_row( self::prepare( $sql, $args ), ARRAY_A ) ?: null; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- prepared in prepare()
 	}
 
 	public static function rows( string $sql, ...$args ): array {
 		global $wpdb;
-		return $wpdb->get_results( self::prepare( $sql, $args ), ARRAY_A ) ?: array();
+		return $wpdb->get_results( self::prepare( $sql, $args ), ARRAY_A ) ?: array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- prepared in prepare()
 	}
 
 	public static function value( string $sql, ...$args ): ?string {
 		global $wpdb;
-		$v = $wpdb->get_var( self::prepare( $sql, $args ) );
+		$v = $wpdb->get_var( self::prepare( $sql, $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- prepared in prepare()
 		return null === $v ? null : (string) $v;
 	}
 
@@ -79,7 +82,8 @@ final class Db {
 	private static function prepare( string $sql, array $args ): string {
 		global $wpdb;
 		$sql = preg_replace_callback( '/\{([a-z_]+)\}/', fn( $m ) => Schema::table( $m[1] ), $sql );
-		return $args ? $wpdb->prepare( $sql, ...$args ) : $sql;
+		// Every value goes in through $wpdb->prepare's placeholders; {table} names are Dispatch's own table names.
+		return $args ? $wpdb->prepare( $sql, ...$args ) : $sql; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the SQL is the caller's literal with placeholders
 	}
 
 	private static function failed( string $what ): Error {

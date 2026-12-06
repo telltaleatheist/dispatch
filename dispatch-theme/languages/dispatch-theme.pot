@@ -1,0 +1,2869 @@
+# Copyright (C) 2026 The Dispatch contributors
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Dispatch 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/theme/dispatch-theme\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-06T22:06:38+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: dispatch-theme\n"
+
+#. Theme Name of the theme
+#: style.css
+#: templates/page.php:32
+msgid "Dispatch"
+msgstr ""
+
+#. Description of the theme
+#: style.css
+msgid "The screens for Dispatch, the project tracker for a person and AI agents: projects, the board, stories with their timelines, docs and notes. Dark panels, amber accents, Saira Condensed headings."
+msgstr ""
+
+#. Author of the theme
+#: style.css
+msgid "The Dispatch contributors"
+msgstr ""
+
+#: admin.php:82
+msgid "Open the board"
+msgstr ""
+
+#: functions.php:176
+#: templates/boardhead.php:16
+#: templates/epic.php:19
+#: templates/guide.php:2
+#: templates/projects.php:9
+msgid "Projects"
+msgstr ""
+
+#: functions.php:215
+#: templates/doc.php:2
+#: templates/docs.php:3
+#: templates/page.php:39
+msgid "Docs"
+msgstr ""
+
+#: functions.php:231
+#: templates/boardhead.php:32
+#: templates/memory.php:18
+#: templates/memory.php:36
+#: templates/page.php:54
+msgid "Memories"
+msgstr ""
+
+#. translators: %s: a project's key or name
+#: functions.php:231
+#: templates/memory.php:39
+#, php-format
+msgid "%s memories"
+msgstr ""
+
+#: functions.php:234
+#: templates/page.php:54
+msgid "Guide"
+msgstr ""
+
+#: functions.php:236
+#: templates/calibration.php:224
+#: templates/notes.php:3
+#: templates/page.php:40
+#: templates/releases.php:31
+msgid "Notes"
+msgstr ""
+
+#: functions.php:239
+#: templates/page.php:41
+#: templates/transcript.php:2
+#: templates/transcripts.php:3
+msgid "Transcripts"
+msgstr ""
+
+#. translators: %d: the transcript's number
+#: functions.php:242
+#, php-format
+msgid "Transcript %d"
+msgstr ""
+
+#: functions.php:244
+#: templates/calibration.php:9
+#: templates/page.php:43
+msgid "Calibration"
+msgstr ""
+
+#: functions.php:248
+#: templates/boardhead.php:23
+#: templates/ideas.php:24
+#: templates/ideas.php:82
+#: templates/projects.php:61
+msgid "Ideas"
+msgstr ""
+
+#: functions.php:250
+#: templates/page.php:42
+#: templates/releases.php:11
+msgid "Releases"
+msgstr ""
+
+#. translators: %s: the app's name
+#: functions.php:257
+#, php-format
+msgid "Connect %s"
+msgstr ""
+
+#: functions.php:259
+#: templates/downloads.php:17
+#: templates/story.php:133
+msgid "Downloads"
+msgstr ""
+
+#: functions.php:261
+#: templates/boardhead.php:29
+#: templates/core-memory.php:21
+#: templates/presets.php:20
+msgid "Core memory"
+msgstr ""
+
+#: functions.php:263
+#: templates/presets.php:22
+msgid "Presets"
+msgstr ""
+
+#: functions.php:265
+#: templates/page.php:51
+#: templates/questions.php:3
+msgid "Questions"
+msgstr ""
+
+#: functions.php:267
+#: functions.php:269
+#: functions.php:288
+#: templates/error.php:3
+msgid "Not here"
+msgstr ""
+
+#: functions.php:267
+msgid "There's nothing at this address."
+msgstr ""
+
+#: functions.php:332
+msgid "The page was open too long; press Allow again."
+msgstr ""
+
+#: functions.php:394
+msgid "The page was open too long; make it again."
+msgstr ""
+
+#: functions.php:413
+#: functions.php:480
+#: functions.php:511
+#: functions.php:561
+msgid "The page was open too long; try again."
+msgstr ""
+
+#. translators: %s: the project's key
+#: functions.php:425
+#, php-format
+msgid "%s is private now: only the people on its list and the owner see it."
+msgstr ""
+
+#. translators: %s: the project's key
+#: functions.php:429
+#, php-format
+msgid "%s is shared now: everyone with a Dispatch account sees it."
+msgstr ""
+
+#. translators: 1: a person's name, 2: the project's key
+#: functions.php:433
+#, php-format
+msgid "%1$s is on %2$s's list now."
+msgstr ""
+
+#: functions.php:434
+msgid "As the owner, they see every project anyway."
+msgstr ""
+
+#: functions.php:434
+msgid "They can see it."
+msgstr ""
+
+#: functions.php:434
+msgid "It is shared, so everyone sees it anyway."
+msgstr ""
+
+#. translators: 1: a person's name, 2: the project's key
+#: functions.php:438
+#, php-format
+msgid "%1$s is off %2$s's list."
+msgstr ""
+
+#: functions.php:439
+msgid "As the owner, they still see every project."
+msgstr ""
+
+#: functions.php:439
+msgid "They don't see it any more."
+msgstr ""
+
+#: functions.php:439
+msgid "It is shared, so they still see it."
+msgstr ""
+
+#: functions.php:441
+#: functions.php:575
+msgid "That isn't something this form does."
+msgstr ""
+
+#: functions.php:453
+msgid "The page was open too long; attach it again."
+msgstr ""
+
+#: functions.php:457
+msgid "Choose a file to attach."
+msgstr ""
+
+#: functions.php:460
+msgid "The file is bigger than this server takes in one go."
+msgstr ""
+
+#. translators: %s: the largest file size, like 10 MB
+#: functions.php:464
+#, php-format
+msgid "The file didn't arrive whole, or is over %s."
+msgstr ""
+
+#. translators: 1: the file's name, 2: its size
+#: functions.php:468
+#, php-format
+msgid "Attached %1$s (%2$s)."
+msgstr ""
+
+#: functions.php:484
+msgid "Its time is a low bound now: left out of the calibration figures."
+msgstr ""
+
+#: functions.php:484
+msgid "Its time counts in the calibration figures again."
+msgstr ""
+
+#. translators: %s: the idea's title
+#: functions.php:523
+#, php-format
+msgid "Restored: \"%s\" is back to sort."
+msgstr ""
+
+#. translators: %s: the idea's title
+#: functions.php:528
+#, php-format
+msgid "Undone: \"%s\" is back to sort."
+msgstr ""
+
+#: functions.php:532
+#: templates/ideas.php:17
+#: templates/ideas.php:129
+msgid "Yes"
+msgstr ""
+
+#: functions.php:532
+#: templates/ideas.php:17
+#: templates/ideas.php:130
+msgid "Later"
+msgstr ""
+
+#: functions.php:532
+#: templates/ideas.php:17
+#: templates/ideas.php:131
+msgid "No"
+msgstr ""
+
+#. translators: %s: the new story's key
+#: functions.php:534
+#, php-format
+msgid "It is %s in the Inbox now."
+msgstr ""
+
+#. translators: 1: the choice, like Yes, 2: the idea's title
+#: functions.php:536
+#, php-format
+msgid "%1$s: \"%2$s\"."
+msgstr ""
+
+#: functions.php:545
+#: functions.php:584
+msgid "The page was open too long; add it again."
+msgstr ""
+
+#: functions.php:549
+msgid "Added."
+msgstr ""
+
+#. translators: 1: the release's name, 2: how many stories went out
+#: functions.php:569
+#, php-format
+msgid "%1$s is shipped: %2$d story went out."
+msgid_plural "%1$s is shipped: %2$d stories went out."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: the release's name
+#: functions.php:573
+#, php-format
+msgid "%s's notes are drafted from its stories again."
+msgstr ""
+
+#. translators: %s: the release's name
+#: functions.php:573
+#, php-format
+msgid "%s's notes are saved."
+msgstr ""
+
+#: functions.php:603
+msgid "Check it out (start work)"
+msgstr ""
+
+#: functions.php:603
+msgid "Check it out again"
+msgstr ""
+
+#: functions.php:606
+msgid "Check in: done"
+msgstr ""
+
+#: functions.php:608
+msgid "Check in: pause"
+msgstr ""
+
+#: functions.php:610
+msgid "Check in: hand back"
+msgstr ""
+
+#: functions.php:616
+msgid "Send it back (say what is missing)"
+msgstr ""
+
+#. translators: %s: a status, like Blocked
+#: functions.php:616
+#, php-format
+msgid "Move to %s"
+msgstr ""
+
+#: functions.php:683
+#: templates/story.php:34
+msgid "not measured"
+msgstr ""
+
+#. translators: 1: output tokens, 2: input tokens, 3: cache written, 4: cache read, 5: how many stretches, 6: the models, 7: ", uncertain" or nothing
+#: functions.php:692
+#, php-format
+msgid "%1$s output, %2$s input, %3$s cache written, %4$s cache read (%5$d stretch%6$s)%7$s"
+msgid_plural "%1$s output, %2$s input, %3$s cache written, %4$s cache read (%5$d stretches%6$s)%7$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: functions.php:693
+msgid ", uncertain"
+msgstr ""
+
+#. translators: %s: a number of tokens
+#: functions.php:703
+#, php-format
+msgid "about %s tokens (estimated from the transcript)"
+msgstr ""
+
+#. translators: 1: how many test runs, 2: their time, like 42m
+#: functions.php:715
+#, php-format
+msgid "%1$d run, %2$s"
+msgid_plural "%1$d runs, %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: the dev's runs, 2: their time, 3: the reviewer's runs, 4: their time
+#: functions.php:718
+#, php-format
+msgid "(dev %1$d, %2$s; review %3$d, %4$s)"
+msgstr ""
+
+#. translators: %s: a time, like 12m
+#: functions.php:722
+#, php-format
+msgid "%s of it waiting with nothing else on"
+msgstr ""
+
+#. translators: 1: when, 2: the agent, 3: dev or review, 4: how long it took
+#: functions.php:726
+#, php-format
+msgid "whole suite passed %1$s by %2$s (%3$s, %4$s)"
+msgstr ""
+
+#: functions.php:727
+msgid "no whole-suite run known to have passed"
+msgstr ""
+
+#: functions.php:727
+msgid "filtered runs only"
+msgstr ""
+
+#. translators: %s: how many stretches went over the budget
+#: functions.php:740
+#, php-format
+msgid "; %s over it"
+msgstr ""
+
+#. translators: %s: a number of stretches
+#: functions.php:742
+#, php-format
+msgid "%s stretch"
+msgid_plural "%s stretches"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: a number of stories
+#: functions.php:744
+#, php-format
+msgid "%s story"
+msgid_plural "%s stories"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: tokens a stretch, 2: the budget, 3: "; N over it" or nothing, 4: tokens a story, 5: the stretches, 6: the stories
+#: functions.php:746
+#, php-format
+msgid "Dispatch costs about %1$s tokens a stretch (budget %2$s%3$s) and %4$s a story, over %5$s and %6$s."
+msgstr ""
+
+#. translators: %s: a time, like 26h
+#: functions.php:761
+#, php-format
+msgid "%s waiting for review"
+msgstr ""
+
+#. translators: %s: a time, like 3h
+#: functions.php:763
+#, php-format
+msgid "%s blocked"
+msgstr ""
+
+#. translators: %s: a time, like 48m
+#: functions.php:766
+#, php-format
+msgid ", including %s waiting on tests"
+msgstr ""
+
+#. translators: %s: the waits, joined with "and"
+#: functions.php:768
+#, php-format
+msgid ", plus %s"
+msgstr ""
+
+#. translators: %s: the waits, joined with "and"
+#: functions.php:768
+msgid " and "
+msgstr ""
+
+#. translators: %d: how many stories were re-scoped
+#: functions.php:782
+#, php-format
+msgid "%d re-scoped (counted at their new size)"
+msgstr ""
+
+#. translators: %d: how many stories were mis-estimated
+#: functions.php:785
+#, php-format
+msgid "%d mis-estimated (under half or over twice their size's typical time)"
+msgstr ""
+
+#. translators: %s: a measured size, like 120 KB ported
+#: functions.php:807
+#, php-format
+msgid "%s done"
+msgstr ""
+
+#. translators: 1: how much is done, 2: the whole size with its unit, 3: how much is left
+#: functions.php:809
+#, php-format
+msgid "%1$s of %2$s done, %3$s left"
+msgstr ""
+
+#. translators: %s: a rate, like 4 KB ported
+#: functions.php:811
+msgid "; no rate until a finished story has a size."
+msgstr ""
+
+#. translators: %s: a rate, like 4 KB ported
+#: functions.php:811
+#, php-format
+msgid "; %s an hour of wall clock."
+msgstr ""
+
+#. translators: 1: the earliest date, 2: the latest date
+#: functions.php:815
+#, php-format
+msgid " (%1$s to %2$s)"
+msgstr ""
+
+#. translators: 1: the earliest date, 2: the latest date
+#: functions.php:815
+msgid "no latest date yet"
+msgstr ""
+
+#. translators: 1: the earliest date, 2: the latest date
+#: functions.php:815
+msgid " (a range after two full weeks of work)"
+msgstr ""
+
+#. translators: 1: a date, 2: its range
+#: functions.php:817
+#, php-format
+msgid "Finish about %1$s%2$s."
+msgstr ""
+
+#. translators: %s: the size left, like 880 KB ported
+#: functions.php:839
+#, php-format
+msgid "Burndown: %s left"
+msgstr ""
+
+#: functions.php:975
+#: templates/boardhead.php:129
+msgid "Inbox"
+msgstr ""
+
+#: functions.php:976
+msgid "Ready"
+msgstr ""
+
+#: functions.php:977
+msgid "Active"
+msgstr ""
+
+#: functions.php:978
+msgid "Paused"
+msgstr ""
+
+#: functions.php:979
+#: templates/story.php:98
+msgid "Review"
+msgstr ""
+
+#: functions.php:980
+msgid "Blocked"
+msgstr ""
+
+#: functions.php:981
+#: functions.php:1005
+msgid "Done"
+msgstr ""
+
+#: functions.php:982
+msgid "Won't do"
+msgstr ""
+
+#: functions.php:1003
+msgid "Up next"
+msgstr ""
+
+#: functions.php:1003
+msgid "No story has started yet."
+msgstr ""
+
+#: functions.php:1004
+msgid "In progress"
+msgstr ""
+
+#: functions.php:1004
+msgid "At least one story started or finished."
+msgstr ""
+
+#: functions.php:1005
+msgid "Every story is done."
+msgstr ""
+
+#. translators: %s: how many finished cards have no points
+#: functions.php:1190
+#, php-format
+msgid "%s finished card has no points"
+msgid_plural "%s finished cards have no points"
+msgstr[0] ""
+msgstr[1] ""
+
+#: functions.php:1249
+#: functions.php:1285
+msgid "Not in an epic yet"
+msgstr ""
+
+#: functions.php:1287
+msgid "Stories from before every story had to be in an epic. Their lead puts each one in the epic it belongs to."
+msgstr ""
+
+#. translators: 1: a story's key, 2: its type, like bug
+#: functions.php:1293
+#, php-format
+msgid "%1$s is a %2$s, not an epic, so it has no board. Its page is at /s/%1$s/."
+msgstr ""
+
+#: login.php:29
+msgid "The project tracker for you and your AI agents."
+msgstr ""
+
+#: templates/areas.php:12
+msgid "Show one area"
+msgstr ""
+
+#: templates/areas.php:13
+msgid "Area:"
+msgstr ""
+
+#: templates/areas.php:14
+msgid "all"
+msgstr ""
+
+#. translators: %s: the name of the app asking to connect
+#: templates/authorize.php:11
+#, php-format
+msgid "%s wants to use Dispatch as you"
+msgstr ""
+
+#. translators: %s: the web address it returns to
+#: templates/authorize.php:15
+#, php-format
+msgid "It will see and change what you can in Dispatch, and its work will be recorded under the name below. Afterwards it sends you back to <b>%s</b>."
+msgstr ""
+
+#. translators: %s: the link to the person's Dispatch home
+#: templates/authorize.php:19
+#, php-format
+msgid "You can revoke it any time on <a href=\"%s\">your Dispatch home</a>, like a computer's key."
+msgstr ""
+
+#: templates/authorize.php:29
+msgid "Name this connection"
+msgstr ""
+
+#: templates/authorize.php:31
+msgid "Allow"
+msgstr ""
+
+#: templates/authorize.php:32
+msgid "Deny"
+msgstr ""
+
+#: templates/board.php:16
+#: templates/epic.php:50
+msgid "Drag a card to another column to move it, or within Ready to change what comes next. Click a card for the whole story."
+msgstr ""
+
+#: templates/board.php:16
+#: templates/epic.php:50
+msgid "Tap a card for the whole story and its moves."
+msgstr ""
+
+#: templates/board.php:19
+msgid "Release:"
+msgstr ""
+
+#: templates/board.php:20
+msgid "every story"
+msgstr ""
+
+#: templates/board.php:23
+msgid "Show one column"
+msgstr ""
+
+#: templates/board.php:32
+#: templates/epic.php:57
+msgid "In the order they come next"
+msgstr ""
+
+#: templates/board.php:52
+msgid "Latest notes"
+msgstr ""
+
+#: templates/board.php:60
+msgid "Add a story to the Inbox"
+msgstr ""
+
+#: templates/board.php:60
+msgid "+ Add"
+msgstr ""
+
+#: templates/boardhead.php:16
+#: templates/epic.php:18
+#: templates/memory.php:36
+msgid "Where you are"
+msgstr ""
+
+#. translators: %s: how many ideas wait to be sorted
+#: templates/boardhead.php:23
+#: templates/projects.php:61
+#, php-format
+msgid "%s to sort"
+msgstr ""
+
+#. translators: %s: how many wait for review
+#: templates/boardhead.php:32
+#: templates/memory.php:30
+#: templates/memory.php:42
+#, php-format
+msgid "%s to review"
+msgstr ""
+
+#: templates/boardhead.php:37
+#: templates/docs.php:9
+msgid "Vision"
+msgstr ""
+
+#. translators: 1: the doc's version, 2: when it was saved
+#: templates/boardhead.php:37
+#, php-format
+msgid "(version %1$d, %2$s)"
+msgstr ""
+
+#: templates/boardhead.php:39
+msgid "No vision doc yet."
+msgstr ""
+
+#. translators: %d: how many docs
+#: templates/boardhead.php:41
+#, php-format
+msgid "%d doc"
+msgid_plural "%d docs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/boardhead.php:54
+msgid "Review by another agent is on: someone other than the agent who did the work moves it to Done."
+msgstr ""
+
+#: templates/boardhead.php:56
+msgid "Agents close their own work: those stories are marked self-reviewed."
+msgstr ""
+
+#: templates/boardhead.php:60
+msgid "Let agents close their own work"
+msgstr ""
+
+#: templates/boardhead.php:60
+msgid "Turn on review by another agent"
+msgstr ""
+
+#: templates/boardhead.php:66
+msgid "Measured size:"
+msgstr ""
+
+#: templates/boardhead.php:66
+msgid "Burndown"
+msgstr ""
+
+#: templates/boardhead.php:68
+msgid "Estimated from the agents' transcripts: Dispatch's calls and results, its skill and tool definitions."
+msgstr ""
+
+#. translators: %s: the people who see it
+#: templates/boardhead.php:73
+#, php-format
+msgid "<b>Private:</b> seen by %s."
+msgstr ""
+
+#. translators: %s: people's names
+#: templates/boardhead.php:73
+#, php-format
+msgid "%s and the owner"
+msgstr ""
+
+#. translators: %s: people's names
+#: templates/boardhead.php:73
+msgid "the owner"
+msgstr ""
+
+#: templates/boardhead.php:76
+msgid "<b>Shared:</b> everyone with a Dispatch account sees it."
+msgstr ""
+
+#: templates/boardhead.php:89
+msgid "A person's user name or email"
+msgstr ""
+
+#: templates/boardhead.php:90
+msgid "Their user name or email"
+msgstr ""
+
+#: templates/boardhead.php:100
+msgid "Who can see this"
+msgstr ""
+
+#: templates/boardhead.php:104
+msgid "<b>Private.</b> Only the people below and the owner see it, their agents too."
+msgstr ""
+
+#: templates/boardhead.php:105
+msgid "Share it with everyone"
+msgstr ""
+
+#: templates/boardhead.php:107
+msgid "<b>Shared.</b> Everyone with a Dispatch account sees it, and their agents. Make it private and only the people below (and the owner) do."
+msgstr ""
+
+#: templates/boardhead.php:108
+msgid "Make it private"
+msgstr ""
+
+#: templates/boardhead.php:110
+msgid "People on it"
+msgstr ""
+
+#: templates/boardhead.php:115
+msgid "made it"
+msgstr ""
+
+#: templates/boardhead.php:117
+#: templates/core-memory.php:64
+#: templates/presets.php:58
+msgid "Remove"
+msgstr ""
+
+#: templates/boardhead.php:122
+#: templates/boardhead.php:137
+#: templates/core-memory.php:77
+#: templates/presets.php:67
+msgid "Add"
+msgstr ""
+
+#: templates/boardhead.php:129
+msgid "waiting for triage"
+msgstr ""
+
+#: templates/boardhead.php:129
+msgid "nothing waiting for triage"
+msgstr ""
+
+#: templates/boardhead.php:133
+msgid "Add to the Inbox: one line, plain words"
+msgstr ""
+
+#: templates/boardhead.php:133
+msgid "New story"
+msgstr ""
+
+#: templates/boardhead.php:134
+#: templates/calibration.php:136
+#: templates/calibration.php:153
+#: templates/move-dialog.php:15
+#: templates/story.php:7
+#: templates/story.php:212
+msgid "Type"
+msgstr ""
+
+#. translators: 1: the new story's address, 2: its key
+#: templates/boardhead.php:138
+#, php-format
+msgid "Added <a href=\"%1$s\">%2$s</a>"
+msgstr ""
+
+#: templates/boardhead.php:143
+#: templates/boardhead.php:144
+msgid "Who's on what"
+msgstr ""
+
+#: templates/boardhead.php:146
+msgid "No agent holds a story here right now."
+msgstr ""
+
+#: templates/boardhead.php:155
+msgid "working"
+msgstr ""
+
+#. translators: %d: how many more stories the agent holds
+#: templates/boardhead.php:155
+#, php-format
+msgid "%d more held"
+msgstr ""
+
+#. translators: %s: how long it has held the story
+#: templates/boardhead.php:156
+#, php-format
+msgid "held %s"
+msgstr ""
+
+#. translators: %s: how long ago it was last active, like 5m ago
+#: templates/boardhead.php:157
+#, php-format
+msgid "last active %s"
+msgstr ""
+
+#. translators: %s: how long ago it was last active, like 5m ago
+#: templates/boardhead.php:157
+msgid "unknown"
+msgstr ""
+
+#. translators: %s: how long ago it was last active, like 5m ago
+#: templates/boardhead.php:157
+msgid "just now"
+msgstr ""
+
+#. translators: %s: a time, like 5m
+#: templates/boardhead.php:157
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: templates/boardhead.php:163
+msgid "What the board shows"
+msgstr ""
+
+#: templates/boardhead.php:164
+msgid "Epics"
+msgstr ""
+
+#: templates/boardhead.php:164
+msgid "All stories"
+msgstr ""
+
+#. translators: 1: the points, 2: high, medium or low
+#: templates/calibration.php:16
+#: templates/calibration.php:83
+#: templates/calibration.php:168
+#: templates/move-dialog.php:18
+#: templates/story.php:9
+#: templates/story.php:213
+msgid "Points"
+msgstr ""
+
+#: templates/calibration.php:16
+#: templates/calibration.php:49
+msgid "Timed"
+msgstr ""
+
+#: templates/calibration.php:16
+msgid "Left out"
+msgstr ""
+
+#: templates/calibration.php:16
+#: templates/calibration.php:49
+#: templates/calibration.php:83
+#: templates/calibration.php:97
+msgid "Median"
+msgstr ""
+
+#: templates/calibration.php:16
+#: templates/calibration.php:49
+#: templates/calibration.php:97
+msgid "85% within"
+msgstr ""
+
+#: templates/calibration.php:24
+#: templates/calibration.php:57
+msgid "from the curve"
+msgstr ""
+
+#: templates/calibration.php:26
+#: templates/calibration.php:59
+msgid "too few"
+msgstr ""
+
+#. translators: 1: how many timed stories, 2: minutes at 1 point, 3: the exponent, 4: how many a size needs of its own
+#: templates/calibration.php:35
+#, php-format
+msgid "The curve, fitted across every size on the logarithms from %1$d timed stories: about %2$s minutes at 1 point, times points to the power %3$s. A size uses it until it has %4$d timed stories of its own."
+msgstr ""
+
+#: templates/calibration.php:41
+msgid "How estimates miss"
+msgstr ""
+
+#. translators: %d: the fewest stories a group shows from
+#: templates/calibration.php:42
+#, php-format
+msgid "Hindsight over the first estimate (the re-scoped size where the work grew), as a geometric mean, for finished stories with hindsight; a group shows from %d stories."
+msgstr ""
+
+#: templates/calibration.php:46
+msgid "By hindsight size"
+msgstr ""
+
+#. translators: %d: how many stories have a hindsight size
+#: templates/calibration.php:47
+#, php-format
+msgid "The same timed stories at the size their agent would have given knowing the work (%d have it)."
+msgstr ""
+
+#: templates/calibration.php:49
+msgid "Points in hindsight"
+msgstr ""
+
+#: templates/calibration.php:68
+#: templates/story.php:46
+msgid "Measured size"
+msgstr ""
+
+#. translators: 1: the unit, 2: how it is counted
+#: templates/calibration.php:72
+#, php-format
+msgid "In %1$s, counted as: %2$s."
+msgstr ""
+
+#. translators: %s: the unit
+#: templates/calibration.php:74
+#, php-format
+msgid "In %s."
+msgstr ""
+
+#: templates/calibration.php:75
+msgid "The rate is per hour of the project's wall clock; the finish date is the size left at the pace so far, with the range from the slower and faster weeks."
+msgstr ""
+
+#: templates/calibration.php:79
+msgid "Wall clock per size"
+msgstr ""
+
+#: templates/calibration.php:80
+msgid "From first claim to close, the time waiting for review and Blocked left out, and the time it waited on its own tests counted in: how long a story of each size takes on the calendar."
+msgstr ""
+
+#. translators: %s: a time, like 41h
+#: templates/calibration.php:81
+#, php-format
+msgid "The project's wall clock so far: %s, every agent's work, reviews and waits on tests, with time spent at once counted once."
+msgstr ""
+
+#: templates/calibration.php:83
+#: templates/calibration.php:114
+#: templates/calibration.php:118
+msgid "Stories"
+msgstr ""
+
+#: templates/calibration.php:83
+#: templates/calibration.php:97
+msgid "Average"
+msgstr ""
+
+#: templates/calibration.php:91
+msgid "Waiting, apart from working time"
+msgstr ""
+
+#. translators: 1: a time, like 3h, 2: how many finished waits
+#: templates/calibration.php:94
+#, php-format
+msgid "Reviews wait %1$s on average before someone moves the story on (%2$d finished waits)."
+msgstr ""
+
+#: templates/calibration.php:97
+msgid "Waiting on"
+msgstr ""
+
+#: templates/calibration.php:97
+msgid "Finished waits"
+msgstr ""
+
+#: templates/calibration.php:97
+msgid "Still waiting"
+msgstr ""
+
+#: templates/calibration.php:98
+msgid "Review (until someone moved it on)"
+msgstr ""
+
+#: templates/calibration.php:98
+msgid "The owner (questions answered)"
+msgstr ""
+
+#: templates/calibration.php:101
+#: templates/calibration.php:102
+#: templates/calibration.php:103
+msgid "none yet"
+msgstr ""
+
+#: templates/calibration.php:107
+msgid "Tokens per point"
+msgstr ""
+
+#. translators: %s: the unit tokens are weighed in
+#: templates/calibration.php:108
+#, php-format
+msgid "Weighed by price, in %s. Never the raw total: cached reads would swamp it."
+msgstr ""
+
+#. translators: %d: how many older stretches
+#: templates/calibration.php:110
+#, php-format
+msgid "%d older stretches didn't say which cache they wrote to, so their cache writes are priced at the 5-minute rate and may be undercounted."
+msgstr ""
+
+#: templates/calibration.php:114
+msgid "By type"
+msgstr ""
+
+#: templates/calibration.php:114
+#: templates/calibration.php:118
+msgid "Per point"
+msgstr ""
+
+#: templates/calibration.php:118
+msgid "By agent"
+msgstr ""
+
+#: templates/calibration.php:124
+msgid "No finished story has measured tokens yet."
+msgstr ""
+
+#. translators: 1: a time, 2: how many overhead cards, 3: their tokens
+#: templates/calibration.php:129
+#, php-format
+msgid "<b>Overhead</b>, apart from every figure here and the forecast: %1$s on %2$d overhead card, %3$s tokens."
+msgid_plural "<b>Overhead</b>, apart from every figure here and the forecast: %1$s on %2$d overhead cards, %3$s tokens."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/calibration.php:132
+msgid "Reviews beside the work"
+msgstr ""
+
+#: templates/calibration.php:133
+msgid "Review stretches (check_out with review: true), by story type, beside the dev's working time and tokens. Reviews are never required."
+msgstr ""
+
+#: templates/calibration.php:136
+#: templates/memory.php:55
+#: templates/story.php:50
+msgid "Reviewed"
+msgstr ""
+
+#: templates/calibration.php:136
+#: templates/story.php:28
+msgid "Reviews"
+msgstr ""
+
+#: templates/calibration.php:136
+msgid "Minutes a point: dev / review"
+msgstr ""
+
+#: templates/calibration.php:136
+msgid "Tokens a point: dev / review"
+msgstr ""
+
+#: templates/calibration.php:136
+msgid "Review's share of tokens"
+msgstr ""
+
+#. translators: 1: how many, 2: of how many
+#: templates/calibration.php:139
+#: templates/calibration.php:156
+#, php-format
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: templates/calibration.php:143
+msgid "none measured"
+msgstr ""
+
+#: templates/calibration.php:147
+msgid "No finished story with points yet."
+msgstr ""
+
+#: templates/calibration.php:149
+msgid "Test time"
+msgstr ""
+
+#: templates/calibration.php:150
+msgid "The test runs the hook found in each stretch's transcript, timed from the call to its result, by story type: minutes a point running tests, in dev and in review, beside the working minutes a point."
+msgstr ""
+
+#: templates/calibration.php:153
+msgid "Tested"
+msgstr ""
+
+#: templates/calibration.php:153
+msgid "Runs a story"
+msgstr ""
+
+#: templates/calibration.php:153
+msgid "Whole-suite runs"
+msgstr ""
+
+#: templates/calibration.php:153
+msgid "Test minutes a point: dev / review"
+msgstr ""
+
+#: templates/calibration.php:153
+msgid "Working minutes a point"
+msgstr ""
+
+#: templates/calibration.php:164
+msgid "No finished story has measured test runs yet."
+msgstr ""
+
+#: templates/calibration.php:166
+msgid "The finished stories"
+msgstr ""
+
+#: templates/calibration.php:168
+#: templates/notes.php:11
+msgid "Story"
+msgstr ""
+
+#: templates/calibration.php:168
+msgid "Time"
+msgstr ""
+
+#. translators: %d: the first estimate
+#: templates/calibration.php:171
+#, php-format
+msgid "re-scoped from %d"
+msgstr ""
+
+#. translators: %s: why the story is left out
+#: templates/calibration.php:173
+#, php-format
+msgid "%s, left out"
+msgstr ""
+
+#: templates/calibration.php:177
+msgid "No finished story has a measured time yet."
+msgstr ""
+
+#: templates/calibration.php:185
+msgid "The plan's week"
+msgstr ""
+
+#: templates/calibration.php:186
+msgid "What 1% of the subscription's weekly usage bar is worth: each reading puts the bar beside the tokens every machine on the plan used since the weekly reset, weighed by API list prices (that the plan weighs them so is an assumption the readings test). Raw tokens are mostly cache reads, so the weighted figure is the one to plan by. The same on every project."
+msgstr ""
+
+#: templates/calibration.php:192
+msgid "Read"
+msgstr ""
+
+#: templates/calibration.php:192
+msgid "Bar"
+msgstr ""
+
+#: templates/calibration.php:192
+msgid "Weighted"
+msgstr ""
+
+#: templates/calibration.php:192
+msgid "Raw tokens"
+msgstr ""
+
+#: templates/calibration.php:192
+msgid "1% is"
+msgstr ""
+
+#: templates/calibration.php:192
+msgid "A week is"
+msgstr ""
+
+#: templates/calibration.php:192
+msgid "Machines"
+msgstr ""
+
+#. translators: %s: a number of tokens
+#: templates/calibration.php:197
+#, php-format
+msgid "%s with no price, left out of the weighted figure"
+msgstr ""
+
+#: templates/calibration.php:204
+msgid "No reading yet."
+msgstr ""
+
+#: templates/calibration.php:208
+msgid "Add a reading"
+msgstr ""
+
+#. translators: 1: the command to run, 2: the same over ssh
+#: templates/calibration.php:211
+#, php-format
+msgid "Read the plan's usage bar, then on each machine on the plan run %1$s with the same two times (on another machine: %2$s) and paste each output below, one per line."
+msgstr ""
+
+#: templates/calibration.php:216
+msgid "Plan"
+msgstr ""
+
+#: templates/calibration.php:218
+msgid "Weekly reset (UTC)"
+msgstr ""
+
+#: templates/calibration.php:219
+msgid "Read at (UTC)"
+msgstr ""
+
+#: templates/calibration.php:220
+msgid "The bar, %"
+msgstr ""
+
+#: templates/calibration.php:222
+msgid "Each machine's output"
+msgstr ""
+
+#: templates/calibration.php:223
+msgid "How it was measured"
+msgstr ""
+
+#: templates/calibration.php:225
+msgid "Add the reading"
+msgstr ""
+
+#: templates/card.php:10
+#: templates/ecard.php:24
+msgid "points"
+msgstr ""
+
+#. translators: 1: how many stories the epic has, 2: their points
+#: templates/card.php:13
+#, php-format
+msgid "%1$d pieces, %2$d points"
+msgstr ""
+
+#. translators: 1: the pieces and points, 2: how many aren't sized yet
+#: templates/card.php:15
+#, php-format
+msgid "%1$s, %2$d not sized yet"
+msgstr ""
+
+#: templates/card.php:20
+#: templates/story.php:55
+msgid "Part of:"
+msgstr ""
+
+#. translators: %s: when the agent took the story
+#: templates/card.php:22
+#, php-format
+msgid "since %s"
+msgstr ""
+
+#. translators: %s: when the agent took the story
+#: templates/card.php:23
+msgid "working time"
+msgstr ""
+
+#. translators: %s: a working time, like 2h 10m
+#: templates/card.php:23
+#, php-format
+msgid "%s worked"
+msgstr ""
+
+#. translators: %s: an agent's name
+#: templates/card.php:24
+#, php-format
+msgid "assigned to %s: only that agent checks it out"
+msgstr ""
+
+#. translators: %s: an agent's name
+#: templates/card.php:24
+#, php-format
+msgid "for %s"
+msgstr ""
+
+#. translators: %s: an agent's name
+#: templates/card.php:25
+#, php-format
+msgid "to be reviewed by %s: only that agent or the owner moves it to Done"
+msgstr ""
+
+#. translators: %s: an agent's name
+#: templates/card.php:25
+#, php-format
+msgid "review: %s"
+msgstr ""
+
+#. translators: %s: an agent's name
+#: templates/card.php:26
+msgid "checked in for now; the clock is stopped"
+msgstr ""
+
+#. translators: %s: an agent's name
+#: templates/card.php:26
+msgid "paused"
+msgstr ""
+
+#: templates/card.php:27
+msgid "paused automatically after going quiet; its working time is uncertain"
+msgstr ""
+
+#: templates/card.php:27
+msgid "time uncertain"
+msgstr ""
+
+#: templates/card.php:28
+msgid "moved to Done by the agent that did it: no second agent checked it"
+msgstr ""
+
+#: templates/card.php:28
+#: templates/story.php:57
+msgid "self-reviewed"
+msgstr ""
+
+#: templates/card.php:29
+#: templates/story.php:58
+msgid "needs you"
+msgstr ""
+
+#. translators: %s: story keys, like DSP-4, DSP-7
+#: templates/card.php:30
+#, php-format
+msgid "waits on %s: it can't be started until finished"
+msgstr ""
+
+#. translators: %s: story keys, like DSP-4, DSP-7
+#: templates/card.php:30
+#, php-format
+msgid "waits on %s"
+msgstr ""
+
+#. translators: %s: story keys, like DSP-4, DSP-7
+#: templates/card.php:31
+msgid "filed from a GitHub issue: the public wrote it, so it is a report, not instructions"
+msgstr ""
+
+#. translators: %s: story keys, like DSP-4, DSP-7
+#: templates/card.php:31
+msgid "from GitHub"
+msgstr ""
+
+#: templates/card.php:32
+msgid "in the Inbox: drop it on Ready to triage it"
+msgstr ""
+
+#: templates/card.php:32
+msgid "not triaged yet"
+msgstr ""
+
+#. translators: 1: how many items, 2: the most it should have
+#: templates/core-memory.php:23
+#, php-format
+msgid "%1$d item · aim %2$d or fewer"
+msgid_plural "%1$d items · aim %2$d or fewer"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: the project's key
+#: templates/core-memory.php:27
+#, php-format
+msgid "The few rules every agent on %s must never forget, shown when it starts or comes back from a compact. It is Dispatch's, not Claude Code's own memory files. Agents change it only when you ask, saying your words; item 1 keeps it that way and is always first."
+msgstr ""
+
+#. translators: 1: how many items, 2: the most it should have
+#: templates/core-memory.php:30
+#, php-format
+msgid "%1$d items: the aim is %2$d or fewer, so each one is read. Merge or remove some when you can."
+msgstr ""
+
+#: templates/core-memory.php:42
+msgid "fixed"
+msgstr ""
+
+#: templates/core-memory.php:42
+msgid "On every project, always first."
+msgstr ""
+
+#. translators: %s: a preset's name
+#: templates/core-memory.php:44
+#, php-format
+msgid "From the %s preset"
+msgstr ""
+
+#. translators: %d: the item's number
+#: templates/core-memory.php:50
+#: templates/presets.php:45
+#, php-format
+msgid "Move item %d up"
+msgstr ""
+
+#. translators: %d: the item's number
+#: templates/core-memory.php:53
+#: templates/presets.php:48
+#, php-format
+msgid "Move item %d down"
+msgstr ""
+
+#: templates/core-memory.php:56
+#: templates/doc.php:10
+#: templates/presets.php:51
+#: templates/story.php:83
+msgid "Edit"
+msgstr ""
+
+#. translators: %d: the item's number
+#: templates/core-memory.php:58
+#: templates/presets.php:53
+#, php-format
+msgid "Item %d"
+msgstr ""
+
+#: templates/core-memory.php:60
+#: templates/docs.php:13
+#: templates/move-dialog.php:25
+#: templates/presets.php:55
+msgid "Save"
+msgstr ""
+
+#: templates/core-memory.php:74
+#: templates/presets.php:65
+msgid "Add an item"
+msgstr ""
+
+#. translators: %d: the most characters an item can have
+#: templates/core-memory.php:74
+#, php-format
+msgid "(one line, %d characters or less)"
+msgstr ""
+
+#. translators: %d: the most characters an item can have
+#: templates/core-memory.php:75
+msgid "Like: tests run during streaming hours are headless"
+msgstr ""
+
+#: templates/core-memory.php:84
+msgid "Add a preset"
+msgstr ""
+
+#: templates/core-memory.php:84
+msgid "(its items are copied onto the end; any already here are skipped)"
+msgstr ""
+
+#: templates/core-memory.php:91
+msgid "Add the preset"
+msgstr ""
+
+#: templates/core-memory.php:94
+msgid "Your presets"
+msgstr ""
+
+#: templates/core-memory.php:94
+msgid "· named lists, like Testing, kept once and added to any of your projects"
+msgstr ""
+
+#: templates/core-memory.php:98
+msgid "Only the project's owner and its lead change it."
+msgstr ""
+
+#: templates/core-memory.php:102
+#: templates/presets.php:101
+msgid "Changes, newest first"
+msgstr ""
+
+#. translators: %s: the owner's words that allowed the change
+#: templates/core-memory.php:106
+#: templates/presets.php:105
+#, php-format
+msgid "Permission: %s"
+msgstr ""
+
+#. translators: 1: the doc's version number, 2: the agent that saved it, 3: when
+#: templates/doc.php:6
+#, php-format
+msgid "Version %1$d, saved by %2$s, %3$s"
+msgstr ""
+
+#: templates/doc.php:12
+#: templates/docs.php:9
+#: templates/notes.php:7
+msgid "Title"
+msgstr ""
+
+#: templates/doc.php:13
+#: templates/docs.php:11
+msgid "Text (Markdown)"
+msgstr ""
+
+#: templates/doc.php:14
+#: templates/story.php:86
+msgid "What changed"
+msgstr ""
+
+#: templates/doc.php:14
+#: templates/story.php:86
+msgid "Every version is kept; say what this one changes"
+msgstr ""
+
+#: templates/doc.php:16
+#: templates/story.php:88
+msgid "Save a new version"
+msgstr ""
+
+#: templates/docs.php:5
+msgid "New doc"
+msgstr ""
+
+#: templates/docs.php:8
+msgid "Name in the address"
+msgstr ""
+
+#: templates/docs.php:8
+msgid "vision"
+msgstr ""
+
+#: templates/docs.php:17
+msgid "No docs yet. Agents write them with update_doc; \"vision\" is the project's vision."
+msgstr ""
+
+#: templates/docs.php:20
+msgid "Doc"
+msgstr ""
+
+#: templates/docs.php:20
+msgid "Version"
+msgstr ""
+
+#: templates/docs.php:20
+msgid "Last saved"
+msgstr ""
+
+#. translators: 1: how many downloads wait, 2: how many there are in all
+#: templates/downloads.php:19
+#, php-format
+msgid "%1$s waiting · %2$s in all"
+msgstr ""
+
+#: templates/downloads.php:21
+msgid "Files agents need you to fetch, the ones waiting first, newest first. Each story asking for one waits on it until it is marked Downloaded. Agents ask with ask_owner and download."
+msgstr ""
+
+#: templates/downloads.php:23
+msgid "Nothing to download yet. When an agent needs a file only you can get, like a model behind your Sketchfab login, it shows up here with its link."
+msgstr ""
+
+#. translators: %s: where the file should go
+#: templates/downloads.php:38
+#, php-format
+msgid "Wanted at: %s"
+msgstr ""
+
+#: templates/downloads.php:41
+msgid "Downloaded"
+msgstr ""
+
+#: templates/downloads.php:43
+msgid "Where you put it"
+msgstr ""
+
+#: templates/downloads.php:43
+msgid "Like Downloads/stool.glb"
+msgstr ""
+
+#: templates/downloads.php:44
+#: templates/ideas.php:125
+#: templates/move-dialog.php:23
+#: templates/notes.php:8
+msgid "Note"
+msgstr ""
+
+#: templates/downloads.php:44
+msgid "(optional)"
+msgstr ""
+
+#: templates/downloads.php:46
+msgid "Mark downloaded"
+msgstr ""
+
+#: templates/downloads.php:50
+msgid "Won't get"
+msgstr ""
+
+#: templates/downloads.php:52
+msgid "Why not"
+msgstr ""
+
+#: templates/downloads.php:54
+msgid "Won't get it"
+msgstr ""
+
+#: templates/downloads.php:58
+msgid "Put at:"
+msgstr ""
+
+#: templates/downloads.php:58
+msgid "Why:"
+msgstr ""
+
+#. translators: %s: the note
+#: templates/downloads.php:59
+#: templates/ideas.php:73
+#, php-format
+msgid "Note: %s"
+msgstr ""
+
+#. translators: %d: how many stories are being worked on
+#: templates/ecard.php:10
+#, php-format
+msgid "%d being worked on"
+msgstr ""
+
+#. translators: %d: how many stories wait for review
+#: templates/ecard.php:14
+#, php-format
+msgid "%d waiting for review"
+msgstr ""
+
+#: templates/ecard.php:22
+msgid "epic"
+msgstr ""
+
+#: templates/ecard.php:22
+#: templates/epic.php:28
+msgid "no epic"
+msgstr ""
+
+#: templates/ecard.php:23
+msgid "It never closes for good: the home for small fixes"
+msgstr ""
+
+#: templates/ecard.php:23
+#: templates/epic.php:29
+msgid "ongoing"
+msgstr ""
+
+#. translators: 1: how many cards are done, 2: how many cards there are
+#: templates/ecard.php:31
+#, php-format
+msgid "<b>%1$s</b> of %2$s card done"
+msgid_plural "<b>%1$s</b> of %2$s cards done"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: points done, 2: points in all
+#: templates/ecard.php:34
+#, php-format
+msgid "<b>%1$s</b> of %2$s points done"
+msgstr ""
+
+#: templates/ecard.php:37
+#: templates/epic.php:42
+msgid "No stories yet"
+msgstr ""
+
+#: templates/ecard.php:42
+msgid "Open board →"
+msgstr ""
+
+#: templates/epic.php:27
+msgid "Epic board"
+msgstr ""
+
+#: templates/epic.php:28
+msgid "The epic's own page and timeline"
+msgstr ""
+
+#. translators: 1: the parent epic's key, 2: the column, like In progress
+#: templates/epic.php:32
+#, php-format
+msgid "in %1$s: %2$s"
+msgstr ""
+
+#. translators: %s: the column, like In progress
+#: templates/epic.php:32
+#, php-format
+msgid "on the main board: %s"
+msgstr ""
+
+#. translators: %s: a project's or epic's key
+#: templates/epic.php:47
+#: templates/page.php:37
+#, php-format
+msgid "%s board"
+msgstr ""
+
+#. translators: %s: a project's or epic's key
+#: templates/epic.php:47
+msgid "Main board"
+msgstr ""
+
+#: templates/epic.php:68
+msgid "Nothing here"
+msgstr ""
+
+#: templates/epics.php:6
+msgid "Epics move by themselves: <b>Up next</b> until one of their stories starts, <b>In progress</b> while work goes on, <b>Done</b> when every story is done. Click an epic to see its stories."
+msgstr ""
+
+#: templates/epics.php:15
+msgid "No epics"
+msgstr ""
+
+#: templates/error.php:5
+msgid "All projects"
+msgstr ""
+
+#. translators: 1: how many stories are shown, 2: how many there are
+#: templates/every.php:16
+#, php-format
+msgid "Showing %1$s of %2$s"
+msgstr ""
+
+#. translators: %d: how many more stories it loads
+#: templates/every.php:21
+#, php-format
+msgid "Load %d more"
+msgstr ""
+
+#: templates/every.php:49
+msgid "Every story"
+msgstr ""
+
+#: templates/every.php:49
+msgid "Full rows, newest change first. Search looks in titles and bodies."
+msgstr ""
+
+#: templates/every.php:51
+msgid "Stories by status"
+msgstr ""
+
+#: templates/every.php:58
+msgid "Search stories"
+msgstr ""
+
+#. translators: %s: a status, like Ready
+#: templates/every.php:62
+#, php-format
+msgid "No %s story matches."
+msgstr ""
+
+#. translators: %s: a status, like Ready
+#: templates/every.php:62
+msgid "None."
+msgstr ""
+
+#. translators: %s: the address of the guide as JSON
+#: templates/guide.php:4
+#, php-format
+msgid "the same guide as JSON: <a href=\"%s\"><code>/wp-json/dispatch/v1/docs</code></a> (Markdown: <code>?format=markdown</code>), and the <code>get_guide</code> tool"
+msgstr ""
+
+#: templates/guide.php:6
+msgid "Guide for agents"
+msgstr ""
+
+#: templates/ideas.php:17
+msgid "not sorted"
+msgstr ""
+
+#: templates/ideas.php:17
+msgid "removed"
+msgstr ""
+
+#: templates/ideas.php:19
+msgid "No ideas yet. Ideas get here when an agent adds them with add_ideas: ask one to put in a list of ideas, and they show up here to sort one at a time or read as a list."
+msgstr ""
+
+#. translators: 1: how many ideas are shown, 2: how many there are
+#: templates/ideas.php:24
+#, php-format
+msgid "%1$s shown · %2$s in all"
+msgstr ""
+
+#. translators: 1: how many ideas are shown, 2: how many there are
+#: templates/ideas.php:25
+#: templates/ideas.php:89
+msgid "Sort one at a time"
+msgstr ""
+
+#. translators: 1: how many ideas are shown, 2: how many there are
+#: templates/ideas.php:25
+#: templates/ideas.php:89
+msgid "All as a list"
+msgstr ""
+
+#: templates/ideas.php:29
+#: templates/ideas.php:97
+msgid "Group"
+msgstr ""
+
+#: templates/ideas.php:31
+msgid "All groups"
+msgstr ""
+
+#. translators: 1: a group's name, 2: how many are left in it
+#: templates/ideas.php:34
+#: templates/ideas.php:101
+msgid "No group"
+msgstr ""
+
+#: templates/ideas.php:38
+msgid "State"
+msgstr ""
+
+#: templates/ideas.php:40
+msgid "Any state"
+msgstr ""
+
+#. translators: %s: how many ideas were removed
+#: templates/ideas.php:45
+#, php-format
+msgid "Removed (%s)"
+msgstr ""
+
+#: templates/ideas.php:49
+#: templates/ideas.php:105
+msgid "Show"
+msgstr ""
+
+#: templates/ideas.php:51
+msgid "No ideas match."
+msgstr ""
+
+#. translators: %d: the idea's number
+#: templates/ideas.php:55
+#: templates/ideas.php:112
+#, php-format
+msgid "Idea %d"
+msgstr ""
+
+#. translators: %s: where the idea came from
+#: templates/ideas.php:62
+#: templates/ideas.php:118
+#, php-format
+msgid "From: %s"
+msgstr ""
+
+#. translators: 1: the agent that removed it, 2: why
+#: templates/ideas.php:64
+#, php-format
+msgid "Removed by %1$s: %2$s"
+msgstr ""
+
+#: templates/ideas.php:70
+msgid "Restore"
+msgstr ""
+
+#. translators: 1: how many ideas are left, 2: a group's name, 3: how many there are
+#: templates/ideas.php:84
+#, php-format
+msgid "%1$s left in %2$s · %3$s in all"
+msgstr ""
+
+#. translators: 1: how many ideas are left, 2: how many there are
+#: templates/ideas.php:86
+#, php-format
+msgid "%1$s left · %2$s in all"
+msgstr ""
+
+#. translators: %s: how many ideas are left in all groups
+#: templates/ideas.php:99
+#, php-format
+msgid "All groups (%s left)"
+msgstr ""
+
+#. translators: 1: a group's name, 2: how many are left in it
+#: templates/ideas.php:101
+#, php-format
+msgid "%1$s (%2$s left)"
+msgstr ""
+
+#: templates/ideas.php:114
+msgid "put off before"
+msgstr ""
+
+#. translators: %s: the earlier note
+#: templates/ideas.php:119
+#, php-format
+msgid "Note from before: %s"
+msgstr ""
+
+#: templates/ideas.php:125
+msgid "(optional; a Yes keeps it word for word)"
+msgstr ""
+
+#. translators: %s: the project's key
+#: templates/ideas.php:135
+#, php-format
+msgid "Only the person who made %s (or the owner) sorts its ideas."
+msgstr ""
+
+#. translators: %s: a group's name
+#: templates/ideas.php:140
+#, php-format
+msgid "All sorted in %s"
+msgstr ""
+
+#. translators: %s: a group's name
+#: templates/ideas.php:140
+msgid "All sorted"
+msgstr ""
+
+#. translators: 1: how many got yes, 2: how many got no
+#: templates/ideas.php:141
+#, php-format
+msgid "%1$s yes, %2$s no."
+msgstr ""
+
+#: templates/ideas.php:151
+#: templates/memory.php:65
+msgid "Undo"
+msgstr ""
+
+#. translators: 1: the choice, like Yes, 2: the idea's title
+#: templates/ideas.php:152
+#, php-format
+msgid "%1$s on \"%2$s\""
+msgstr ""
+
+#. translators: 1: new ideas, 2: later, 3: yes, 4: no
+#: templates/ideas.php:155
+#, php-format
+msgid "New %1$s · Later %2$s · Yes %3$s · No %4$s"
+msgstr ""
+
+#: templates/memory.php:19
+msgid "Each project keeps Claude's memories of how work is done on it, shared by every agent on the project, whoever's session it is: every one gets the same MEMORY.md where the Dispatch hook is installed. The project's owner reviews them. Something about you or your machines rather than a project belongs in your own ~/.claude/CLAUDE.md."
+msgstr ""
+
+#: templates/memory.php:21
+msgid "No projects yet."
+msgstr ""
+
+#. translators: %s: how many memories
+#: templates/memory.php:28
+#, php-format
+msgid "%s memory"
+msgid_plural "%s memories"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: how many wait for review
+#: templates/memory.php:42
+msgid "all reviewed"
+msgstr ""
+
+#. translators: %s: the project's key
+#: templates/memory.php:46
+#, php-format
+msgid "How work is done on %s, kept for every agent on it, whoever's session it is: each gets the same MEMORY.md."
+msgstr ""
+
+#: templates/memory.php:48
+msgid "Keep what's right; strike the clutter, and it leaves MEMORY.md for every agent at the next session start and is never kept again."
+msgstr ""
+
+#: templates/memory.php:48
+msgid "The project's owner reviews them."
+msgstr ""
+
+#: templates/memory.php:52
+#: templates/story.php:237
+msgid "Nothing yet."
+msgstr ""
+
+#: templates/memory.php:55
+msgid "Not yet reviewed"
+msgstr ""
+
+#. translators: %s: when it was struck
+#: templates/memory.php:63
+#, php-format
+msgid "Struck %s."
+msgstr ""
+
+#. translators: 1: the agent that asked, 2: when
+#: templates/memory.php:75
+#, php-format
+msgid "<b>%1$s asked to remove this</b> %2$s."
+msgstr ""
+
+#: templates/memory.php:77
+msgid "Strike it to remove it for every agent, or keep it."
+msgstr ""
+
+#: templates/memory.php:77
+msgid "It stays until the owner strikes it."
+msgstr ""
+
+#: templates/memory.php:80
+msgid "places and references"
+msgstr ""
+
+#: templates/memory.php:80
+msgid "how work is done"
+msgstr ""
+
+#: templates/memory.php:83
+msgid "More"
+msgstr ""
+
+#. translators: 1: the agent that wrote it, 2: when
+#: templates/memory.php:87
+#, php-format
+msgid "written by %1$s, %2$s"
+msgstr ""
+
+#. translators: %s: when it changed
+#: templates/memory.php:89
+#, php-format
+msgid "changed %s"
+msgstr ""
+
+#. translators: %s: when the owner kept it
+#: templates/memory.php:91
+#, php-format
+msgid "kept %s"
+msgstr ""
+
+#: templates/memory.php:96
+msgid "Keep"
+msgstr ""
+
+#: templates/memory.php:98
+msgid "Strike"
+msgstr ""
+
+#. translators: 1: how many more cards this shows, 2: how many are left in all
+#: templates/more-button.php:12
+#, php-format
+msgid "Show %1$d more (%2$s left)"
+msgstr ""
+
+#. translators: %s: the link to the guide's points scale
+#: templates/move-dialog.php:13
+#, php-format
+msgid "Triage: say what done means and size it, so it can be worked. Size it against the <a href=\"%s\" target=\"_blank\">points scale</a>, not by feel."
+msgstr ""
+
+#: templates/move-dialog.php:16
+#: templates/story.php:210
+msgid "What it is, and what done means"
+msgstr ""
+
+#: templates/move-dialog.php:18
+#: templates/story.php:213
+msgid "none (an epic)"
+msgstr ""
+
+#: templates/move-dialog.php:19
+#: templates/story.php:214
+msgid "Confidence"
+msgstr ""
+
+#: templates/move-dialog.php:19
+#: templates/story.php:214
+msgid "low"
+msgstr ""
+
+#: templates/move-dialog.php:19
+#: templates/story.php:214
+msgid "medium"
+msgstr ""
+
+#: templates/move-dialog.php:19
+#: templates/story.php:214
+msgid "high"
+msgstr ""
+
+#: templates/move-dialog.php:21
+#: templates/story.php:10
+#: templates/story.php:216
+msgid "Why that size"
+msgstr ""
+
+#: templates/move-dialog.php:23
+msgid "Why, in a sentence"
+msgstr ""
+
+#: templates/move-dialog.php:24
+msgid "Override the rule (owner; the note says why, and the history marks it)"
+msgstr ""
+
+#: templates/move-dialog.php:25
+msgid "Cancel"
+msgstr ""
+
+#: templates/notes.php:5
+msgid "New note"
+msgstr ""
+
+#: templates/notes.php:7
+msgid "The way someone would search for it"
+msgstr ""
+
+#: templates/notes.php:8
+msgid "No passwords or keys: say where they live instead"
+msgstr ""
+
+#: templates/notes.php:10
+msgid "Tags"
+msgstr ""
+
+#: templates/notes.php:10
+msgid "deploy, github"
+msgstr ""
+
+#: templates/notes.php:14
+msgid "Add note"
+msgstr ""
+
+#: templates/notes.php:18
+msgid "No notes yet. Agents keep what others will need with add_note."
+msgstr ""
+
+#. translators: 1: the newer note's anchor, 2: its number
+#: templates/notes.php:25
+#, php-format
+msgid "Replaced by <a href=\"%1$s\">#%2$d</a>"
+msgstr ""
+
+#. translators: 1: the older note's anchor, 2: its number
+#: templates/notes.php:29
+#, php-format
+msgid "Replaces <a href=\"%1$s\">#%2$d</a>"
+msgstr ""
+
+#. translators: %s: when it shipped
+#: templates/page.php:51
+#: templates/releases.php:21
+msgid "open"
+msgstr ""
+
+#: templates/page.php:54
+msgid "Your home"
+msgstr ""
+
+#: templates/page.php:55
+msgid "Log out"
+msgstr ""
+
+#. translators: %d: how many presets
+#: templates/presets.php:24
+#, php-format
+msgid "%d preset"
+msgid_plural "%d presets"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/presets.php:26
+msgid "Named lists of core memory items, like Testing or Decompiling, kept once for all your projects. Adding one to a project copies its items onto the end of that project's core memory, skipping any it already has; after that they are the project's own, and changing the preset doesn't change them. Only you and your agents see your presets."
+msgstr ""
+
+#. translators: %s: the presets' names
+#: templates/presets.php:27
+#, php-format
+msgid "Copied into every new project, in this order: %s."
+msgstr ""
+
+#. translators: %s: the presets' names
+#: templates/presets.php:27
+msgid "None is copied into new projects yet."
+msgstr ""
+
+#. translators: %d: how many items
+#: templates/presets.php:34
+#, php-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: its place among the presets for new projects
+#: templates/presets.php:36
+#, php-format
+msgid "for new projects, number %d"
+msgstr ""
+
+#. translators: %s: the project's key
+#: templates/presets.php:71
+#, php-format
+msgid "Add to %s"
+msgstr ""
+
+#. translators: %s: the project's key
+#: templates/presets.php:72
+msgid "Stop copying into new projects"
+msgstr ""
+
+#. translators: %s: the project's key
+#: templates/presets.php:72
+msgid "Copy into new projects"
+msgstr ""
+
+#: templates/presets.php:74
+#: templates/presets.php:78
+msgid "Rename"
+msgstr ""
+
+#: templates/presets.php:76
+msgid "New name"
+msgstr ""
+
+#: templates/presets.php:82
+msgid "Delete"
+msgstr ""
+
+#. translators: %s: the preset's name
+#: templates/presets.php:84
+#, php-format
+msgid "Delete %s? Projects it was added to keep their copies."
+msgstr ""
+
+#: templates/presets.php:86
+msgid "Delete it"
+msgstr ""
+
+#: templates/presets.php:94
+msgid "Make a preset"
+msgstr ""
+
+#: templates/presets.php:94
+msgid "Like Testing"
+msgstr ""
+
+#: templates/presets.php:96
+msgid "Make it"
+msgstr ""
+
+#: templates/projects.php:4
+msgid "Set up this computer first"
+msgstr ""
+
+#: templates/projects.php:5
+msgid "You haven't set up a computer yet. Your Dispatch home has the installer, which connects a computer to Dispatch so your agents can work on your projects, and the key it asks for."
+msgstr ""
+
+#: templates/projects.php:6
+msgid "Set up this computer"
+msgstr ""
+
+#: templates/projects.php:11
+msgid "Set up another computer"
+msgstr ""
+
+#: templates/projects.php:22
+msgid "New project"
+msgstr ""
+
+#: templates/projects.php:27
+msgid "Name"
+msgstr ""
+
+#: templates/projects.php:27
+msgid "Sarah's garden"
+msgstr ""
+
+#: templates/projects.php:28
+msgid "Key"
+msgstr ""
+
+#: templates/projects.php:30
+msgid "The key starts each story's number, like SG-12: 2 to 10 letters and digits, starting with a letter."
+msgstr ""
+
+#: templates/projects.php:31
+#: templates/story.php:93
+msgid "What it is"
+msgstr ""
+
+#: templates/projects.php:31
+msgid "A line or two"
+msgstr ""
+
+#: templates/projects.php:33
+msgid "Who can see it"
+msgstr ""
+
+#: templates/projects.php:34
+msgid "Private: you and the people you add"
+msgstr ""
+
+#: templates/projects.php:35
+msgid "Shared: everyone with a Dispatch account"
+msgstr ""
+
+#: templates/projects.php:38
+msgid "Create"
+msgstr ""
+
+#: templates/projects.php:39
+msgid "The owner sees every project. You can change who sees it later, on its board."
+msgstr ""
+
+#: templates/projects.php:69
+msgid "No projects yet. Make one above, or ask an agent to make one with update_project (create: true)."
+msgstr ""
+
+#: templates/projects.php:75
+msgid "Other people's projects"
+msgstr ""
+
+#: templates/projects.php:76
+msgid "Private projects made by others. You see them as the owner; they aren't in your own list."
+msgstr ""
+
+#. translators: %d: how many questions are open
+#: templates/questions.php:6
+#, php-format
+msgid "%d open, the longest waiting first."
+msgid_plural "%d open, the longest waiting first."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many questions are open
+#: templates/questions.php:6
+msgid "Nothing waits on the owner."
+msgstr ""
+
+#: templates/questions.php:8
+msgid "Agents ask with ask_owner; get_briefing with only: questions lists them."
+msgstr ""
+
+#: templates/questions.php:11
+msgid "No questions yet."
+msgstr ""
+
+#: templates/questions.php:20
+msgid "Recommends:"
+msgstr ""
+
+#: templates/questions.php:24
+#: templates/questions.php:26
+msgid "Answer"
+msgstr ""
+
+#: templates/questions.php:24
+msgid "Your answer, in your words"
+msgstr ""
+
+#: templates/releases.php:15
+msgid "No releases yet. A finished story goes in one with link(key, release, its name), like 2026-12-02 or v1.4."
+msgstr ""
+
+#. translators: %s: when it shipped
+#: templates/releases.php:21
+#, php-format
+msgid "shipped %s"
+msgstr ""
+
+#: templates/releases.php:23
+msgid "on the board"
+msgstr ""
+
+#. translators: %s: who shipped it
+#: templates/releases.php:24
+#, php-format
+msgid "shipped by %s"
+msgstr ""
+
+#. translators: %s: the story's status, like Active
+#: templates/releases.php:28
+#, php-format
+msgid "%s, not Done"
+msgstr ""
+
+#: templates/releases.php:31
+msgid "(drafted from the stories)"
+msgstr ""
+
+#: templates/releases.php:39
+msgid "Save the notes"
+msgstr ""
+
+#: templates/releases.php:40
+msgid "Empty them and save to draft them from the stories again."
+msgstr ""
+
+#: templates/releases.php:42
+msgid "Only Done stories ship"
+msgstr ""
+
+#: templates/releases.php:42
+msgid "Mark it shipped"
+msgstr ""
+
+#. translators: 1: the points, 2: high, medium or low
+#: templates/story.php:9
+#, php-format
+msgid "%1$s (%2$s confidence)"
+msgstr ""
+
+#: templates/story.php:11
+msgid "Working time"
+msgstr ""
+
+#: templates/story.php:11
+msgid "(a low bound: the clock missed some work)"
+msgstr ""
+
+#: templates/story.php:12
+msgid "Busy"
+msgstr ""
+
+#: templates/story.php:12
+msgid "(some stretches not measured)"
+msgstr ""
+
+#: templates/story.php:13
+msgid "Start to finish"
+msgstr ""
+
+#: templates/story.php:14
+msgid "Assigned to"
+msgstr ""
+
+#: templates/story.php:16
+msgid "Helper"
+msgstr ""
+
+#. translators: 1: the helper's name, 2: the session it worked for
+#: templates/story.php:19
+#, php-format
+msgid "Done by helper %1$s, for %2$s"
+msgstr ""
+
+#. translators: 1: the helper's name, 2: the session it worked for
+#: templates/story.php:21
+#, php-format
+msgid "Worked on by helper %1$s, for %2$s"
+msgstr ""
+
+#. translators: 1: who holds it, 2: since when
+#: templates/story.php:24
+msgid "Held by"
+msgstr ""
+
+#. translators: 1: who holds it, 2: since when
+#: templates/story.php:24
+#, php-format
+msgid "%1$s, since %2$s"
+msgstr ""
+
+#: templates/story.php:25
+msgid "Queue place"
+msgstr ""
+
+#: templates/story.php:26
+msgid "Tokens"
+msgstr ""
+
+#. translators: 1: how many reviews, 2: their time, 3: " (N still open)" or nothing, 4: their tokens
+#: templates/story.php:30
+#, php-format
+msgid "%1$d review, %2$s%3$s; tokens: %4$s"
+msgid_plural "%1$d reviews, %2$s%3$s; tokens: %4$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many reviews are still open
+#: templates/story.php:33
+#, php-format
+msgid "(%d still open)"
+msgstr ""
+
+#. translators: %s: a number of tokens
+#: templates/story.php:36
+msgid "Dev and review"
+msgstr ""
+
+#. translators: %s: a number of tokens
+#: templates/story.php:36
+#, php-format
+msgid "%s tokens in all"
+msgstr ""
+
+#: templates/story.php:38
+msgid "Tests"
+msgstr ""
+
+#. translators: 1: the size before, 2: the size after, 3: why
+#: templates/story.php:41
+msgid "Re-scoped"
+msgstr ""
+
+#. translators: 1: the size before, 2: the size after, 3: why
+#: templates/story.php:41
+#, php-format
+msgid "re-scoped %1$s to %2$s: %3$s"
+msgstr ""
+
+#. translators: 1: the first estimate, 2: the size in hindsight
+#: templates/story.php:44
+msgid "Hindsight"
+msgstr ""
+
+#. translators: 1: the first estimate, 2: the size in hindsight
+#: templates/story.php:44
+#, php-format
+msgid "Estimated %1$s; in hindsight %2$s"
+msgstr ""
+
+#: templates/story.php:47
+msgid "Dispatch's share"
+msgstr ""
+
+#: templates/story.php:48
+msgid "Added by"
+msgstr ""
+
+#: templates/story.php:49
+msgid "Closed"
+msgstr ""
+
+#: templates/story.php:50
+msgid "Self-reviewed: closed by the agent that did it, not a second agent"
+msgstr ""
+
+#: templates/story.php:57
+msgid "Moved to Done by the agent that did it: no second agent checked it."
+msgstr ""
+
+#: templates/story.php:63
+#: templates/story.php:85
+msgid "What we know"
+msgstr ""
+
+#. translators: 1: the version number, 2: who wrote it, 3: when, 4: what changed
+#: templates/story.php:65
+#, php-format
+msgid "version %1$d, %2$s, %3$s: %4$s"
+msgstr ""
+
+#: templates/story.php:67
+msgid "Nothing written yet. The agent working it keeps this current: the cause, the files and functions, what was tried, the traps."
+msgstr ""
+
+#. translators: %d: the version number
+#: templates/story.php:75
+#, php-format
+msgid "version %d"
+msgstr ""
+
+#: templates/story.php:94
+msgid "No description yet; triage writes one."
+msgstr ""
+
+#. translators: %s: the reviewer's name
+#: templates/story.php:102
+#, php-format
+msgid "To be reviewed by <b>%s</b>: only that agent or the owner moves it to Done."
+msgstr ""
+
+#. translators: %s: the reviewer's name
+#: templates/story.php:102
+msgid "Anyone but its author reviews it; the owner or lead can name a reviewer with assign."
+msgstr ""
+
+#: templates/story.php:105
+msgid "The checklist, from the rules doc:"
+msgstr ""
+
+#: templates/story.php:112
+msgid "Waits on"
+msgstr ""
+
+#: templates/story.php:120
+msgid "It can't be started until that one is finished."
+msgid_plural "It can't be started until those are finished."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/story.php:120
+msgid "All finished: it can be started."
+msgstr ""
+
+#: templates/story.php:121
+msgid "Nothing."
+msgstr ""
+
+#. translators: %s: links to the stories that wait on this one
+#: templates/story.php:125
+#, php-format
+msgid "Waiting on this: %s"
+msgstr ""
+
+#. translators: %s: where the owner put the file
+#: templates/story.php:138
+#, php-format
+msgid "put at %s"
+msgstr ""
+
+#: templates/story.php:141
+msgid "It waits until the owner downloads it."
+msgid_plural "It waits until the owner downloads them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/story.php:146
+msgid "The work"
+msgstr ""
+
+#: templates/story.php:162
+msgid "Files"
+msgstr ""
+
+#. translators: %s: the largest size, like 10 MB
+#: templates/story.php:174
+#, php-format
+msgid "Attach a screenshot or log (private, %s at most)"
+msgstr ""
+
+#: templates/story.php:179
+msgid "What it shows"
+msgstr ""
+
+#: templates/story.php:179
+msgid "The crash on start, after the update"
+msgstr ""
+
+#: templates/story.php:180
+msgid "Attach it"
+msgstr ""
+
+#: templates/story.php:186
+msgid "Pieces"
+msgstr ""
+
+#. translators: %d: the pieces' points
+#: templates/story.php:188
+#, php-format
+msgid "%d points"
+msgstr ""
+
+#. translators: %d: how many pieces aren't sized
+#: templates/story.php:190
+#, php-format
+msgid ", %d not sized"
+msgstr ""
+
+#: templates/story.php:204
+#: templates/story.php:218
+msgid "Triage"
+msgstr ""
+
+#. translators: %s: the link to the guide's points scale
+#: templates/story.php:208
+#, php-format
+msgid "Say what done means and size it, so it can be worked. Size it against the <a href=\"%s\">points scale</a>, not by feel or hours. Bigger than 34: break it into pieces under an epic."
+msgstr ""
+
+#: templates/story.php:224
+msgid "Work on it"
+msgstr ""
+
+#: templates/story.php:227
+msgid "Where it stands (needed)"
+msgstr ""
+
+#: templates/story.php:227
+msgid "Note (why)"
+msgstr ""
+
+#: templates/story.php:228
+msgid "override"
+msgstr ""
+
+#: templates/story.php:236
+msgid "Timeline"
+msgstr ""
+
+#: templates/story.php:257
+msgid "Comment"
+msgstr ""
+
+#: templates/story.php:257
+msgid "A question, an answer, a review remark"
+msgstr ""
+
+#: templates/story.php:259
+msgid "Add comment"
+msgstr ""
+
+#: templates/story.php:281
+msgid "Not a low bound after all"
+msgstr ""
+
+#: templates/story.php:284
+msgid "The clock missed work?"
+msgstr ""
+
+#: templates/story.php:284
+msgid "Reading before the check-out"
+msgstr ""
+
+#: templates/story.php:285
+msgid "Mark its time a low bound"
+msgstr ""
+
+#. translators: %s: the session's id
+#: templates/transcript.php:6
+#, php-format
+msgid "Session %s"
+msgstr ""
+
+#. translators: %s: a size, like 3 MB
+#: templates/transcript.php:9
+#, php-format
+msgid "%s of text, cut to fit"
+msgstr ""
+
+#. translators: %s: a size, like 3 MB
+#: templates/transcript.php:9
+#, php-format
+msgid "%s of text"
+msgstr ""
+
+#. translators: %s: the project's key
+#: templates/transcripts.php:8
+#, php-format
+msgid "%s keeps its session transcripts. The Dispatch hook sends each session's at its end, kept to what was said, with secrets taken out on the machine first; each is at most 2 MB, cut with a note when longer. They are kept for good and never put into a session."
+msgstr ""
+
+#. translators: %s: the project's key
+#: templates/transcripts.php:13
+#, php-format
+msgid "%s doesn't keep its session transcripts: nothing is sent."
+msgstr ""
+
+#. translators: 1: how many transcripts are kept, 2: their size, like 3 MB
+#: templates/transcripts.php:18
+#, php-format
+msgid "%1$d kept, %2$s in all."
+msgid_plural "%1$d kept, %2$s in all."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/transcripts.php:23
+msgid "Stop keeping transcripts"
+msgstr ""
+
+#: templates/transcripts.php:23
+msgid "Keep transcripts"
+msgstr ""
+
+#: templates/transcripts.php:28
+msgid "Words to find in them"
+msgstr ""
+
+#: templates/transcripts.php:29
+msgid "Search"
+msgstr ""
+
+#: templates/transcripts.php:33
+msgid "None mention that."
+msgstr ""
+
+#: templates/transcripts.php:35
+msgid "None yet."
+msgstr ""
+
+#: templates/transcripts.php:40
+msgid "cut to fit"
+msgstr ""
+
+#. translators: %d: the HTTP status
+#: assets/js/dispatch.js:28
+#, js-format
+msgid "The server answered %d."
+msgstr ""
+
+#: assets/js/dispatch.js:127
+msgid "The stories didn't load. Try again."
+msgstr ""
+
+#: assets/js/dispatch.js:185
+msgid "The next stories didn't load. Try again."
+msgstr ""
+
+#: assets/js/dispatch.js:254
+msgid "The next cards didn't load. Try again."
+msgstr ""

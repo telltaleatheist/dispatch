@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 use Dispatch\Db;
 use Dispatch\Schema;
@@ -185,15 +187,19 @@ final class Meaning {
 	private static function store( string $kind, int $id, int $project_id, string $hash, ?array $vec ): void {
 		global $wpdb;
 		$table = Schema::table( 'embeddings' );
+		if ( $vec ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					'REPLACE INTO %i (kind, object_id, project_id, model, hash, bits, vec, embedded_at) VALUES (%s, %d, %d, %s, %s, UNHEX(%s), UNHEX(%s), %s)',
+					$table, $kind, $id, $project_id, self::MODEL, $hash, bin2hex( self::bits( $vec ) ), bin2hex( pack( 'g*', ...$vec ) ), Db::now()
+				)
+			);
+			return;
+		}
 		$wpdb->query(
 			$wpdb->prepare(
-				"REPLACE INTO $table (kind, object_id, project_id, model, hash, bits, vec, embedded_at) VALUES (%s, %d, %d, %s, %s, "
-				. ( $vec ? 'UNHEX(%s), UNHEX(%s)' : 'NULL, NULL' ) . ', %s)',
-				...array_merge(
-					array( $kind, $id, $project_id, self::MODEL, $hash ),
-					$vec ? array( bin2hex( self::bits( $vec ) ), bin2hex( pack( 'g*', ...$vec ) ) ) : array(),
-					array( Db::now() )
-				)
+				'REPLACE INTO %i (kind, object_id, project_id, model, hash, bits, vec, embedded_at) VALUES (%s, %d, %d, %s, %s, NULL, NULL, %s)',
+				$table, $kind, $id, $project_id, self::MODEL, $hash, Db::now()
 			)
 		);
 	}

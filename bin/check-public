@@ -52,6 +52,7 @@ def words_in(line):
 EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}", re.I)
 EMAIL_DOMAIN_OK = re.compile(r"(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$", re.I)
 EMAIL_USER_OK = {"git", "user", "u", "postmaster"}  # an ssh remote's user, and generic names in comments and tests
+EMAIL_OK = {"ll@li.org"}  # gettext's placeholder for a language team, in every .pot file's header
 
 # IPv4 addresses other than loopback, unspecified and the documentation ranges (RFC 5737).
 IP_RE = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?!\.?\d)")
@@ -79,7 +80,8 @@ def scan(paths):
                 found.append(f"{rel}:{n}: the word \"{w}\"")
             for m in EMAIL_RE.finditer(line):
                 user, domain = m.group(0).rsplit("@", 1)
-                if not EMAIL_DOMAIN_OK.search(domain) and user.lower() not in EMAIL_USER_OK:
+                if not EMAIL_DOMAIN_OK.search(domain) and user.lower() not in EMAIL_USER_OK \
+                        and m.group(0).lower() not in EMAIL_OK:
                     found.append(f"{rel}:{n}: the email address {m.group(0)}")
             for m in IP_RE.finditer(line):
                 if all(int(p) <= 255 for p in m.groups()) and not IP_OK.match(m.group(0)):

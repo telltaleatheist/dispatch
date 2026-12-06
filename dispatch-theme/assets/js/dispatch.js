@@ -6,6 +6,9 @@
 (function () {
 	'use strict';
 	var cfg = window.DISPATCH || {};
+	// The words people see, translated like the theme's PHP (wp-i18n is loaded first).
+	var __ = window.wp && wp.i18n ? wp.i18n.__ : function (s) { return s; };
+	var sprintf = window.wp && wp.i18n ? wp.i18n.sprintf : function (s, a) { return s.replace('%d', a); };
 
 	/** Calls one Dispatch tool. Resolves with its result; rejects with {code, message}. */
 	function run(tool, input, readonly) {
@@ -22,7 +25,7 @@
 		return fetch(url, opts).then(function (r) {
 			return r.json().catch(function () { return {}; }).then(function (body) {
 				if (!r.ok) {
-					throw { code: body.code || 'error', message: body.message || ('The server answered ' + r.status + '.') };
+					throw { code: body.code || 'error', message: body.message || sprintf(/* translators: %d: the HTTP status */ __('The server answered %d.', 'dispatch-theme'), r.status) };
 				}
 				return body;
 			});
@@ -121,7 +124,7 @@
 		var failed = function () {
 			var box = every.querySelector('.box');
 			if (box) { box.removeAttribute('aria-busy'); }
-			alertBox("The stories didn't load. Try again.");
+			alertBox(__("The stories didn't load. Try again.", 'dispatch-theme'));
 		};
 		var asked = 0;
 		var load = function (href, keepFocus) {
@@ -179,7 +182,7 @@
 				more.closest('[data-every-more]').replaceWith(page.content);
 			}, function () {
 				more.removeAttribute('aria-busy');
-				alertBox("The next stories didn't load. Try again.");
+				alertBox(__("The next stories didn't load. Try again.", 'dispatch-theme'));
 			});
 		});
 	}
@@ -248,7 +251,7 @@
 			more.replaceWith(page.content);
 		}, function () {
 			more.removeAttribute('aria-busy');
-			alertBox("The next cards didn't load. Try again.");
+			alertBox(__("The next cards didn't load. Try again.", 'dispatch-theme'));
 		});
 	});
 	var dialog = document.getElementById('move-dialog');

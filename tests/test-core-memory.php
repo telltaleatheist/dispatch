@@ -218,6 +218,6 @@ class Test_Core_Memory extends Dispatch_TestCase {
 		$html = $page( '/p/WWK/core-memory/' );
 		$this->assertStringContainsString( 'Docs go in docs/', $html, 'Anyone who sees the project reads it.' );
 		$this->assertStringNotContainsString( 'data-tool="core_memory"', $html, 'Only the owner changes it.' );
-		$this->assertStringContainsString( "Only the project's owner and its lead change it.", $html );
+		$this->assertStringContainsString( esc_html( "Only the project's owner and its lead change it." ), $html );
 	}
 }

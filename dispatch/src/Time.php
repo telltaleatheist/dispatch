@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Times for people: the site's time zone (Eastern on the live site), 12-hour clock.

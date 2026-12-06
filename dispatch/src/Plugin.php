@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Wires the plugin into WordPress. Everything else hangs off boot().
@@ -13,6 +14,10 @@ final class Plugin {
 			return;
 		}
 		self::$booted = true;
+
+		// The words people see, in the site's language when the plugin's languages folder has it. WordPress.org loads a
+		// listed plugin's translations by itself; a copy installed from elsewhere needs this.
+		add_action( 'init', fn() => load_plugin_textdomain( 'dispatch', false, dirname( plugin_basename( DIR . '/dispatch.php' ) ) . '/languages' ) ); // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- not only installed from WordPress.org
 
 		// Keep the tables current: creates them on first load, upgrades them when Schema::VERSION rises.
 		add_action( 'plugins_loaded', array( Schema::class, 'maybe_upgrade' ), 5 );

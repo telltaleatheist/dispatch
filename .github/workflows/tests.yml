@@ -1,5 +1,6 @@
 # Every push and pull request: the privacy check, the Python suites (the hook, plan-window, the watcher, the check
-# itself) and the PHPUnit suite against a MariaDB service, the same script bin/test runs in its container.
+# itself), the PHPUnit suite against a MariaDB service (the same script bin/test runs in its container), and
+# WordPress's Plugin Check on the plugin, with the runtime checks that need a running WordPress.
 name: Tests
 on:
   push:
@@ -50,3 +51,12 @@ jobs:
           DB_USER: root
           DB_PASSWORD: ""
         run: bin/test-here
+  plugin-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Starts a WordPress with wp-env, installs the MCP Adapter (Requires Plugins) from WordPress.org, activates the
+      # plugin and runs every check; the theme isn't a plugin, so its checks run by hand (DSP-209's log says how).
+      - uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: ./dispatch

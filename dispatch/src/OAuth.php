@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 /**
  * The Claude app signs in to Dispatch (DSP-84), with the MCP sign-in standard: OAuth 2.1 with PKCE, the two discovery
@@ -302,7 +304,7 @@ final class OAuth {
 			) );
 		}
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::table( 'oauth' ) . ' WHERE expires_at < %s', gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) ) );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE expires_at < %s', Schema::table( 'oauth' ), gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) ) );
 		return array(
 			'access_token'  => $tokens['access'],
 			'token_type'    => 'Bearer',
@@ -329,7 +331,7 @@ final class OAuth {
 		if ( ! $row || strtotime( $row['expires_at'] . ' UTC' ) < time() || ! self::alive( $row ) ) {
 			return $user_id;
 		}
-		$GLOBALS['wp_rest_application_password_uuid'] = $row['app_uuid'];
+		$GLOBALS['wp_rest_application_password_uuid'] = $row['app_uuid']; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- WordPress's own global, set as its application passwords do
 		\WP_Application_Passwords::record_application_password_usage( (int) $row['user_id'], $row['app_uuid'] );
 		return (int) $row['user_id'];
 	}

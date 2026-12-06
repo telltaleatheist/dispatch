@@ -83,7 +83,7 @@ class Test_Plan extends Dispatch_TestCase {
 			ob_start();
 			require get_template_directory() . '/templates/page.php';
 			$html = ob_get_clean();
-			$this->assertStringContainsString( '<h2 id="plan">The plan\'s week</h2>', $html );
+			$this->assertStringContainsString( '<h2 id="plan">' . esc_html( 'The plan\'s week' ) . '</h2>', $html );
 			$this->assertStringContainsString( '1% of the week is about $2.40 weighted', $html );
 			$this->assertStringContainsString( 'mac: $12.00', $html );
 			$this->assertSame( $form, str_contains( $html, 'name="dispatch_form" value="plan_reading"' ), $form ? 'The owner adds readings here.' : 'Only the owner sees the form.' );

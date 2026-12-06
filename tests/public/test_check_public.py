@@ -63,6 +63,17 @@ class CheckPublicTest(unittest.TestCase):
         self.assertIn("src/a.php:2: the email address " + real, out)
         self.assertNotIn("example", out.split("check-public:")[0])
 
+    def test_a_pot_files_language_team_placeholder_passes_and_others_at_its_domain_fail(self):
+        # DSP-209: every .pot header names gettext's placeholder team; another address at that domain is still found.
+        self.write("languages/x.pot", '"Language-Team: LANGUAGE <LL@li.org>\\n"\n')
+        code, out = self.run_check()
+        self.assertEqual(0, code, out)
+        other = "kim" + "@" + "li.org"
+        self.write("languages/x.pot", f'"Last-Translator: Kim <{other}>\\n"\n')
+        code, out = self.run_check()
+        self.assertEqual(1, code)
+        self.assertIn("languages/x.pot:1: the email address " + other, out)
+
     def test_a_real_ip_fails_and_documentation_ones_pass(self):
         self.write("docs/ip.md", "Test at 192.0.2.10, 203.0.113.5 and 127.0.0.1; 999.1.1.1 isn't an address.\n")
         self.assertEqual(0, self.run_check()[0])

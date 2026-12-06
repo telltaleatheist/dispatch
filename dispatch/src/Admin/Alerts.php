@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch\Admin;
+defined( 'ABSPATH' ) || exit;
 
 use Dispatch\Error;
 use Dispatch\Roles;
@@ -45,7 +46,7 @@ final class Alerts {
 	}
 
 	public static function menu(): void {
-		add_submenu_page( Home::SLUG, 'Email alerts', 'Email alerts', Roles::READ, self::SLUG, array( self::class, 'render' ) );
+		add_submenu_page( Home::SLUG, __( 'Email alerts', 'dispatch' ), __( 'Email alerts', 'dispatch' ), Roles::READ, self::SLUG, array( self::class, 'render' ) );
 	}
 
 	/** Handles a Save or a Send a test, if one was posted. Returns the notice, [type, text], or null. */
@@ -55,35 +56,37 @@ final class Alerts {
 			return null;
 		}
 		if ( ! current_user_can( Roles::READ ) ) {
-			return array( 'error', "Your account doesn't have a Dispatch role yet." );
+			return array( 'error', __( "Your account doesn't have a Dispatch role yet.", 'dispatch' ) );
 		}
 		if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', self::NONCE ) ) {
-			return array( 'error', 'This page was open too long; reload it and try again.' );
+			return array( 'error', __( 'This page was open too long; reload it and try again.', 'dispatch' ) );
 		}
 		$uid = get_current_user_id();
 		try {
 			if ( 'save' === $action ) {
 				$set = Service::save( $uid, ! empty( $post['on'] ), wp_unslash( (string) ( $post['email'] ?? '' ) ) );
-				return array( 'success', $set['on'] ? "Alerts are on. They go to {$set['email']}." : 'Alerts are off: nothing will be emailed.' );
+				/* translators: %s: an email address */
+				return array( 'success', $set['on'] ? sprintf( __( 'Alerts are on. They go to %s.', 'dispatch' ), $set['email'] ) : __( 'Alerts are off: nothing will be emailed.', 'dispatch' ) );
 			}
 			if ( 'test' === $action ) {
 				$set = Service::settings( $uid );
 				if ( '' === $set['email'] ) {
-					return array( 'error', 'Save an address first.' );
+					return array( 'error', __( 'Save an address first.', 'dispatch' ) );
 				}
 				$key = 'dispatch_alert_test_' . $uid;
 				if ( get_transient( $key ) ) {
-					return array( 'error', 'A test went less than a minute ago. Wait a minute, then try again.' );
+					return array( 'error', __( 'A test went less than a minute ago. Wait a minute, then try again.', 'dispatch' ) );
 				}
 				set_transient( $key, 1, self::TEST_SECONDS );
 				return Service::test_mail( $set['email'] )
-					? array( 'success', "Sent a test to {$set['email']}. If it isn't in your inbox in a few minutes, look in spam." )
-					: array( 'error', "The server couldn't send the test. Tell the person who runs your Dispatch." );
+					/* translators: %s: an email address */
+					? array( 'success', sprintf( __( "Sent a test to %s. If it isn't in your inbox in a few minutes, look in spam.", 'dispatch' ), $set['email'] ) )
+					: array( 'error', __( "The server couldn't send the test. Tell the person who runs your Dispatch.", 'dispatch' ) );
 			}
 		} catch ( Error $e ) {
 			return array( 'error', $e->getMessage() );
 		}
-		return array( 'error', 'Unknown action.' );
+		return array( 'error', __( 'Unknown action.', 'dispatch' ) );
 	}
 
 	public static function render(): void {
@@ -94,27 +97,25 @@ final class Alerts {
 		$url    = self::url();
 		?>
 		<div class="wrap dispatch-home">
-			<h1>Email alerts</h1>
+			<h1><?php esc_html_e( 'Email alerts', 'dispatch' ); ?></h1>
 			<?php if ( $notice ) : ?>
 				<div class="notice notice-<?php echo esc_attr( $notice[0] ); ?>"><p><?php echo esc_html( $notice[1] ); ?></p></div>
 			<?php endif; ?>
 			<section class="panel">
-				<p>When they're on, Dispatch emails you when a question is waiting on you, a story is waiting for your
-					review, or a story you added is closed. Everything from a busy few minutes comes as one email, with a
-					link to each story. They're off until you turn them on.</p>
+				<p><?php esc_html_e( 'When they\'re on, Dispatch emails you when a question is waiting on you, a story is waiting for your review, or a story you added is closed. Everything from a busy few minutes comes as one email, with a link to each story. They\'re off until you turn them on.', 'dispatch' ); ?></p>
 				<form method="post" action="<?php echo esc_url( $url ); ?>">
 					<?php wp_nonce_field( self::NONCE ); ?>
 					<input type="hidden" name="dispatch_action" value="save">
-					<p><label for="dispatch-alert-email">Send alerts to</label><br>
+					<p><label for="dispatch-alert-email"><?php esc_html_e( 'Send alerts to', 'dispatch' ); ?></label><br>
 						<input type="email" name="email" id="dispatch-alert-email" class="regular-text" value="<?php echo esc_attr( $email ); ?>" maxlength="200"></p>
-					<p><label><input type="checkbox" name="on" value="1" <?php checked( $set['on'] ); ?>> Email me alerts</label></p>
-					<?php submit_button( 'Save', 'primary', 'submit', false ); ?>
+					<p><label><input type="checkbox" name="on" value="1" <?php checked( $set['on'] ); ?>> <?php esc_html_e( 'Email me alerts', 'dispatch' ); ?></label></p>
+					<?php submit_button( __( 'Save', 'dispatch' ), 'primary', 'submit', false ); ?>
 				</form>
 				<?php if ( '' !== $set['email'] ) : ?>
 					<form method="post" action="<?php echo esc_url( $url ); ?>">
 						<?php wp_nonce_field( self::NONCE ); ?>
 						<input type="hidden" name="dispatch_action" value="test">
-						<p><?php submit_button( 'Send me a test email', 'secondary', 'submit', false ); ?></p>
+						<p><?php submit_button( __( 'Send me a test email', 'dispatch' ), 'secondary', 'submit', false ); ?></p>
 					</form>
 				<?php endif; ?>
 			</section>

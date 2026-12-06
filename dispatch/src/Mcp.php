@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The Dispatch MCP server, served by WordPress's MCP Adapter plugin at /wp-json/mcp/dispatch. It lists Dispatch's

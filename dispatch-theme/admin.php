@@ -20,6 +20,7 @@
  */
 
 namespace DispatchTheme;
+defined( 'ABSPATH' ) || exit;
 
 /** The class on the back end's <body> that admin.css's page rules hang from; not on the block editor's screens. */
 const ADMIN_CLASS = 'dispatch-admin';
@@ -78,7 +79,7 @@ function admin_bar_brand( \WP_Admin_Bar $bar ): void {
 		'id'    => 'dispatch-brand',
 		'title' => '<span class="ab-icon" aria-hidden="true"></span><span class="ab-label">Dispatch</span>',
 		'href'  => home_url( '/' ),
-		'meta'  => array( 'title' => 'Open the board' ),
+		'meta'  => array( 'title' => __( 'Open the board', 'dispatch-theme' ) ),
 	) );
 }
 

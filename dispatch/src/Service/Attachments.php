@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 use Dispatch\Actor;
 use Dispatch\Db;
@@ -81,7 +83,7 @@ final class Attachments {
 				) );
 				History::record( $actor, (int) $story['project_id'], 'attachment', $id, array( 'created' => array( null, $name ) ) );
 			} catch ( \Throwable $e ) {
-				@unlink( "$dir/$stored" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- nothing to keep if the record failed
+				wp_delete_file( "$dir/$stored" ); // nothing to keep if the record failed
 				throw $e;
 			}
 			return self::shape( Db::row( 'SELECT * FROM {attachments} WHERE id = %d', $id ), $skey );

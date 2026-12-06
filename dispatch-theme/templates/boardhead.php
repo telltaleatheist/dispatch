@@ -4,6 +4,7 @@
  * docs, who reviews, who can see it (DSP-85), the quick add, and the switch between the two boards (DSP-72).
  */
 namespace DispatchTheme;
+defined( 'ABSPATH' ) || exit;
 
 $epics_mode = 'epics' === $d['mode'];
 $sh         = $d['sharing'];
@@ -12,64 +13,67 @@ $sh_error   = isset( $_GET['sharing_error'] ) ? sanitize_text_field( wp_unslash(
 // The owner is left out of the names: the line already ends "and the owner" (DSP-92).
 $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn( $m ) => ! $m['owner'] ) );
 ?>
-<nav class="crumbs" aria-label="Where you are"><a href="<?php echo esc_url( url( 'projects' ) ); ?>">Projects</a><span class="sep">›</span><span class="here"><?php echo esc_html( $p['key'] ); ?></span></nav>
+<nav class="crumbs" aria-label="<?php esc_attr_e( 'Where you are', 'dispatch-theme' ); ?>"><a href="<?php echo esc_url( url( 'projects' ) ); ?>"><?php esc_html_e( 'Projects', 'dispatch-theme' ); ?></a><span class="sep">›</span><span class="here"><?php echo esc_html( $p['key'] ); ?></span></nav>
 <div class="boardhead">
 	<div>
 		<?php $ideas = \Dispatch\Service\Ideas::summary( \Dispatch\Actor::current(), $p['key'] ); ?>
 		<div class="titlerow">
 			<h1 class="display"><?php echo esc_html( $p['name'] ); ?> <small><?php echo esc_html( $p['key'] ); ?><?php if ( $epics_mode ) : ?> · <?php echo (int) $d['epic_count']; ?> <?php echo 1 === $d['epic_count'] ? 'epic' : 'epics'; ?> · <?php echo (int) $d['story_count']; ?> <?php echo 1 === $d['story_count'] ? 'story' : 'stories'; ?><?php endif; ?></small></h1>
 			<?php // The Ideas page, as a button beside the title, so it is seen at once on a phone too (DSP-162). ?>
-			<a class="button small ideasbutton" href="<?php echo esc_url( url( 'ideas', $p['key'] ) ); ?>"><?php echo esc_html( 'Ideas' . ( $ideas['left'] ? ' · ' . number_format( $ideas['left'] ) . ' to sort' : '' ) ); ?></a>
+			<a class="button small ideasbutton" href="<?php echo esc_url( url( 'ideas', $p['key'] ) ); ?>"><?php esc_html_e( 'Ideas', 'dispatch-theme' ); ?><?php /* translators: %s: how many ideas wait to be sorted */ echo $ideas['left'] ? ' · ' . esc_html( sprintf( __( '%s to sort', 'dispatch-theme' ), number_format_i18n( $ideas['left'] ) ) ) : ''; ?></a>
 			<?php // Beside it, the files agents need the owner to fetch, with how many wait (DSP-159). ?>
 			<?php $fetch = \Dispatch\Service\Questions::downloads_waiting_for( array( $p['key'] ) )[ $p['key'] ]; ?>
 			<a class="button small ideasbutton downloadsbutton" href="<?php echo esc_url( url( 'downloads', $p['key'] ) ); ?>"><?php echo esc_html( 'Downloads' . ( $fetch ? ' · ' . number_format( $fetch ) . ' waiting' : '' ) ); ?></a>
 			<?php // And the project's Dispatch core memory, with how many items it holds (DSP-167). ?>
 			<?php $core = \Dispatch\Service\CoreMemory::list( \Dispatch\Actor::current(), $p['key'] )['count']; ?>
-			<a class="button small ideasbutton downloadsbutton" href="<?php echo esc_url( url( 'core_memory', $p['key'] ) ); ?>"><?php echo esc_html( 'Core memory · ' . number_format( $core ) ); ?></a>
+			<a class="button small ideasbutton downloadsbutton" href="<?php echo esc_url( url( 'core_memory', $p['key'] ) ); ?>"><?php esc_html_e( 'Core memory', 'dispatch-theme' ); ?> · <?php echo esc_html( number_format_i18n( $core ) ); ?></a>
 			<?php // Right after it, the viewer's memories this project's MEMORY.md shows, always, with how many wait for review when any do (DSP-170, DSP-172). ?>
 			<?php $unread = \Dispatch\Service\Memory::waiting( \Dispatch\Actor::current(), $p['key'] ); ?>
-			<a class="button small ideasbutton downloadsbutton memorybutton" href="<?php echo esc_url( add_query_arg( 'project', $p['key'], url( 'memory' ) ) ); ?>"><?php echo esc_html( 'Memories' . ( $unread ? ' · ' . number_format( $unread ) . ' to review' : '' ) ); ?></a>
+			<a class="button small ideasbutton downloadsbutton memorybutton" href="<?php echo esc_url( add_query_arg( 'project', $p['key'], url( 'memory' ) ) ); ?>"><?php esc_html_e( 'Memories', 'dispatch-theme' ); ?><?php /* translators: %s: how many wait for review */ echo $unread ? ' · ' . esc_html( sprintf( __( '%s to review', 'dispatch-theme' ), number_format_i18n( $unread ) ) ) : ''; ?></a>
 		</div>
 		<?php if ( $p['description'] ) : ?><p class="muted"><?php echo esc_html( $p['description'] ); ?></p><?php endif; ?>
 		<p class="muted small">
 			<?php if ( $b['vision'] ) : ?>
-				<a href="<?php echo esc_url( url( 'doc', $p['key'], 'vision' ) ); ?>">Vision</a> (version <?php echo (int) $b['vision']['version']; ?>, <?php echo esc_html( when( $b['vision']['updated_at'] ) ); ?>)
+				<a href="<?php echo esc_url( url( 'doc', $p['key'], 'vision' ) ); ?>"><?php esc_html_e( 'Vision', 'dispatch-theme' ); ?></a> <?php /* translators: 1: the doc's version, 2: when it was saved */ echo esc_html( sprintf( __( '(version %1$d, %2$s)', 'dispatch-theme' ), $b['vision']['version'], when( $b['vision']['updated_at'] ) ) ); ?>
 			<?php else : ?>
-				No vision doc yet.
+				<?php esc_html_e( 'No vision doc yet.', 'dispatch-theme' ); ?>
 			<?php endif; ?>
-			· <a href="<?php echo esc_url( url( 'docs', $p['key'] ) ); ?>"><?php echo count( $b['docs'] ); ?> docs</a>
+			· <a href="<?php echo esc_url( url( 'docs', $p['key'] ) ); ?>"><?php /* translators: %d: how many docs */ echo esc_html( sprintf( _n( '%d doc', '%d docs', count( $b['docs'] ), 'dispatch-theme' ), count( $b['docs'] ) ) ); ?></a>
 		</p>
 		<?php if ( $epics_mode ) : ?>
 			<div class="counts">
 				<?php foreach ( HEAD_COUNTS as $status ) : // stories only; Paused apart from Active, and only when there are some ?>
 					<?php if ( 'paused' !== $status || $p['counts']['paused'] ) : ?>
-						<span class="count"><?php echo esc_html( STATUS_LABELS[ $status ] ); ?> <b><?php echo (int) $p['counts'][ $status ]; ?></b></span>
+						<span class="count"><?php echo esc_html( status_label( $status ) ); ?> <b><?php echo (int) $p['counts'][ $status ]; ?></b></span>
 					<?php endif; ?>
 				<?php endforeach; ?>
 			</div>
 		<?php endif; ?>
 		<div class="muted small reviewrule">
 			<?php if ( $p['review'] ) : ?>
-				Review by another agent is on: someone other than the agent who did the work moves it to Done.
+				<?php esc_html_e( 'Review by another agent is on: someone other than the agent who did the work moves it to Done.', 'dispatch-theme' ); ?>
 			<?php else : ?>
-				Agents close their own work: those stories are marked self-reviewed.
+				<?php esc_html_e( 'Agents close their own work: those stories are marked self-reviewed.', 'dispatch-theme' ); ?>
 			<?php endif; ?>
 			<?php if ( ! empty( $d['sharing']['can_change'] ) ) : // the project's owner (its maker) or the site's owner, as update_project allows ?>
 				<form data-tool="update_project" data-fixed="<?php echo esc_attr( wp_json_encode( array( 'project' => $p['key'], 'review' => ! $p['review'] ) ) ); ?>">
-					<button type="submit" class="linkish"><?php echo $p['review'] ? 'Let agents close their own work' : 'Turn on review by another agent'; ?></button>
+					<button type="submit" class="linkish"><?php echo esc_html( $p['review'] ? __( 'Let agents close their own work', 'dispatch-theme' ) : __( 'Turn on review by another agent', 'dispatch-theme' ) ); ?></button>
 					<span class="error bad" hidden></span>
 				</form>
 			<?php endif; ?>
 		</div>
 		<?php $measured = measured_line( $b['measured'] ?? null ); ?>
-		<?php if ( $measured ) : ?><p class="small measured"><b>Measured size:</b> <?php echo esc_html( $measured ); ?> <a href="<?php echo esc_url( url( 'calibration', $p['key'] ) ); ?>#measured">Burndown</a></p><?php endif; ?>
+		<?php if ( $measured ) : ?><p class="small measured"><b><?php esc_html_e( 'Measured size:', 'dispatch-theme' ); ?></b> <?php echo esc_html( $measured ); ?> <a href="<?php echo esc_url( url( 'calibration', $p['key'] ) ); ?>#measured"><?php esc_html_e( 'Burndown', 'dispatch-theme' ); ?></a></p><?php endif; ?>
 		<?php $cost = dispatch_cost( $b['dispatch_cost'] ?? null ); ?>
-		<?php if ( $cost ) : ?><p class="muted small dispatchcost<?php echo $b['dispatch_cost']['over_budget'] ? ' bad' : ''; ?>" title="Estimated from the agents' transcripts: Dispatch's calls and results, its skill and tool definitions."><?php echo esc_html( $cost ); ?></p><?php endif; ?>
+		<?php if ( $cost ) : ?><p class="muted small dispatchcost<?php echo $b['dispatch_cost']['over_budget'] ? ' bad' : ''; ?>" title="<?php esc_attr_e( 'Estimated from the agents\' transcripts: Dispatch\'s calls and results, its skill and tool definitions.', 'dispatch-theme' ); ?>"><?php echo esc_html( $cost ); ?></p><?php endif; ?>
 		<p class="muted small seenby">
 			<?php if ( $sh['private'] ) : ?>
-				<b>Private:</b> seen by <?php echo esc_html( $sh_names ? implode( ', ', $sh_names ) . ' and the owner' : 'the owner' ); ?>.
+				<?php
+				/* translators: %s: the people who see it */
+				echo wp_kses( sprintf( __( '<b>Private:</b> seen by %s.', 'dispatch-theme' ), esc_html( $sh_names ? sprintf( /* translators: %s: people's names */ __( '%s and the owner', 'dispatch-theme' ), implode( ', ', $sh_names ) ) : __( 'the owner', 'dispatch-theme' ) ) ), INLINE );
+				?>
 			<?php else : ?>
-				<b>Shared:</b> everyone with a Dispatch account sees it.
+				<?php echo wp_kses( __( '<b>Shared:</b> everyone with a Dispatch account sees it.', 'dispatch-theme' ), INLINE ); ?>
 			<?php endif; ?>
 		</p>
 		<?php if ( $sh['can_change'] ) : ?>
@@ -82,8 +86,8 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 					<?php wp_nonce_field( 'dispatch_share_' . $p['key'] ); ?>
 					<input type="hidden" name="dispatch_form" value="sharing">
 					<?php if ( 'add' === $do ) : ?>
-						<label class="sr" for="share-person">A person's user name or email</label>
-						<input type="text" id="share-person" name="person" required maxlength="100" placeholder="Their user name or email">
+						<label class="sr" for="share-person"><?php esc_html_e( 'A person\'s user name or email', 'dispatch-theme' ); ?></label>
+						<input type="text" id="share-person" name="person" required maxlength="100" placeholder="<?php esc_attr_e( 'Their user name or email', 'dispatch-theme' ); ?>">
 					<?php elseif ( '' !== $person ) : ?>
 						<input type="hidden" name="person" value="<?php echo esc_attr( $person ); ?>">
 					<?php endif; ?>
@@ -93,54 +97,53 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 			};
 			?>
 			<details class="panel adder sharing" id="sharing"<?php echo $sh_done || $sh_error ? ' open' : ''; ?>>
-				<summary class="display">Who can see this</summary>
+				<summary class="display"><?php esc_html_e( 'Who can see this', 'dispatch-theme' ); ?></summary>
 				<?php if ( $sh_done ) : ?><p class="ok" role="status"><?php echo esc_html( $sh_done ); ?></p><?php endif; ?>
 				<?php if ( $sh_error ) : ?><p class="bad" role="alert"><?php echo esc_html( $sh_error ); ?></p><?php endif; ?>
 				<?php if ( $sh['private'] ) : ?>
-					<p><b>Private.</b> Only the people below and the owner see it, their agents too.</p>
-					<?php $sh_form( 'shared', 'Share it with everyone' ); ?>
+					<p><?php echo wp_kses( __( '<b>Private.</b> Only the people below and the owner see it, their agents too.', 'dispatch-theme' ), INLINE ); ?></p>
+					<?php $sh_form( 'shared', __( 'Share it with everyone', 'dispatch-theme' ) ); ?>
 				<?php else : ?>
-					<p><b>Shared.</b> Everyone with a Dispatch account sees it, and their agents. Make it private and only
-						the people below (and the owner) do.</p>
-					<?php $sh_form( 'private', 'Make it private' ); ?>
+					<p><?php echo wp_kses( __( '<b>Shared.</b> Everyone with a Dispatch account sees it, and their agents. Make it private and only the people below (and the owner) do.', 'dispatch-theme' ), INLINE ); ?></p>
+					<?php $sh_form( 'private', __( 'Make it private', 'dispatch-theme' ) ); ?>
 				<?php endif; ?>
-				<h3 class="display">People on it</h3>
+				<h3 class="display"><?php esc_html_e( 'People on it', 'dispatch-theme' ); ?></h3>
 				<ul class="people">
 					<?php foreach ( $sh['people'] as $m ) : ?>
 						<li><span><?php echo esc_html( $m['name'] ); ?><?php if ( strtolower( $m['login'] ) !== strtolower( $m['name'] ) ) : ?> <span class="muted small"><?php echo esc_html( $m['login'] ); ?></span><?php endif; ?></span>
 							<?php if ( $m['maker'] ) : ?>
-								<span class="muted small">made it</span>
+								<span class="muted small"><?php esc_html_e( 'made it', 'dispatch-theme' ); ?></span>
 							<?php else : ?>
-								<?php $sh_form( 'remove', 'Remove', $m['login'], 'linkish' ); ?>
+								<?php $sh_form( 'remove', __( 'Remove', 'dispatch-theme' ), $m['login'], 'linkish' ); ?>
 							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
-				<?php $sh_form( 'add', 'Add' ); ?>
+				<?php $sh_form( 'add', __( 'Add', 'dispatch-theme' ) ); ?>
 			</details>
 		<?php endif; ?>
 	</div>
 	<div class="boardside">
 		<?php if ( $epics_mode ) : ?>
 			<?php $inbox = (int) $p['counts']['inbox']; ?>
-			<a class="inboxlink" href="<?php echo esc_url( url( 'view', $p['key'], 'all' ) . '#inbox' ); ?>">Inbox <b><?php echo $inbox; ?></b> · <?php echo $inbox ? 'waiting for triage' : 'nothing waiting for triage'; ?></a>
+			<a class="inboxlink" href="<?php echo esc_url( url( 'view', $p['key'], 'all' ) . '#inbox' ); ?>"><?php esc_html_e( 'Inbox', 'dispatch-theme' ); ?> <b><?php echo (int) $inbox; ?></b> · <?php echo esc_html( $inbox ? __( 'waiting for triage', 'dispatch-theme' ) : __( 'nothing waiting for triage', 'dispatch-theme' ) ); ?></a>
 		<?php endif; ?>
 		<form class="quickadd" method="post" action="<?php echo esc_url( url( 'board', $p['key'] ) ); ?>">
 			<?php wp_nonce_field( 'dispatch_add_' . $p['key'] ); ?>
-			<input type="text" id="qa-title" name="title" placeholder="Add to the Inbox: one line, plain words" maxlength="200" required aria-label="New story">
-			<select name="type" aria-label="Type">
+			<input type="text" id="qa-title" name="title" placeholder="<?php esc_attr_e( 'Add to the Inbox: one line, plain words', 'dispatch-theme' ); ?>" maxlength="200" required aria-label="<?php esc_attr_e( 'New story', 'dispatch-theme' ); ?>">
+			<select name="type" aria-label="<?php esc_attr_e( 'Type', 'dispatch-theme' ); ?>">
 				<?php foreach ( \Dispatch\Service\Stories::TYPES as $t ) : ?><option><?php echo esc_html( $t ); ?></option><?php endforeach; ?>
 			</select>
-			<button type="submit" class="button">Add</button>
-			<?php if ( $added ) : ?><span class="ok">Added <a href="<?php echo esc_url( url( 'story', $added ) ); ?>"><?php echo esc_html( $added ); ?></a></span><?php endif; ?>
+			<button type="submit" class="button"><?php esc_html_e( 'Add', 'dispatch-theme' ); ?></button>
+			<?php if ( $added ) : ?><span class="ok"><?php /* translators: 1: the new story's address, 2: its key */ echo wp_kses( sprintf( __( 'Added <a href="%1$s">%2$s</a>', 'dispatch-theme' ), esc_url( url( 'story', $added ) ), esc_html( $added ) ), INLINE ); ?></span><?php endif; ?>
 			<?php if ( $problem ) : ?><span class="bad"><?php echo esc_html( $problem ); ?></span><?php endif; ?>
 		</form>
 	</div>
 </div>
-<section class="team" aria-label="Who's on what">
-	<h2 class="display">Who's on what</h2>
+<section class="team" aria-label="<?php esc_attr_e( 'Who\'s on what', 'dispatch-theme' ); ?>">
+	<h2 class="display"><?php esc_html_e( 'Who\'s on what', 'dispatch-theme' ); ?></h2>
 	<?php if ( ! $b['team'] ) : ?>
-		<p class="muted small">No agent holds a story here right now.</p>
+		<p class="muted small"><?php esc_html_e( 'No agent holds a story here right now.', 'dispatch-theme' ); ?></p>
 	<?php else : ?>
 		<ul>
 			<?php foreach ( $b['team'] as $t ) : ?>
@@ -149,14 +152,14 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 					<b class="who" title="<?php echo esc_attr( (string) $t['user'] ); ?>"><?php echo esc_html( $t['agent'] ); ?></b>
 					<a href="<?php echo esc_url( url( 'story', $ts['key'] ) ); ?>" title="<?php echo esc_attr( $ts['title'] ); ?>"><?php echo esc_html( $ts['key'] ); ?></a>
 					<span class="what"><?php echo esc_html( $ts['title'] ); ?></span>
-					<span class="muted small"><?php echo esc_html( $t['working_on'] ? 'working' : strtolower( STATUS_LABELS[ $ts['status'] ] ) ); ?><?php if ( count( $t['stories'] ) > 1 ) : ?> · <?php echo count( $t['stories'] ) - 1; ?> more held<?php endif; ?>
-						· held <?php echo esc_html( minutes( $t['held_minutes'] ) ); ?>
-						· last active <?php echo esc_html( null === $t['quiet_minutes'] ? 'unknown' : ( $t['quiet_minutes'] < 1 ? 'just now' : minutes( $t['quiet_minutes'] ) . ' ago' ) ); ?></span>
+					<span class="muted small"><?php echo esc_html( $t['working_on'] ? __( 'working', 'dispatch-theme' ) : strtolower( status_label( $ts['status'] ) ) ); ?><?php if ( count( $t['stories'] ) > 1 ) : ?> · <?php /* translators: %d: how many more stories the agent holds */ printf( esc_html__( '%d more held', 'dispatch-theme' ), (int) count( $t['stories'] ) - 1 ); ?><?php endif; ?>
+						· <?php /* translators: %s: how long it has held the story */ echo esc_html( sprintf( __( 'held %s', 'dispatch-theme' ), minutes( $t['held_minutes'] ) ) ); ?>
+						· <?php /* translators: %s: how long ago it was last active, like 5m ago */ echo esc_html( sprintf( __( 'last active %s', 'dispatch-theme' ), null === $t['quiet_minutes'] ? __( 'unknown', 'dispatch-theme' ) : ( $t['quiet_minutes'] < 1 ? __( 'just now', 'dispatch-theme' ) : sprintf( /* translators: %s: a time, like 5m */ __( '%s ago', 'dispatch-theme' ), minutes( $t['quiet_minutes'] ) ) ) ) ); ?></span>
 				</li>
 			<?php endforeach; ?>
 		</ul>
 	<?php endif; ?>
 </section>
-<nav class="viewtoggle" aria-label="What the board shows">
-	<a href="<?php echo esc_url( url( 'view', $p['key'], 'epics' ) ); ?>"<?php echo $epics_mode ? ' aria-current="page"' : ''; ?>>Epics</a><a href="<?php echo esc_url( url( 'view', $p['key'], 'all' ) ); ?>"<?php echo $epics_mode ? '' : ' aria-current="page"'; ?>>All stories</a>
+<nav class="viewtoggle" aria-label="<?php esc_attr_e( 'What the board shows', 'dispatch-theme' ); ?>">
+	<a href="<?php echo esc_url( url( 'view', $p['key'], 'epics' ) ); ?>"<?php echo $epics_mode ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Epics', 'dispatch-theme' ); ?></a><a href="<?php echo esc_url( url( 'view', $p['key'], 'all' ) ); ?>"<?php echo $epics_mode ? '' : ' aria-current="page"'; ?>><?php esc_html_e( 'All stories', 'dispatch-theme' ); ?></a>
 </nav>

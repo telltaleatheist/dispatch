@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 use Dispatch\Actor;
 use Dispatch\Db;
@@ -161,7 +163,7 @@ final class Reviews {
 	public static function list_those_before( int $version ): void {
 		if ( (int) get_option( \Dispatch\Schema::OPTION, 0 ) < $version ) {
 			global $wpdb;
-			$wpdb->query( 'UPDATE ' . \Dispatch\Schema::table( 'reviews' ) . ' SET listed_at = closed_at WHERE closed_at IS NOT NULL AND listed_at IS NULL' );
+			$wpdb->query( $wpdb->prepare( 'UPDATE %i SET listed_at = closed_at WHERE closed_at IS NOT NULL AND listed_at IS NULL', \Dispatch\Schema::table( 'reviews' ) ) );
 		}
 	}
 

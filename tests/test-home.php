@@ -97,7 +97,7 @@ class Test_Home extends Dispatch_TestCase {
 		$nobody = self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		wp_set_current_user( $nobody );
 		$html = $this->create( 'Sneaky' );
-		$this->assertStringContainsString( "doesn't have a Dispatch role yet", $html );
+		$this->assertStringContainsString( esc_html( "doesn't have a Dispatch role yet" ), $html );
 		$this->assertStringNotContainsString( 'dispatch_action', $html );
 		[ $notice ] = Home::handle( array( 'dispatch_action' => 'generate', 'name' => 'Sneaky', '_wpnonce' => wp_create_nonce( 'dispatch_keys' ) ) );
 		$this->assertSame( 'error', $notice[0] );

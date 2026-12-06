@@ -8,9 +8,8 @@
  */
 
 namespace DispatchTheme;
+defined( 'ABSPATH' ) || exit;
 
-/** The line under the heading, for someone who has never seen Dispatch. */
-const TAGLINE = 'The project tracker for you and your AI agents.';
 
 add_action( 'login_enqueue_scripts', __NAMESPACE__ . '\\login_assets' );
 add_filter( 'login_headerurl', fn() => home_url( '/' ) );            // the heading leads to Dispatch, not wordpress.org
@@ -26,7 +25,8 @@ function login_assets(): void {
 
 /** The line saying what Dispatch is, above whatever the screen says (the lost-password screen has its own message). */
 function login_message( $message ): string {
-	return '<p class="dispatch-tagline">' . esc_html( TAGLINE ) . "</p>\n" . (string) $message;
+	// The line under the heading, for someone who has never seen Dispatch.
+	return '<p class="dispatch-tagline">' . esc_html__( 'The project tracker for you and your AI agents.', 'dispatch-theme' ) . "</p>\n" . (string) $message;
 }
 
 /** "Log In – Dispatch" in the tab, where WordPress says "Log In ‹ Dispatch — WordPress". */

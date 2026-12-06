@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Who may do what. Three capabilities, two roles; administrators get all three.

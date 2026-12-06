@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 use Dispatch\Actor;
 use Dispatch\Db;
@@ -84,10 +86,11 @@ final class Alerts {
 	public static function save( int $user_id, bool $on, string $email ): array {
 		$email = strtolower( trim( $email ) );
 		if ( '' !== $email && ! is_email( $email ) ) {
-			throw new Error( 'invalid', "\"$email\" isn't an email address.", 400 );
+			/* translators: %s: what was typed */
+			throw new Error( 'invalid', sprintf( __( '"%s" isn\'t an email address.', 'dispatch' ), $email ), 400 );
 		}
 		if ( $on && '' === $email ) {
-			throw new Error( 'invalid', 'Give the address to send alerts to, then turn them on.', 400 );
+			throw new Error( 'invalid', __( 'Give the address to send alerts to, then turn them on.', 'dispatch' ), 400 );
 		}
 		update_user_meta( $user_id, self::EMAIL, $email );
 		if ( $on ) {
@@ -238,9 +241,12 @@ final class Alerts {
 
 	/** A test email, to see that alerts reach the address. True when the server took it. */
 	public static function test_mail( string $to ): bool {
-		$text = "This is a test from Dispatch: alerts sent to this address arrive.\n\nTo turn them off or change the address: " . self::settings_url();
-		$html = '<p>This is a test from Dispatch: alerts sent to this address arrive.</p><p style="color:#666;font-size:12px"><a href="' . esc_url( self::settings_url() ) . '">Turn them off or change the address</a>.</p>';
-		return self::send( $to, 'Dispatch: a test alert', $html, $text );
+		$said = __( 'This is a test from Dispatch: alerts sent to this address arrive.', 'dispatch' );
+		/* translators: %s: the address of the alerts page */
+		$text = $said . "\n\n" . sprintf( __( 'To turn them off or change the address: %s', 'dispatch' ), self::settings_url() );
+		/* translators: %s: the address of the alerts page */
+		$html = '<p>' . esc_html( $said ) . '</p><p style="color:#666;font-size:12px">' . sprintf( __( '<a href="%s">Turn them off or change the address</a>.', 'dispatch' ), esc_url( self::settings_url() ) ) . '</p>';
+		return self::send( $to, __( 'Dispatch: a test alert', 'dispatch' ), $html, $text );
 	}
 
 	/**
@@ -275,14 +281,31 @@ final class Alerts {
 		return home_url( '/s/' . rawurlencode( $key ) . '/' );
 	}
 
-	/** One alert as a line: "DSP-12 is ready for your review: The title". */
+	/** One alert as a line: "DSP-12 is ready for your review: The title". Each kind is its own sentence to translate. */
 	private static function line( array $a ): string {
-		$what = self::KINDS[ $a['kind'] ] ?? 'changed';
-		if ( in_array( $a['kind'], array( 'done', 'wont_do' ), true ) ) {
-			$what = 'done' === $a['kind'] ? 'which you added, is done' : "which you added, was closed as won't do";
-			return "{$a['story']}, $what: {$a['title']}";
+		switch ( $a['kind'] ) {
+			case 'question_asked':
+				/* translators: 1: a story's key, 2: its title */
+				$line = __( '%1$s has a question for you: %2$s', 'dispatch' );
+				break;
+			case 'ready_for_review':
+			case 'assigned': // a reviewer named while it is in Review
+				/* translators: 1: a story's key, 2: its title */
+				$line = __( '%1$s is ready for your review: %2$s', 'dispatch' );
+				break;
+			case 'done':
+				/* translators: 1: a story's key, 2: its title */
+				$line = __( '%1$s, which you added, is done: %2$s', 'dispatch' );
+				break;
+			case 'wont_do':
+				/* translators: 1: a story's key, 2: its title */
+				$line = __( '%1$s, which you added, was closed as won\'t do: %2$s', 'dispatch' );
+				break;
+			default:
+				/* translators: 1: a story's key, 2: its title */
+				$line = __( '%1$s changed: %2$s', 'dispatch' );
 		}
-		return "{$a['story']} $what: {$a['title']}";
+		return sprintf( $line, $a['story'], $a['title'] );
 	}
 
 	/** The email for a person's alerts: subject, HTML and plain text. */
@@ -292,30 +315,42 @@ final class Alerts {
 		if ( $one ) {
 			$subject = self::line( $alerts[0] );
 		} else {
-			$named   = count( $keys ) > 3 ? implode( ', ', array_slice( $keys, 0, 3 ) ) . ' and more' : ( count( $keys ) > 1 ? implode( ', ', array_slice( $keys, 0, -1 ) ) . ' and ' . end( $keys ) : $keys[0] );
-			$subject = 'Dispatch: ' . count( $alerts ) . " updates on $named";
+			$named   = count( $keys ) > 3
+				/* translators: %s: the first three stories' keys */
+				? sprintf( __( '%s and more', 'dispatch' ), implode( ', ', array_slice( $keys, 0, 3 ) ) )
+				/* translators: 1: names or keys, 2: the last one */
+				: ( count( $keys ) > 1 ? sprintf( __( '%1$s and %2$s', 'dispatch' ), implode( ', ', array_slice( $keys, 0, -1 ) ), end( $keys ) ) : $keys[0] );
+			/* translators: 1: how many updates, 2: the stories they are on */
+			$subject = sprintf( __( 'Dispatch: %1$d updates on %2$s', 'dispatch' ), count( $alerts ), $named );
 		}
 		$subject = mb_substr( preg_replace( '/\s+/', ' ', $subject ), 0, 150 );
 
-		$text = array( $one ? 'Dispatch has something for you.' : 'Dispatch has ' . count( $alerts ) . ' things for you.', '' );
+		/* translators: %d: how many things */
+		$text = array( $one ? __( 'Dispatch has something for you.', 'dispatch' ) : sprintf( __( 'Dispatch has %d things for you.', 'dispatch' ), count( $alerts ) ), '' );
 		$html = '<p>' . esc_html( $text[0] ) . '</p><ul>';
 		foreach ( $alerts as $a ) {
 			$url    = self::story_url( $a['story'] );
-			$by     = '' !== $a['by'] ? " (by {$a['by']})" : '';
+			/* translators: %s: who did it */
+			$by     = '' !== $a['by'] ? ' ' . sprintf( __( '(by %s)', 'dispatch' ), $a['by'] ) : '';
 			$text[] = '- ' . self::line( $a ) . $by;
 			$html  .= '<li><a href="' . esc_url( $url ) . '">' . esc_html( self::line( $a ) ) . '</a>' . esc_html( $by );
 			if ( '' !== $a['text'] ) {
-				$text[] = '  The question: ' . $a['text'];
-				$html  .= '<br>The question: ' . esc_html( $a['text'] );
+				/* translators: %s: the question */
+				$asked  = __( 'The question: %s', 'dispatch' );
+				$text[] = '  ' . sprintf( $asked, $a['text'] );
+				$html  .= '<br>' . esc_html( sprintf( $asked, $a['text'] ) );
 			}
 			$text[] = "  $url";
 			$html  .= '</li>';
 		}
 		$html  .= '</ul>';
-		$foot   = 'You get these because you turned on email alerts in Dispatch. To turn them off or change the address: ' . self::settings_url();
+		$why    = __( 'You get these because you turned on email alerts in Dispatch.', 'dispatch' );
+		/* translators: %s: the address of the alerts page */
+		$foot   = $why . ' ' . sprintf( __( 'To turn them off or change the address: %s', 'dispatch' ), self::settings_url() );
 		$text[] = '';
 		$text[] = $foot;
-		$html  .= '<p style="color:#666;font-size:12px">You get these because you turned on email alerts in Dispatch. <a href="' . esc_url( self::settings_url() ) . '">Turn them off or change the address</a>.</p>';
+		/* translators: %s: the address of the alerts page */
+		$html  .= '<p style="color:#666;font-size:12px">' . esc_html( $why ) . ' ' . sprintf( __( '<a href="%s">Turn them off or change the address</a>.', 'dispatch' ), esc_url( self::settings_url() ) ) . '</p>';
 		return array( 'subject' => $subject, 'text' => implode( "\n", $text ), 'html' => $html );
 	}
 }

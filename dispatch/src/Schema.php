@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Dispatch's own tables. Created and kept current with dbDelta: raise VERSION whenever a table changes, and the
@@ -33,9 +34,9 @@ final class Schema {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( self::sql( $wpdb->get_charset_collate() ) );
 		// Version 3: time estimates were dropped (owner, 2026-11-30); the history table keeps the old values.
-		$wpdb->query( 'ALTER TABLE ' . self::table( 'stories' ) . ' DROP COLUMN IF EXISTS time_estimate_minutes' );
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP COLUMN IF EXISTS time_estimate_minutes', self::table( 'stories' ) ) );
 		// Version 7: sessions and tokens reported by agents were guesses (the lead, 2026-11-30); tokens are measured now.
-		$wpdb->query( 'ALTER TABLE ' . self::table( 'stories' ) . ' DROP COLUMN IF EXISTS actual_sessions, DROP COLUMN IF EXISTS actual_tokens' );
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP COLUMN IF EXISTS actual_sessions, DROP COLUMN IF EXISTS actual_tokens', self::table( 'stories' ) ) );
 		// Version 8: projects.one_agent and stories.self_reviewed (DSP-51) are new columns that dbDelta adds above, both
 		// 0 by default, so every project already there keeps the review rule as it was.
 		// Version 5: questions are their own records; stories already waiting on the owner get one each.

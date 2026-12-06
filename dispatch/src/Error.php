@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Every refusal in Dispatch: a short code for programs, a plain message an agent can act on, and an HTTP status for

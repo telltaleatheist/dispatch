@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 use Dispatch\Actor;
 use Dispatch\Db;

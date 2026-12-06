@@ -1,6 +1,7 @@
 <?php
 /** Every screen: the bar, then the view's own template. */
 namespace DispatchTheme;
+defined( 'ABSPATH' ) || exit;
 
 [ $view, $args ] = route();
 $d               = screen( $view, $args );
@@ -28,15 +29,18 @@ add_filter( 'document_title_parts', fn() => array( 'title' => $d['title'], 'site
 <body class="view-<?php echo esc_attr( $d['view'] ); ?>">
 <header class="sitebar">
 	<div class="bar">
-		<a class="brand display" href="<?php echo esc_url( url( 'projects' ) ); ?>">Dispatch</a>
+		<a class="brand display" href="<?php echo esc_url( url( 'projects' ) ); ?>"><?php esc_html_e( 'Dispatch', 'dispatch-theme' ); ?></a>
 		<?php if ( $project_key ) : ?>
 			<nav class="nav">
-				<a class="display" href="<?php echo esc_url( url( 'board', $project_key ) ); ?>"><?php echo esc_html( $project_key ); ?> board</a>
-				<a class="display" href="<?php echo esc_url( url( 'docs', $project_key ) ); ?>">Docs</a>
-				<a class="display" href="<?php echo esc_url( url( 'notes', $project_key ) ); ?>">Notes</a>
-				<a class="display" href="<?php echo esc_url( url( 'transcripts', $project_key ) ); ?>">Transcripts</a>
-				<a class="display" href="<?php echo esc_url( url( 'releases', $project_key ) ); ?>">Releases</a>
-				<a class="display" href="<?php echo esc_url( url( 'calibration', $project_key ) ); ?>">Calibration</a>
+				<a class="display" href="<?php echo esc_url( url( 'board', $project_key ) ); ?>"><?php
+					/* translators: %s: a project's or epic's key */
+					printf( esc_html__( '%s board', 'dispatch-theme' ), esc_html( $project_key ) );
+				?></a>
+				<a class="display" href="<?php echo esc_url( url( 'docs', $project_key ) ); ?>"><?php esc_html_e( 'Docs', 'dispatch-theme' ); ?></a>
+				<a class="display" href="<?php echo esc_url( url( 'notes', $project_key ) ); ?>"><?php esc_html_e( 'Notes', 'dispatch-theme' ); ?></a>
+				<a class="display" href="<?php echo esc_url( url( 'transcripts', $project_key ) ); ?>"><?php esc_html_e( 'Transcripts', 'dispatch-theme' ); ?></a>
+				<a class="display" href="<?php echo esc_url( url( 'releases', $project_key ) ); ?>"><?php esc_html_e( 'Releases', 'dispatch-theme' ); ?></a>
+				<a class="display" href="<?php echo esc_url( url( 'calibration', $project_key ) ); ?>"><?php esc_html_e( 'Calibration', 'dispatch-theme' ); ?></a>
 				<?php
 				try {
 					$open_q = count( \Dispatch\Service\Questions::list( \Dispatch\Actor::current(), $project_key, 'open' ) );
@@ -44,11 +48,11 @@ add_filter( 'document_title_parts', fn() => array( 'title' => $d['title'], 'site
 					$open_q = 0;
 				}
 				?>
-				<a class="display" href="<?php echo esc_url( url( 'questions', $project_key ) ); ?>">Questions<?php if ( $open_q ) : ?> <span class="badge" title="open"><?php echo (int) $open_q; ?></span><?php endif; ?></a>
+				<a class="display" href="<?php echo esc_url( url( 'questions', $project_key ) ); ?>"><?php esc_html_e( 'Questions', 'dispatch-theme' ); ?><?php if ( $open_q ) : ?> <span class="badge" title="<?php esc_attr_e( 'open', 'dispatch-theme' ); ?>"><?php echo (int) $open_q; ?></span><?php endif; ?></a>
 			</nav>
 		<?php endif; ?>
-		<span class="who"><a class="setuplink" href="<?php echo esc_url( url( 'setup' ) ); ?>">Your home</a> · <a href="<?php echo esc_url( url( 'memory' ) ); ?>">Memories</a> · <a href="<?php echo esc_url( home_url( '/guide/' ) ); ?>">Guide</a> · <?php echo esc_html( wp_get_current_user()->display_name ); ?>
-			· <a href="<?php echo esc_url( wp_logout_url( url( 'projects' ) ) ); ?>">Log out</a></span>
+		<span class="who"><a class="setuplink" href="<?php echo esc_url( url( 'setup' ) ); ?>"><?php esc_html_e( 'Your home', 'dispatch-theme' ); ?></a> · <a href="<?php echo esc_url( url( 'memory' ) ); ?>"><?php esc_html_e( 'Memories', 'dispatch-theme' ); ?></a> · <a href="<?php echo esc_url( home_url( '/guide/' ) ); ?>"><?php esc_html_e( 'Guide', 'dispatch-theme' ); ?></a> · <?php echo esc_html( wp_get_current_user()->display_name ); ?>
+			· <a href="<?php echo esc_url( wp_logout_url( url( 'projects' ) ) ); ?>"><?php esc_html_e( 'Log out', 'dispatch-theme' ); ?></a></span>
 	</div>
 </header>
 <main class="<?php echo in_array( $d['view'], array( 'board', 'epic' ), true ) ? 'wide' : 'wrap'; ?>">

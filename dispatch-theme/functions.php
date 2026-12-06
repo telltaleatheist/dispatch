@@ -21,6 +21,7 @@
  */
 
 namespace DispatchTheme;
+defined( 'ABSPATH' ) || exit;
 
 use Dispatch\Actor;
 use Dispatch\Error;
@@ -43,7 +44,13 @@ add_filter( 'query_vars', fn( $v ) => array_merge( $v, array( 'dispatch_view', '
 add_action( 'template_redirect', __NAMESPACE__ . '\\handle_post', 5 );
 add_filter( 'template_include', __NAMESPACE__ . '\\template', 99 );
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\assets' );
-add_action( 'after_setup_theme', fn() => add_theme_support( 'title-tag' ) );
+add_action( 'after_setup_theme', __NAMESPACE__ . '\\setup' );
+
+/** The tab title from WordPress, and the theme's translations from its languages folder. */
+function setup(): void {
+	add_theme_support( 'title-tag' );
+	load_theme_textdomain( 'dispatch-theme', get_template_directory() . '/languages' );
+}
 add_filter( 'show_admin_bar', '__return_false' );
 
 // The login page, lost and reset password, in Dispatch's look. wp-login.php loads this file too, as it loads every
@@ -56,7 +63,8 @@ require __DIR__ . '/admin.php';
 /** The stylesheet, and the script every change goes through, with what it needs to call the abilities. */
 function assets(): void {
 	wp_enqueue_style( 'dispatch', get_stylesheet_uri(), array(), asset_version( '/style.css' ) );
-	wp_enqueue_script( 'dispatch', get_template_directory_uri() . '/assets/js/dispatch.js', array(), asset_version( '/assets/js/dispatch.js' ), array( 'in_footer' => true ) );
+	wp_enqueue_script( 'dispatch', get_template_directory_uri() . '/assets/js/dispatch.js', array( 'wp-i18n' ), asset_version( '/assets/js/dispatch.js' ), array( 'in_footer' => true ) );
+	wp_set_script_translations( 'dispatch', 'dispatch-theme', get_template_directory() . '/languages' );
 	wp_add_inline_script( 'dispatch', 'window.DISPATCH = ' . wp_json_encode( script_config() ) . ';', 'before' );
 }
 
@@ -165,7 +173,7 @@ function screen( string $view, array $args ): array {
 				$others = Projects::others( $actor );
 				// Each card's Ideas link says how many are left to sort (DSP-162).
 				$left   = \Dispatch\Service\Ideas::left_for( array_column( array_merge( $mine, $others ), 'key' ) );
-				return array( 'view' => 'projects', 'title' => 'Projects', 'projects' => $mine, 'others' => $others, 'ideas_left' => $left, 'has_keys' => (bool) \Dispatch\AgentKeys::list( $actor->user_id ) );
+				return array( 'view' => 'projects', 'title' => __( 'Projects', 'dispatch-theme' ), 'projects' => $mine, 'others' => $others, 'ideas_left' => $left, 'has_keys' => (bool) \Dispatch\AgentKeys::list( $actor->user_id ) );
 			case 'board':
 				if ( isset( $_GET['every_part'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- a part of the list of every story, fetched into the board
 					return array( 'view' => 'every', 'title' => '', 'part' => 'rows' === $_GET['every_part'] ? 'rows' : 'section' ) + every_story( $actor, $args['project'], 'rows' === $_GET['every_part'] ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -204,7 +212,7 @@ function screen( string $view, array $args ): array {
 				$checklist = 'review' === $story['status'] ? \Dispatch\Service\Docs::review_checklist( (int) Stories::row( $actor, $story['key'] )['project_id'] ) : ''; // DSP-33
 				return array( 'view' => 'story', 'title' => "{$story['key']} {$story['title']}", 'story' => $story, 'can_mark' => $actor->can( \Dispatch\Roles::MANAGE ), 'checklist' => $checklist, 'project' => Projects::get( $actor, $story['project'] ), 'moves' => moves_from( $story ), 'known_versions' => \Dispatch\Service\Knowledge::versions( $actor, $story['key'] ) );
 			case 'docs':
-				return array( 'view' => 'docs', 'title' => 'Docs', 'project' => Projects::get( $actor, $args['project'] ), 'docs' => Docs::list( $actor, $args['project'] ) );
+				return array( 'view' => 'docs', 'title' => __( 'Docs', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'docs' => Docs::list( $actor, $args['project'] ) );
 			case 'doc':
 				$doc = Docs::get( $actor, $args['project'], $args['slug'] );
 				return array( 'view' => 'doc', 'title' => $doc['title'], 'project' => Projects::get( $actor, $args['project'] ), 'doc' => $doc );
@@ -220,45 +228,45 @@ function screen( string $view, array $args ): array {
 						$review = null;
 					}
 				}
-				return array( 'view' => 'memory', 'title' => null === $review ? 'Memories' : "{$review['project']} memories", 'review' => $review, 'projects' => null === $review ? \Dispatch\Service\Memory::projects( $actor ) : array() );
+				return array( 'view' => 'memory', 'title' => null === $review ? __( 'Memories', 'dispatch-theme' ) : sprintf( /* translators: %s: a project's key or name */ __( '%s memories', 'dispatch-theme' ), $review['project'] ), 'review' => $review, 'projects' => null === $review ? \Dispatch\Service\Memory::projects( $actor ) : array() );
 			case 'guide':
 				$actor->must( \Dispatch\Roles::READ, 'read the guide' );
-				return array( 'view' => 'guide', 'title' => 'Guide', 'markdown' => \Dispatch\Guide::markdown() );
+				return array( 'view' => 'guide', 'title' => __( 'Guide', 'dispatch-theme' ), 'markdown' => \Dispatch\Guide::markdown() );
 			case 'notes':
-				return array( 'view' => 'notes', 'title' => 'Notes', 'project' => Projects::get( $actor, $args['project'] ), 'notes' => Notes::recent( $actor, $args['project'], 100 ) );
+				return array( 'view' => 'notes', 'title' => __( 'Notes', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'notes' => Notes::recent( $actor, $args['project'], 100 ) );
 			case 'transcripts': // DSP-107
 				$q = isset( $_GET['q'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['q'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- a search
-				return array( 'view' => 'transcripts', 'title' => 'Transcripts', 'project' => Projects::get( $actor, $args['project'] ), 'can_switch' => $actor->is_owner(), 'q' => $q, 'hits' => '' !== $q ? \Dispatch\Service\Transcripts::search( $actor, $args['project'], $q ) : null ) + \Dispatch\Service\Transcripts::list( $actor, $args['project'] );
+				return array( 'view' => 'transcripts', 'title' => __( 'Transcripts', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'can_switch' => $actor->is_owner(), 'q' => $q, 'hits' => '' !== $q ? \Dispatch\Service\Transcripts::search( $actor, $args['project'], $q ) : null ) + \Dispatch\Service\Transcripts::list( $actor, $args['project'] );
 			case 'transcript':
 				$t = \Dispatch\Service\Transcripts::get( $actor, $args['project'], (int) $args['slug'] );
-				return array( 'view' => 'transcript', 'title' => 'Transcript ' . $t['id'], 'project' => Projects::get( $actor, $args['project'] ), 'transcript' => $t );
+				return array( 'view' => 'transcript', 'title' => sprintf( /* translators: %d: the transcript's number */ __( 'Transcript %d', 'dispatch-theme' ), $t['id'] ), 'project' => Projects::get( $actor, $args['project'] ), 'transcript' => $t );
 			case 'calibration': // DSP-42
-				return array( 'view' => 'calibration', 'title' => 'Calibration', 'project' => Projects::get( $actor, $args['project'] ), 'plan' => plan_view( $actor ) ) + Calibration::get( $actor, $args['project'] );
+				return array( 'view' => 'calibration', 'title' => __( 'Calibration', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'plan' => plan_view( $actor ) ) + Calibration::get( $actor, $args['project'] );
 			case 'ideas': // DSP-155; ?list shows every idea to read, filtered by ?group and ?state (DSP-161)
 				$get = fn( string $k ) => isset( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- filters
 				$all = isset( $_GET['list'] ); // phpcs:ignore WordPress.Security.NonceVerification -- a view
-				return array( 'view' => 'ideas', 'title' => 'Ideas', 'project' => Projects::get( $actor, $args['project'] ), 'ideas' => \Dispatch\Service\Ideas::page( $actor, $args['project'] ), 'list' => $all ? \Dispatch\Service\Ideas::list( $actor, $args['project'], $get( 'group' ), $get( 'state' ) ) : null );
+				return array( 'view' => 'ideas', 'title' => __( 'Ideas', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'ideas' => \Dispatch\Service\Ideas::page( $actor, $args['project'] ), 'list' => $all ? \Dispatch\Service\Ideas::list( $actor, $args['project'], $get( 'group' ), $get( 'state' ) ) : null );
 			case 'releases': // DSP-41
-				return array( 'view' => 'releases', 'title' => 'Releases', 'project' => Projects::get( $actor, $args['project'] ), 'releases' => Releases::list( $actor, $args['project'] ), 'can_ship' => $actor->can( \Dispatch\Roles::MANAGE ) );
+				return array( 'view' => 'releases', 'title' => __( 'Releases', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'releases' => Releases::list( $actor, $args['project'] ), 'can_ship' => $actor->can( \Dispatch\Roles::MANAGE ) );
 			case 'authorize': // DSP-84: the Claude app asks to connect
 				$actor->must( \Dispatch\Roles::WRITE, 'connect an app' );
 				$q = oauth_params( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification -- shown, not acted on
 				$c = \Dispatch\OAuth::check( $q );
 				$error = isset( $_GET['oauth_error'] ) ? sanitize_text_field( wp_unslash( $_GET['oauth_error'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 				$typed = isset( $_GET['oauth_name'] ) ? sanitize_text_field( wp_unslash( $_GET['oauth_name'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-				return array( 'view' => 'authorize', 'title' => 'Connect ' . $c['name'], 'client' => $c, 'params' => $q, 'error' => $error, 'name' => '' !== $typed ? $typed : \Dispatch\OAuth::suggest_name( $actor->user_id, $c['name'] ) );
+				return array( 'view' => 'authorize', 'title' => sprintf( /* translators: %s: the app's name */ __( 'Connect %s', 'dispatch-theme' ), $c['name'] ), 'client' => $c, 'params' => $q, 'error' => $error, 'name' => '' !== $typed ? $typed : \Dispatch\OAuth::suggest_name( $actor->user_id, $c['name'] ) );
 			case 'downloads': // DSP-159
-				return array( 'view' => 'downloads', 'title' => 'Downloads', 'project' => Projects::get( $actor, $args['project'] ), 'downloads' => \Dispatch\Service\Questions::list( $actor, $args['project'], 'all', null, 'download' ), 'can_answer' => Projects::owns_key( $actor, $args['project'] ) );
+				return array( 'view' => 'downloads', 'title' => __( 'Downloads', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'downloads' => \Dispatch\Service\Questions::list( $actor, $args['project'], 'all', null, 'download' ), 'can_answer' => Projects::owns_key( $actor, $args['project'] ) );
 			case 'core_memory': // DSP-167
-				return array( 'view' => 'core-memory', 'title' => 'Core memory', 'project' => Projects::get( $actor, $args['project'] ), 'memory' => \Dispatch\Service\CoreMemory::page( $actor, $args['project'] ) );
+				return array( 'view' => 'core-memory', 'title' => __( 'Core memory', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'memory' => \Dispatch\Service\CoreMemory::page( $actor, $args['project'] ) );
 			case 'presets': // DSP-169
-				return array( 'view' => 'presets', 'title' => 'Presets', 'project' => Projects::get( $actor, $args['project'] ), 'page' => \Dispatch\Service\CorePresets::page( $actor, $args['project'] ) );
+				return array( 'view' => 'presets', 'title' => __( 'Presets', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'page' => \Dispatch\Service\CorePresets::page( $actor, $args['project'] ) );
 			case 'questions':
-				return array( 'view' => 'questions', 'title' => 'Questions', 'project' => Projects::get( $actor, $args['project'] ), 'questions' => \Dispatch\Service\Questions::list( $actor, $args['project'] ), 'can_answer' => Projects::owns_key( $actor, $args['project'] ) );
+				return array( 'view' => 'questions', 'title' => __( 'Questions', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'questions' => \Dispatch\Service\Questions::list( $actor, $args['project'] ), 'can_answer' => Projects::owns_key( $actor, $args['project'] ) );
 		}
-		return array( 'view' => 'error', 'title' => 'Not here', 'status' => 404, 'message' => "There's nothing at this address." );
+		return array( 'view' => 'error', 'title' => __( 'Not here', 'dispatch-theme' ), 'status' => 404, 'message' => __( 'There\'s nothing at this address.', 'dispatch-theme' ) );
 	} catch ( Error $e ) {
-		return array( 'view' => 'error', 'title' => 'Not here', 'status' => $e->status, 'message' => $e->getMessage() );
+		return array( 'view' => 'error', 'title' => __( 'Not here', 'dispatch-theme' ), 'status' => $e->status, 'message' => $e->getMessage() );
 	}
 }
 
@@ -277,7 +285,7 @@ function handle_post(): void {
 			\Dispatch\Service\Attachments::send( Actor::current(), (int) get_query_var( 'dispatch_slug' ) );
 		} catch ( Error $e ) {
 			status_header( $e->status );
-			wp_die( esc_html( $e->getMessage() ), 'Not here', array( 'response' => $e->status ) );
+			wp_die( esc_html( $e->getMessage() ), esc_html__( 'Not here', 'dispatch-theme' ), array( 'response' => (int) $e->status ) );
 		}
 	}
 	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
@@ -321,7 +329,7 @@ function authorize( array $post ): ?string {
 	}
 	$again = fn( string $error ) => add_query_arg( array_map( 'rawurlencode', array_filter( $q ) + array( 'oauth_error' => $error, 'oauth_name' => (string) ( $post['name'] ?? '' ) ) ), home_url( '/oauth/authorize/' ) );
 	if ( ! wp_verify_nonce( (string) ( $post['_wpnonce'] ?? '' ), 'dispatch_oauth' ) ) {
-		return $again( 'The page was open too long; press Allow again.' );
+		return $again( __( 'The page was open too long; press Allow again.', 'dispatch-theme' ) );
 	}
 	try {
 		if ( 'allow' !== ( $post['choice'] ?? '' ) ) {
@@ -383,7 +391,7 @@ function new_project( array $post ): array {
 		}
 	}
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', 'dispatch_new_project' ) ) {
-		return array( 'error' => 'The page was open too long; make it again.' ) + $typed;
+		return array( 'error' => __( 'The page was open too long; make it again.', 'dispatch-theme' ) ) + $typed;
 	}
 	$who     = $typed['who'] ?? '';
 	$private = 'private' === $who ? true : ( 'shared' === $who ? false : null );
@@ -402,7 +410,7 @@ function new_project( array $post ): array {
  */
 function sharing( string $project, array $post ): array {
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', "dispatch_share_$project" ) ) {
-		return array( 'sharing_error' => 'The page was open too long; try again.' );
+		return array( 'sharing_error' => __( 'The page was open too long; try again.', 'dispatch-theme' ) );
 	}
 	$actor  = Actor::current();
 	$person = trim( (string) ( $post['person'] ?? '' ) );
@@ -413,18 +421,24 @@ function sharing( string $project, array $post ): array {
 		switch ( $post['do'] ?? '' ) {
 			case 'private':
 				Projects::update( $actor, $project, array( 'private' => true ) );
-				return array( 'sharing_done' => "$project is private now: only the people on its list and the owner see it." );
+				/* translators: %s: the project's key */
+				return array( 'sharing_done' => sprintf( __( '%s is private now: only the people on its list and the owner see it.', 'dispatch-theme' ), $project ) );
 			case 'shared':
 				Projects::update( $actor, $project, array( 'private' => false ) );
-				return array( 'sharing_done' => "$project is shared now: everyone with a Dispatch account sees it." );
+				/* translators: %s: the project's key */
+				return array( 'sharing_done' => sprintf( __( '%s is shared now: everyone with a Dispatch account sees it.', 'dispatch-theme' ), $project ) );
 			case 'add':
 				$p = Projects::share( $actor, $project, $person );
-				return array( 'sharing_done' => "$name is on $project's list now." . ( $p['private'] ? ( $owner ? ' As the owner, they see every project anyway.' : ' They can see it.' ) : ' It is shared, so everyone sees it anyway.' ) );
+				/* translators: 1: a person's name, 2: the project's key */
+				$done = sprintf( __( '%1$s is on %2$s\'s list now.', 'dispatch-theme' ), $name, $project );
+				return array( 'sharing_done' => $done . ' ' . ( $p['private'] ? ( $owner ? __( 'As the owner, they see every project anyway.', 'dispatch-theme' ) : __( 'They can see it.', 'dispatch-theme' ) ) : __( 'It is shared, so everyone sees it anyway.', 'dispatch-theme' ) ) );
 			case 'remove':
 				$p = Projects::share( $actor, $project, $person, true );
-				return array( 'sharing_done' => "$name is off $project's list." . ( $p['private'] ? ( $owner ? ' As the owner, they still see every project.' : " They don't see it any more." ) : ' It is shared, so they still see it.' ) );
+				/* translators: 1: a person's name, 2: the project's key */
+				$done = sprintf( __( '%1$s is off %2$s\'s list.', 'dispatch-theme' ), $name, $project );
+				return array( 'sharing_done' => $done . ' ' . ( $p['private'] ? ( $owner ? __( 'As the owner, they still see every project.', 'dispatch-theme' ) : __( 'They don\'t see it any more.', 'dispatch-theme' ) ) : __( 'It is shared, so they still see it.', 'dispatch-theme' ) ) );
 		}
-		return array( 'sharing_error' => "That isn't something this form does." );
+		return array( 'sharing_error' => __( 'That isn\'t something this form does.', 'dispatch-theme' ) );
 	} catch ( Error $e ) {
 		return array( 'sharing_error' => $e->getMessage() );
 	}
@@ -436,20 +450,22 @@ function sharing( string $project, array $post ): array {
  */
 function attach( string $key, array $post, ?array $file ): array {
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', "dispatch_attach_$key" ) ) {
-		return array( 'attach_error' => 'The page was open too long; attach it again.' );
+		return array( 'attach_error' => __( 'The page was open too long; attach it again.', 'dispatch-theme' ) );
 	}
 	try {
 		if ( ! $file || UPLOAD_ERR_NO_FILE === (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
-			throw new Error( 'invalid', 'Choose a file to attach.', 400 );
+			throw new Error( 'invalid', __( 'Choose a file to attach.', 'dispatch-theme' ), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught below; shown escaped
 		}
 		if ( in_array( (int) $file['error'], array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) ) {
-			throw new Error( 'too_big', 'The file is bigger than this server takes in one go.', 413 );
+			throw new Error( 'too_big', __( 'The file is bigger than this server takes in one go.', 'dispatch-theme' ), 413 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught below; shown escaped
 		}
 		if ( UPLOAD_ERR_OK !== (int) $file['error'] || ! is_readable( (string) $file['tmp_name'] ) || (int) filesize( $file['tmp_name'] ) > \Dispatch\Service\Attachments::MAX_BYTES ) {
-			throw new Error( 'invalid', 'The file didn\'t arrive whole, or is over ' . \Dispatch\Service\Attachments::size( \Dispatch\Service\Attachments::MAX_BYTES ) . '.', 400 );
+			/* translators: %s: the largest file size, like 10 MB */
+			throw new Error( 'invalid', sprintf( __( 'The file didn\'t arrive whole, or is over %s.', 'dispatch-theme' ), \Dispatch\Service\Attachments::size( \Dispatch\Service\Attachments::MAX_BYTES ) ), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught below; shown escaped
 		}
 		$a = \Dispatch\Service\Attachments::add( Actor::current(), $key, (string) $file['name'], (string) file_get_contents( $file['tmp_name'] ), (string) ( $post['body'] ?? '' ) );
-		return array( 'attach_done' => "Attached {$a['name']} ({$a['size']})." );
+		/* translators: 1: the file's name, 2: its size */
+		return array( 'attach_done' => sprintf( __( 'Attached %1$s (%2$s).', 'dispatch-theme' ), $a['name'], $a['size'] ) );
 	} catch ( Error $e ) {
 		return array( 'attach_error' => $e->getMessage() );
 	}
@@ -461,11 +477,11 @@ function attach( string $key, array $post, ?array $file ): array {
  */
 function low_bound( string $key, array $post ): array {
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', "dispatch_low_bound_$key" ) ) {
-		return array( 'low_bound_error' => 'The page was open too long; try again.' );
+		return array( 'low_bound_error' => __( 'The page was open too long; try again.', 'dispatch-theme' ) );
 	}
 	try {
 		$s = Calibration::mark_low_bound( Actor::current(), $key, 'yes' === ( $post['low'] ?? '' ), (string) ( $post['note'] ?? '' ) );
-		return array( 'low_bound_done' => $s['low_bound'] ? 'Its time is a low bound now: left out of the calibration figures.' : 'Its time counts in the calibration figures again.' );
+		return array( 'low_bound_done' => $s['low_bound'] ? __( 'Its time is a low bound now: left out of the calibration figures.', 'dispatch-theme' ) : __( 'Its time counts in the calibration figures again.', 'dispatch-theme' ) );
 	} catch ( Error $e ) {
 		return array( 'low_bound_error' => $e->getMessage() );
 	}
@@ -492,7 +508,7 @@ function plan_view( Actor $actor ): array {
  */
 function idea_form( string $project, string $form, array $post ): array {
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', "dispatch_ideas_$project" ) ) {
-		return array( 'idea_error' => 'The page was open too long; try again.' );
+		return array( 'idea_error' => __( 'The page was open too long; try again.', 'dispatch-theme' ) );
 	}
 	$ideas = \Dispatch\Service\Ideas::class;
 	try {
@@ -503,17 +519,21 @@ function idea_form( string $project, string $form, array $post ): array {
 		}
 		if ( 'idea_restore' === $form ) {
 			$i = $ideas::restore( $actor, $project, (int) ( $post['number'] ?? 0 ) );
-			return array( 'idea_done' => "Restored: \"{$i['title']}\" is back to sort." );
+			/* translators: %s: the idea's title */
+			return array( 'idea_done' => sprintf( __( 'Restored: "%s" is back to sort.', 'dispatch-theme' ), $i['title'] ) );
 		}
 		if ( 'idea_undo' === $form ) {
 			$i = $ideas::undo( $actor, $project );
-			return array( 'idea_done' => "Undone: \"{$i['title']}\" is back to sort." );
+			/* translators: %s: the idea's title */
+			return array( 'idea_done' => sprintf( __( 'Undone: "%s" is back to sort.', 'dispatch-theme' ), $i['title'] ) );
 		}
 		$choice = (string) ( $post['choice'] ?? '' );
 		$i      = $ideas::choose( $actor, $project, (int) ( $post['number'] ?? 0 ), $choice, (string) ( $post['note'] ?? '' ) );
-		$said   = array( 'yes' => 'Yes', 'later' => 'Later', 'no' => 'No' )[ $i['state'] ] ?? $i['state'];
-		$story  = 'yes' === $i['state'] && $i['story'] ? " It is {$i['story']} in the Inbox now." : '';
-		return array( 'idea_done' => "$said: \"{$i['title']}\".$story" );
+		$said   = array( 'yes' => __( 'Yes', 'dispatch-theme' ), 'later' => __( 'Later', 'dispatch-theme' ), 'no' => __( 'No', 'dispatch-theme' ) )[ $i['state'] ] ?? $i['state'];
+		/* translators: %s: the new story's key */
+		$story  = 'yes' === $i['state'] && $i['story'] ? ' ' . sprintf( __( 'It is %s in the Inbox now.', 'dispatch-theme' ), $i['story'] ) : '';
+		/* translators: 1: the choice, like Yes, 2: the idea's title */
+		return array( 'idea_done' => sprintf( __( '%1$s: "%2$s".', 'dispatch-theme' ), $said, $i['title'] ) . $story );
 	} catch ( Error $e ) {
 		return array( 'idea_error' => $e->getMessage() );
 	}
@@ -522,11 +542,11 @@ function idea_form( string $project, string $form, array $post ): array {
 /** A plan reading from the calibration page's form (DSP-157), as the owner. Returns plan_done or plan_error. */
 function plan_reading( array $post ): array {
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', 'dispatch_plan_reading' ) ) {
-		return array( 'plan_error' => 'The page was open too long; add it again.' );
+		return array( 'plan_error' => __( 'The page was open too long; add it again.', 'dispatch-theme' ) );
 	}
 	try {
 		$r = \Dispatch\Service\Plan::record( Actor::current(), array_intersect_key( $post, array_flip( array( 'plan', 'reset_at', 'read_at', 'percent', 'machines', 'how', 'notes' ) ) ) );
-		return array( 'plan_done' => 'Added. ' . \Dispatch\Service\Plan::line( $r ) );
+		return array( 'plan_done' => __( 'Added.', 'dispatch-theme' ) . ' ' . \Dispatch\Service\Plan::line( $r ) );
 	} catch ( Error $e ) {
 		return array( 'plan_error' => $e->getMessage() );
 	}
@@ -538,19 +558,21 @@ function plan_reading( array $post ): array {
  */
 function release( string $project, array $post ): array {
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', "dispatch_release_$project" ) ) {
-		return array( 'release_error' => 'The page was open too long; try again.' );
+		return array( 'release_error' => __( 'The page was open too long; try again.', 'dispatch-theme' ) );
 	}
 	$name = (string) ( $post['name'] ?? '' );
 	try {
 		switch ( $post['do'] ?? '' ) {
 			case 'ship':
 				$r = Releases::ship( Actor::current(), $project, $name );
-				return array( 'release_done' => "{$r['name']} is shipped: " . count( $r['stories'] ) . ' ' . ( 1 === count( $r['stories'] ) ? 'story' : 'stories' ) . ' went out.' );
+				/* translators: 1: the release's name, 2: how many stories went out */
+				return array( 'release_done' => sprintf( _n( '%1$s is shipped: %2$d story went out.', '%1$s is shipped: %2$d stories went out.', count( $r['stories'] ), 'dispatch-theme' ), $r['name'], count( $r['stories'] ) ) );
 			case 'notes':
 				$r = Releases::set_notes( Actor::current(), $project, $name, (string) ( $post['notes'] ?? '' ) );
-				return array( 'release_done' => $r['drafted'] ? "{$r['name']}'s notes are drafted from its stories again." : "{$r['name']}'s notes are saved." );
+				/* translators: %s: the release's name */
+				return array( 'release_done' => sprintf( $r['drafted'] ? __( '%s\'s notes are drafted from its stories again.', 'dispatch-theme' ) : __( '%s\'s notes are saved.', 'dispatch-theme' ), $r['name'] ) );
 		}
-		return array( 'release_error' => "That isn't something this form does." );
+		return array( 'release_error' => __( 'That isn\'t something this form does.', 'dispatch-theme' ) );
 	} catch ( Error $e ) {
 		return array( 'release_error' => $e->getMessage() );
 	}
@@ -559,7 +581,7 @@ function release( string $project, array $post ): array {
 /** Adds the story; returns the query args the board shows: added=KEY, or error=message. */
 function quick_add( string $project, array $post ): array {
 	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', "dispatch_add_$project" ) ) {
-		return array( 'error' => 'The page was open too long; add it again.' );
+		return array( 'error' => __( 'The page was open too long; add it again.', 'dispatch-theme' ) );
 	}
 	try {
 		$story = Stories::add( Actor::current(), $project, (string) ( $post['title'] ?? '' ), '', (string) ( $post['type'] ?? 'story' ) );
@@ -578,20 +600,20 @@ function moves_from( array $s ): array {
 	$out = array();
 	$st  = $s['status'];
 	if ( in_array( $st, array( 'ready', 'paused', 'blocked' ), true ) && 'epic' !== $s['type'] ) {
-		$out[] = array( 'check_out', 'active', 'ready' === $st ? 'Check it out (start work)' : 'Check it out again', array() );
+		$out[] = array( 'check_out', 'active', 'ready' === $st ? __( 'Check it out (start work)', 'dispatch-theme' ) : __( 'Check it out again', 'dispatch-theme' ), array() );
 	}
 	if ( in_array( $st, array( 'active', 'paused' ), true ) ) {
-		$out[] = array( 'check_in', 'review', 'Check in: done', array( 'how' => 'done' ) );
+		$out[] = array( 'check_in', 'review', __( 'Check in: done', 'dispatch-theme' ), array( 'how' => 'done' ) );
 		if ( 'active' === $st ) {
-			$out[] = array( 'check_in', 'paused', 'Check in: pause', array( 'how' => 'pause' ) );
+			$out[] = array( 'check_in', 'paused', __( 'Check in: pause', 'dispatch-theme' ), array( 'how' => 'pause' ) );
 		}
-		$out[] = array( 'check_in', 'ready', 'Check in: hand back', array( 'how' => 'hand_back' ) );
+		$out[] = array( 'check_in', 'ready', __( 'Check in: hand back', 'dispatch-theme' ), array( 'how' => 'hand_back' ) );
 	}
 	foreach ( \Dispatch\Service\Workflow::MOVES[ $st ] ?? array() as $to ) {
 		if ( in_array( $st, array( 'active', 'paused' ), true ) && in_array( $to, array( 'review', 'paused' ), true ) ) {
 			continue; // check in covers these
 		}
-		$out[] = array( 'move', $to, 'review' === $st && 'paused' === $to ? 'Send it back (say what is missing)' : 'Move to ' . STATUS_LABELS[ $to ], array( 'to' => $to ) );
+		$out[] = array( 'move', $to, 'review' === $st && 'paused' === $to ? __( 'Send it back (say what is missing)', 'dispatch-theme' ) : sprintf( /* translators: %s: a status, like Blocked */ __( 'Move to %s', 'dispatch-theme' ), status_label( $to ) ), array( 'to' => $to ) );
 	}
 	return $out;
 }
@@ -658,7 +680,7 @@ function when( ?string $iso ): string {
 function tokens( array $s ): ?string {
 	$t = $s['tokens'];
 	if ( ! $t ) {
-		return null === $s['working_minutes'] || $s['untimed'] ? null : 'not measured';
+		return null === $s['working_minutes'] || $s['untimed'] ? null : __( 'not measured', 'dispatch-theme' );
 	}
 	return token_line( $t );
 }
@@ -666,8 +688,9 @@ function tokens( array $s ): ?string {
 /** One kind of a story's measured tokens, in a line. */
 function token_line( array $t ): string {
 	$n = fn( $v ) => $v >= 1000000 ? round( $v / 1000000, 1 ) . 'M' : ( $v >= 1000 ? round( $v / 1000 ) . 'k' : (string) $v );
-	return sprintf( '%s output, %s input, %s cache written, %s cache read (%d %s%s)%s', $n( $t['output'] ), $n( $t['input'] ), $n( $t['cache_write'] ), $n( $t['cache_read'] ),
-		$t['stretches'], 1 === $t['stretches'] ? 'stretch' : 'stretches', $t['models'] ? ', ' . implode( ', ', $t['models'] ) : '', $t['uncertain'] ? ', uncertain' : '' );
+	/* translators: 1: output tokens, 2: input tokens, 3: cache written, 4: cache read, 5: how many stretches, 6: the models, 7: ", uncertain" or nothing */
+	return sprintf( _n( '%1$s output, %2$s input, %3$s cache written, %4$s cache read (%5$d stretch%6$s)%7$s', '%1$s output, %2$s input, %3$s cache written, %4$s cache read (%5$d stretches%6$s)%7$s', $t['stretches'], 'dispatch-theme' ),
+		$n( $t['output'] ), $n( $t['input'] ), $n( $t['cache_write'] ), $n( $t['cache_read'] ), $t['stretches'], $t['models'] ? ', ' . implode( ', ', $t['models'] ) : '', $t['uncertain'] ? __( ', uncertain', 'dispatch-theme' ) : '' );
 }
 
 /**
@@ -676,7 +699,8 @@ function token_line( array $t ): string {
  */
 function dispatch_share( array $s ): ?string {
 	$d = $s['tokens']['dispatch'] ?? null;
-	return null === $d ? null : sprintf( 'about %s tokens (estimated from the transcript)', number_format( $d ) );
+	/* translators: %s: a number of tokens */
+	return null === $d ? null : sprintf( __( 'about %s tokens (estimated from the transcript)', 'dispatch-theme' ), number_format_i18n( $d ) );
 }
 
 /**
@@ -687,16 +711,20 @@ function test_line( ?array $t ): ?string {
 	if ( ! $t ) {
 		return null;
 	}
-	$runs = fn( int $n ) => $n . ( 1 === $n ? ' run' : ' runs' );
-	$line = $runs( $t['runs'] ) . ', ' . minutes( $t['minutes'] );
+	/* translators: 1: how many test runs, 2: their time, like 42m */
+	$line = sprintf( _n( '%1$d run, %2$s', '%1$d runs, %2$s', $t['runs'], 'dispatch-theme' ), $t['runs'], minutes( $t['minutes'] ) );
 	if ( $t['review']['runs'] ) {
-		$line .= ' (dev ' . $t['dev']['runs'] . ', ' . minutes( $t['dev']['minutes'] ) . '; review ' . $t['review']['runs'] . ', ' . minutes( $t['review']['minutes'] ) . ')';
+		/* translators: 1: the dev's runs, 2: their time, 3: the reviewer's runs, 4: their time */
+		$line .= ' ' . sprintf( __( '(dev %1$d, %2$s; review %3$d, %4$s)', 'dispatch-theme' ), $t['dev']['runs'], minutes( $t['dev']['minutes'] ), $t['review']['runs'], minutes( $t['review']['minutes'] ) );
 	}
 	if ( ! empty( $t['waiting_minutes'] ) ) {
-		$line .= ', ' . minutes( $t['waiting_minutes'] ) . ' of it waiting with nothing else on';
+		/* translators: %s: a time, like 12m */
+		$line .= ', ' . sprintf( __( '%s of it waiting with nothing else on', 'dispatch-theme' ), minutes( $t['waiting_minutes'] ) );
 	}
 	$w = $t['whole_passed'];
-	return $line . ( $w ? '; whole suite passed ' . when( $w['at'] ) . ' by ' . $w['agent'] . ' (' . $w['kind'] . ', ' . minutes( $w['minutes'] ) . ')' : ( $t['whole_runs'] ? '; no whole-suite run known to have passed' : '; filtered runs only' ) );
+	/* translators: 1: when, 2: the agent, 3: dev or review, 4: how long it took */
+	$passed = $w ? sprintf( __( 'whole suite passed %1$s by %2$s (%3$s, %4$s)', 'dispatch-theme' ), when( $w['at'] ), $w['agent'], $w['kind'], minutes( $w['minutes'] ) ) : '';
+	return $line . '; ' . ( $w ? $passed : ( $t['whole_runs'] ? __( 'no whole-suite run known to have passed', 'dispatch-theme' ) : __( 'filtered runs only', 'dispatch-theme' ) ) );
 }
 
 /**
@@ -708,10 +736,15 @@ function dispatch_cost( ?array $c ): ?string {
 	if ( ! $c ) {
 		return null;
 	}
-	$count = fn( int $n, string $one, string $many ) => number_format( $n ) . ' ' . ( 1 === $n ? $one : $many );
-	$over  = $c['stretches_over_budget'] ? '; ' . number_format( $c['stretches_over_budget'] ) . ' over it' : '';
-	return sprintf( 'Dispatch costs about %s tokens a stretch (budget %s%s) and %s a story, over %s and %s.', number_format( $c['per_stretch'] ), number_format( $c['budget'] ),
-		$over, number_format( $c['per_story'] ), $count( $c['stretches'], 'stretch', 'stretches' ), $count( $c['stories'], 'story', 'stories' ) );
+	/* translators: %s: how many stretches went over the budget */
+	$over       = $c['stretches_over_budget'] ? sprintf( __( '; %s over it', 'dispatch-theme' ), number_format_i18n( $c['stretches_over_budget'] ) ) : '';
+	/* translators: %s: a number of stretches */
+	$stretches  = sprintf( _n( '%s stretch', '%s stretches', $c['stretches'], 'dispatch-theme' ), number_format_i18n( $c['stretches'] ) );
+	/* translators: %s: a number of stories */
+	$stories    = sprintf( _n( '%s story', '%s stories', $c['stories'], 'dispatch-theme' ), number_format_i18n( $c['stories'] ) );
+	/* translators: 1: tokens a stretch, 2: the budget, 3: "; N over it" or nothing, 4: tokens a story, 5: the stretches, 6: the stories */
+	return sprintf( __( 'Dispatch costs about %1$s tokens a stretch (budget %2$s%3$s) and %4$s a story, over %5$s and %6$s.', 'dispatch-theme' ), number_format_i18n( $c['per_stretch'] ), number_format_i18n( $c['budget'] ),
+		$over, number_format_i18n( $c['per_story'] ), $stretches, $stories );
 }
 
 /**
@@ -724,11 +757,15 @@ function wall_line( ?array $w ): ?string {
 		return null;
 	}
 	$waits = array_filter( array(
-		$w['waiting_for_review_minutes'] ? minutes( $w['waiting_for_review_minutes'] ) . ' waiting for review' : null,
-		$w['blocked_minutes'] ? minutes( $w['blocked_minutes'] ) . ' blocked' : null,
+		/* translators: %s: a time, like 26h */
+		$w['waiting_for_review_minutes'] ? sprintf( __( '%s waiting for review', 'dispatch-theme' ), minutes( $w['waiting_for_review_minutes'] ) ) : null,
+		/* translators: %s: a time, like 3h */
+		$w['blocked_minutes'] ? sprintf( __( '%s blocked', 'dispatch-theme' ), minutes( $w['blocked_minutes'] ) ) : null,
 	) );
-	$tests = ! empty( $w['waiting_on_tests_minutes'] ) ? ', including ' . minutes( $w['waiting_on_tests_minutes'] ) . ' waiting on tests' : '';
-	return minutes( $w['minutes'] ) . $tests . ( $waits ? ', plus ' . implode( ' and ', $waits ) : '' );
+	/* translators: %s: a time, like 48m */
+	$tests = ! empty( $w['waiting_on_tests_minutes'] ) ? sprintf( __( ', including %s waiting on tests', 'dispatch-theme' ), minutes( $w['waiting_on_tests_minutes'] ) ) : '';
+	/* translators: %s: the waits, joined with "and" */
+	return minutes( $w['minutes'] ) . $tests . ( $waits ? sprintf( __( ', plus %s', 'dispatch-theme' ), implode( __( ' and ', 'dispatch-theme' ), $waits ) ) : '' );
 }
 
 /** A measured size in its unit (DSP-131): "1,070 KB ported", "12.5 functions". */
@@ -741,9 +778,11 @@ function size_text( $n, string $unit ): string {
  * 3 mis-estimated (under half or over twice their size's typical time)". $misestimated is null before there are figures.
  */
 function rescope_line( int $rescoped, ?int $misestimated ): string {
-	$parts = array( $rescoped . ' re-scoped (counted at their new size)' );
+	/* translators: %d: how many stories were re-scoped */
+	$parts = array( sprintf( __( '%d re-scoped (counted at their new size)', 'dispatch-theme' ), $rescoped ) );
 	if ( null !== $misestimated ) {
-		$parts[] = $misestimated . ' mis-estimated (under half or over twice their size\'s typical time)';
+		/* translators: %d: how many stories were mis-estimated */
+		$parts[] = sprintf( __( '%d mis-estimated (under half or over twice their size\'s typical time)', 'dispatch-theme' ), $misestimated );
 	}
 	return implode( '; ', $parts ) . '.';
 }
@@ -762,14 +801,20 @@ function measured_line( ?array $m ): ?string {
 	if ( ! $m ) {
 		return null;
 	}
+	$num  = fn( $v ) => number_format( (float) $v, floor( (float) $v ) === (float) $v ? 0 : 2 );
 	$line = null === $m['total']
-		? size_text( $m['done'], $m['unit'] ) . ' done'
-		: number_format( (float) $m['done'], floor( (float) $m['done'] ) === (float) $m['done'] ? 0 : 2 ) . ' of ' . size_text( $m['total'], $m['unit'] ) . ' done, ' . number_format( (float) $m['left'], floor( (float) $m['left'] ) === (float) $m['left'] ? 0 : 2 ) . ' left';
-	$line .= null === $m['rate_per_hour'] ? '; no rate until a finished story has a size.' : '; ' . size_text( $m['rate_per_hour'], $m['unit'] ) . ' an hour of wall clock.';
+		/* translators: %s: a measured size, like 120 KB ported */
+		? sprintf( __( '%s done', 'dispatch-theme' ), size_text( $m['done'], $m['unit'] ) )
+		/* translators: 1: how much is done, 2: the whole size with its unit, 3: how much is left */
+		: sprintf( __( '%1$s of %2$s done, %3$s left', 'dispatch-theme' ), $num( $m['done'] ), size_text( $m['total'], $m['unit'] ), $num( $m['left'] ) );
+	/* translators: %s: a rate, like 4 KB ported */
+	$line .= null === $m['rate_per_hour'] ? __( '; no rate until a finished story has a size.', 'dispatch-theme' ) : sprintf( __( '; %s an hour of wall clock.', 'dispatch-theme' ), size_text( $m['rate_per_hour'], $m['unit'] ) );
 	$f = $m['finish'];
 	if ( $f && $f['date'] ) {
-		$range = $f['earliest'] ? ' (' . day( $f['earliest'] ) . ' to ' . ( $f['latest'] ? day( $f['latest'] ) : 'no latest date yet' ) . ')' : ' (a range after two full weeks of work)';
-		$line .= ' Finish about ' . day( $f['date'] ) . $range . '.';
+		/* translators: 1: the earliest date, 2: the latest date */
+		$range = $f['earliest'] ? sprintf( __( ' (%1$s to %2$s)', 'dispatch-theme' ), day( $f['earliest'] ), $f['latest'] ? day( $f['latest'] ) : __( 'no latest date yet', 'dispatch-theme' ) ) : __( ' (a range after two full weeks of work)', 'dispatch-theme' );
+		/* translators: 1: a date, 2: its range */
+		$line .= ' ' . sprintf( __( 'Finish about %1$s%2$s.', 'dispatch-theme' ), day( $f['date'] ), $range );
 	}
 	return $line;
 }
@@ -791,7 +836,7 @@ function burndown_svg( ?array $m ): string {
 	$pts   = implode( ' ', array_map( fn( $p, $t ) => $x( $t ) . ',' . $y( $p['left'] ), $m['burndown'], $times ) );
 	$last  = end( $m['burndown'] );
 	$ahead = $m['finish'] && $m['finish']['date'] ? '<line class="ahead" x1="' . $x( max( $times ) ) . '" y1="' . $y( $last['left'] ) . '" x2="' . $x( $end ) . '" y2="' . $y( 0 ) . '" />' : '';
-	return '<svg class="burndown" viewBox="0 0 600 200" role="img" aria-label="' . esc_attr( 'Burndown: ' . size_text( $last['left'], $m['unit'] ) . ' left' ) . '">'
+	return '<svg class="burndown" viewBox="0 0 600 200" role="img" aria-label="' . esc_attr( sprintf( /* translators: %s: the size left, like 880 KB ported */ __( 'Burndown: %s left', 'dispatch-theme' ), size_text( $last['left'], $m['unit'] ) ) ) . '">'
 		. '<line class="axis" x1="10" y1="190" x2="590" y2="190" /><polyline class="done" points="' . esc_attr( $pts ) . '" />' . $ahead . '</svg>';
 }
 
@@ -899,6 +944,20 @@ function text( ?string $s ): string {
 	return make_clickable( esc_html( (string) $s ) );
 }
 
+/**
+ * The inline tags a translated sentence may hold: a link, bold, code and the like (wp_kses( sprintf( __( ... ) ), INLINE )),
+ * so a sentence with a link in it is translated whole.
+ */
+const INLINE = array(
+	'a'      => array( 'href' => true, 'target' => true, 'class' => true, 'title' => true ),
+	'b'      => array(),
+	'strong' => array(),
+	'em'     => array(),
+	'code'   => array(),
+	'span'   => array( 'class' => true, 'title' => true ),
+	'small'  => array(),
+);
+
 const STATUS_LABELS = array(
 	'inbox'   => 'Inbox',
 	'ready'   => 'Ready',
@@ -909,6 +968,21 @@ const STATUS_LABELS = array(
 	'done'    => 'Done',
 	'wontdo'  => "Won't do",
 );
+
+/** A status's name for people, translated (STATUS_LABELS keeps the order and the English). */
+function status_label( string $status ): string {
+	$labels = array(
+		'inbox'   => __( 'Inbox', 'dispatch-theme' ),
+		'ready'   => __( 'Ready', 'dispatch-theme' ),
+		'active'  => __( 'Active', 'dispatch-theme' ),
+		'paused'  => __( 'Paused', 'dispatch-theme' ),
+		'review'  => __( 'Review', 'dispatch-theme' ),
+		'blocked' => __( 'Blocked', 'dispatch-theme' ),
+		'done'    => __( 'Done', 'dispatch-theme' ),
+		'wontdo'  => __( 'Won\'t do', 'dispatch-theme' ),
+	);
+	return $labels[ $status ] ?? $status;
+}
 
 /*
  * The board of epics (DSP-72). The main board shows a project's top-level epics in three columns that follow their
@@ -922,6 +996,15 @@ const EPIC_COLUMNS = array(
 	'progress' => array( 'In progress', 'At least one story started or finished.' ),
 	'done'     => array( 'Done', 'Every story is done.' ),
 );
+
+/** EPIC_COLUMNS for people, translated: column => [ label, hint ]. */
+function epic_columns(): array {
+	return array(
+		'next'     => array( __( 'Up next', 'dispatch-theme' ), __( 'No story has started yet.', 'dispatch-theme' ) ),
+		'progress' => array( __( 'In progress', 'dispatch-theme' ), __( 'At least one story started or finished.', 'dispatch-theme' ) ),
+		'done'     => array( __( 'Done', 'dispatch-theme' ), __( 'Every story is done.', 'dispatch-theme' ) ),
+	);
+}
 
 /** An epic's own board: five columns of stories. */
 const EPIC_BOARD_COLUMNS = array( 'ready', 'active', 'review', 'blocked', 'done' );
@@ -1103,7 +1186,8 @@ function epic_tally( array $stories ): array {
  */
 function unsized_note( array $t ): string {
 	$n = (int) $t['unsized_done'];
-	return $n ? number_format( $n ) . ' finished ' . ( 1 === $n ? 'card has' : 'cards have' ) . ' no points' : '';
+	/* translators: %s: how many finished cards have no points */
+	return $n ? sprintf( _n( '%s finished card has no points', '%s finished cards have no points', $n, 'dispatch-theme' ), number_format_i18n( $n ) ) : '';
 }
 
 /** The main board's column for an epic: Done when every story is done, In progress once one started or finished. */
@@ -1162,7 +1246,7 @@ function loose_summary( array $all, string $project ): ?array {
 		return null;
 	}
 	$t = epic_tally( $loose );
-	return array( 'key' => '', 'title' => 'Not in an epic yet', 'type' => 'epic', 'project' => $project, 'tally' => $t, 'column' => $t['column'], 'href' => url( 'epic', $project, 'none' ), 'standing' => false, 'loose' => true );
+	return array( 'key' => '', 'title' => __( 'Not in an epic yet', 'dispatch-theme' ), 'type' => 'epic', 'project' => $project, 'tally' => $t, 'column' => $t['column'], 'href' => url( 'epic', $project, 'none' ), 'standing' => false, 'loose' => true );
 }
 
 /** The main board of epics: the top-level epics in their columns, and the card for stories in no epic. */
@@ -1198,14 +1282,16 @@ function epic_board( Actor $actor, string $project_key, string $slug ): array {
 	$area    = board_area( $project );
 	$crumbs  = array();
 	if ( 'none' === $slug ) {
-		$epic   = loose_summary( $all, $project['key'] ) ?? array( 'key' => '', 'title' => 'Not in an epic yet', 'project' => $project['key'], 'tally' => epic_tally( array() ), 'column' => 'next', 'loose' => true );
+		$epic   = loose_summary( $all, $project['key'] ) ?? array( 'key' => '', 'title' => __( 'Not in an epic yet', 'dispatch-theme' ), 'project' => $project['key'], 'tally' => epic_tally( array() ), 'column' => 'next', 'loose' => true );
 		$pieces = loose_stories( $all );
-		$about  = 'Stories from before every story had to be in an epic. Their lead puts each one in the epic it belongs to.';
+		$about  = __( 'Stories from before every story had to be in an epic. Their lead puts each one in the epic it belongs to.', 'dispatch-theme' );
 	} else {
 		$key = $project['key'] . '-' . (int) $slug;
 		$row = $tree['by'][ $key ] ?? Stories::shape( Stories::row( $actor, $key ) ); // a missing one is a plain not-found
 		if ( 'epic' !== $row['type'] ) {
-			throw new Error( 'not_found', "$key is a {$row['type']}, not an epic, so it has no board. Its page is at /s/$key/.", 404 );
+			/* translators: 1: a story's key, 2: its type, like bug */
+			$why = sprintf( __( '%1$s is a %2$s, not an epic, so it has no board. Its page is at /s/%1$s/.', 'dispatch-theme' ), $key, $row['type'] );
+			throw new Error( 'not_found', $why, 404 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the error page escapes it
 		}
 		$epic   = epic_summary( $row, $tree['kids'], $project['standing_epic'] ?? null );
 		$pieces = array_values( array_filter( $tree['kids'][ $key ] ?? array(), fn( $s ) => 'wontdo' !== $s['status'] ) );

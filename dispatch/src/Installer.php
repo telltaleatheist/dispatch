@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 /**
  * The installers a person downloads from their Dispatch home (DSP-78): one file per system, the same for everyone,

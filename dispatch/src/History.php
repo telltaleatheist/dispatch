@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The record of every change: who (user and agent), what (object, field, old and new value), when, and whether the

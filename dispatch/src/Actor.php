@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 /**
  * Who is acting: a WordPress user plus an agent name. Keys are per person and shared by that person's agents, so the

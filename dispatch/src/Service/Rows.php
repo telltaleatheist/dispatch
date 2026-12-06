@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Lists of stories as agents get them (DSP-181, DSP-186, DSP-188): a row per story with its key and title, and only the

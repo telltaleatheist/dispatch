@@ -244,7 +244,7 @@ class Test_Memory_Review extends Dispatch_TestCase {
 		wp_set_current_user( $this->member()->user_id );
 		$theirs = $page( '/memory/?project=DSP' );
 		$this->assertStringContainsString( 'A newer one waiting.', $theirs, 'Another person sees the same memories.' );
-		$this->assertStringContainsString( 'The project\'s owner reviews them.', $theirs );
+		$this->assertStringContainsString( esc_html( 'The project\'s owner reviews them.' ), $theirs );
 		$this->assertStringNotContainsString( 'data-tool="keep_memory"', $theirs, 'Without Keep or Strike.' );
 		$this->assertStringNotContainsString( 'data-tool="strike_memory"', $theirs );
 		$this->assertStringNotContainsString( 'data-tool="unstrike_memory"', $theirs );

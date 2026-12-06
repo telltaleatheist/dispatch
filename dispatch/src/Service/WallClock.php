@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
 
 use Dispatch\Db;
 

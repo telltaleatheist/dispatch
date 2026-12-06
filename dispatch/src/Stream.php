@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 use Dispatch\Service\Updates;
 
@@ -112,9 +113,9 @@ final class Stream {
 		}
 		$q = $result->get_data()['stream'];
 		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( self::hold() + 30 );
+			set_time_limit( self::hold() + 30 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- a held event stream outlives the default limit
 		}
-		@ini_set( 'zlib.output_compression', '0' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- may be locked
+		@ini_set( 'zlib.output_compression', '0' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions.Discouraged -- compression would hold events back; may be locked
 		if ( ! headers_sent() ) {
 			header( 'Content-Type: text/event-stream; charset=utf-8' );
 			header( 'Cache-Control: no-cache, no-transform' );

@@ -1,5 +1,6 @@
 <?php
 namespace Dispatch;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The address Dispatch's mail comes from (DSP-35). WordPress's own default, wordpress@ the site's host, is a name with

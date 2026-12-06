@@ -1,5 +1,7 @@
 <?php
 namespace Dispatch\Service;
+defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
 use Dispatch\Actor;
 use Dispatch\Db;
@@ -194,7 +196,8 @@ final class Projects {
 		try {
 			self::starting_project( (int) $user_id );
 		} catch ( \Throwable $e ) {
-			error_log( 'Dispatch could not make a starting project for user ' . (int) $user_id . ': ' . $e->getMessage() );
+			// The site's own error log is the only place this can go: the account is being made, nobody is shown a page.
+			error_log( 'Dispatch could not make a starting project for user ' . (int) $user_id . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 	}
 
