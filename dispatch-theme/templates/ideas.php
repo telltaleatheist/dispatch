@@ -71,7 +71,14 @@ if ( ! empty( $idea_rows_only ) ) { // "Load more": only the next ideas and the 
 <p class="crumbs"><a href="<?php echo esc_url( url( 'board', $key ) ); ?>"><?php echo esc_html( $d['project']['name'] ); ?></a></p>
 <?php if ( $list ) : ?>
 <div class="ideas idealist">
-	<h1 class="display"><?php esc_html_e( 'Ideas', 'dispatch-theme' ); ?> <small><?php /* translators: 1: how many ideas match the filters, 2: how many there are */ echo esc_html( sprintf( __( '%1$s shown · %2$s in all', 'dispatch-theme' ), number_format_i18n( $list['total'] ), number_format_i18n( $list['ideas'] ) ) ); ?></small></h1>
+	<h1 class="display"><?php esc_html_e( 'Ideas', 'dispatch-theme' ); ?> <small><?php
+		$filtered = '' !== $list['group'] || '' !== $list['state'];
+		/* translators: 1: how many ideas match the group and state chosen, 2: how many there are */
+		$count_line = $filtered ? sprintf( __( '%1$s match · %2$s in all', 'dispatch-theme' ), number_format_i18n( $list['total'] ), number_format_i18n( $list['ideas'] ) )
+			/* translators: %s: how many ideas there are */
+			: sprintf( __( '%s in all', 'dispatch-theme' ), number_format_i18n( $list['ideas'] ) );
+		echo esc_html( $count_line );
+	?></small></h1>
 	<p class="small"><a href="<?php echo esc_url( url( 'ideas', $key ) ); ?>"><?php esc_html_e( 'Sort one at a time', 'dispatch-theme' ); ?></a> · <b><?php esc_html_e( 'All as a list', 'dispatch-theme' ); ?></b></p>
 	<?php if ( $list['ideas'] ) : ?>
 		<form method="get" class="ideafilter">

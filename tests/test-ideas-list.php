@@ -84,7 +84,7 @@ class Test_Ideas_List extends Dispatch_TestCase {
 		$this->assertStringContainsString( 'Note: Too loud.', $html );
 		$this->assertStringContainsString( '<option value="The bar" selected=\'selected\'>The bar (2)</option>', $html );
 		$this->assertStringContainsString( '<option value="(no group)">No group (1)</option>', $html );
-		$this->assertStringContainsString( '2 shown · 4 in all', $html );
+		$this->assertStringContainsString( '<small>2 match · 4 in all</small>', $html, 'How many match the filter.' );
 	}
 
 	public function test_the_list_comes_25_at_a_time_with_load_more_and_the_counts_stay_whole() { // DSP-215
@@ -100,7 +100,7 @@ class Test_Ideas_List extends Dispatch_TestCase {
 		$this->assertSame( array_merge( array( 'A darts league', 'Happy hour', 'Herb garden', 'A jukebox' ), $named( 5, 25 ) ), $titles( $html ), 'The first 25, in number order.' );
 		$this->assertStringContainsString( 'Showing 25 of 60', $html );
 		$this->assertStringContainsString( '<a class="button quiet" href="' . esc_url( home_url( '/p/WWK/ideas/?list=1&from=25' ) ) . '">Load 25 more</a>', $html );
-		$this->assertStringContainsString( '60 shown · 60 in all', $html );
+		$this->assertMatchesRegularExpression( '#<small>\s*60 in all\s*</small>#', $html, 'With no filter, how many there are; the line under the list says how many are shown.' );
 		$this->assertStringContainsString( '>Garden (57)</option>', $html, 'Each filter counts every idea, not the page.' );
 		$this->assertStringContainsString( '>Not sorted (57)</option>', $html );
 
@@ -117,7 +117,7 @@ class Test_Ideas_List extends Dispatch_TestCase {
 
 		$garden = $this->page( '/p/WWK/ideas/?list=1&group=Garden&state=new' );
 		$this->assertSame( $named( 5, 29 ), $titles( $garden ) );
-		$this->assertStringContainsString( '56 shown · 60 in all', $garden, 'What matches the filters.' );
+		$this->assertMatchesRegularExpression( '#<small>\s*56 match · 60 in all\s*</small>#', $garden, 'How many match the filters, not how many are on the page.' );
 		$this->assertStringContainsString( esc_url( home_url( '/p/WWK/ideas/?list=1&group=Garden&state=new&from=25' ) ), $garden, 'Load more keeps the filters.' );
 		$this->assertSame( $named( 55, 60 ), $titles( $this->page( '/p/WWK/ideas/?list=1&group=Garden&state=new&from=50&ideas_part=rows' ) ) );
 
