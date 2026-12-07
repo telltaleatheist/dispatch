@@ -59,6 +59,9 @@ final class Plugin {
 
 		// The back end: logging in lands on your Dispatch home (DSP-77), where you download the installer and make a
 		// key for each computer (DSP-78); a Dispatch user sees only Dispatch's pages.
+		// Private site (DSP-213): login for everything unless the setting is off, and the doors a tracker doesn't use shut.
+		PrivateSite::hook();
+
 		Admin\Home::hook();
 		Admin\Alerts::hook();
 		Admin\Access::hook();

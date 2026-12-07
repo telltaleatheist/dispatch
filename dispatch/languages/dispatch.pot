@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T01:20:45+00:00\n"
+"POT-Creation-Date: 2026-12-07T01:42:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: dispatch\n"
@@ -553,6 +553,40 @@ msgstr ""
 #: src/Admin/Home.php:563
 #, php-format
 msgid "A session started with plain %1$s goes by the key's name. To run several agents at once on one computer, start each with its own name: %2$s."
+msgstr ""
+
+#: src/PrivateSite.php:35
+msgid "Log in first."
+msgstr ""
+
+#: src/PrivateSite.php:35
+msgid "Login required"
+msgstr ""
+
+#: src/PrivateSite.php:46
+msgid "Dispatch needs credentials: send your user name and application password (HTTP Basic) with every call."
+msgstr ""
+
+#. translators: %s: the address of the lost-password form
+#: src/PrivateSite.php:94
+#, php-format
+msgid "This reset link has expired or was already used. <a href=\"%s\">Ask for a new one.</a>"
+msgstr ""
+
+#: src/PrivateSite.php:96
+msgid "Those details are not right."
+msgstr ""
+
+#: src/PrivateSite.php:116
+msgid "Private site"
+msgstr ""
+
+#: src/PrivateSite.php:121
+msgid "Only people who log in can see anything"
+msgstr ""
+
+#: src/PrivateSite.php:122
+msgid "Every page asks for a login, the REST API answers nothing without credentials, and search engines are asked to stay away. Leave it on unless the tracker is meant to be public."
 msgstr ""
 
 #. translators: %s: what was typed

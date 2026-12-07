@@ -1,6 +1,6 @@
 <?php
 /**
- * The site stays private (DSP-45): the lockdown must-use plugin (dispatch/mu-plugins/dispatch-lockdown.php) sends every
+ * The site stays private (DSP-45), through the plugin's Private site setting (DSP-213, Dispatch\PrivateSite): it sends every
  * visitor to the login, refuses the REST API without credentials, keeps the site out of search engines and keeps the
  * doors a private tracker doesn't use closed. Each check here was broken on purpose to show it catches the opening.
  *
@@ -20,6 +20,7 @@ class Test_Lockdown extends Dispatch_TestCase {
 	public function tear_down() {
 		remove_all_filters( 'wp_redirect' );
 		remove_all_filters( 'wp_doing_ajax' );
+		delete_option( Dispatch\PrivateSite::OPTION );
 		parent::tear_down();
 	}
 
@@ -141,5 +142,43 @@ class Test_Lockdown extends Dispatch_TestCase {
 		} catch ( WPDieException $e ) {
 			$this->assertSame( 'Log in first.', $e->getMessage() );
 		}
+	}
+
+	/** DSP-213: on for a site that never saved the setting, so an install from before it stays private. */
+	public function test_a_site_that_never_saved_the_setting_is_private() {
+		delete_option( Dispatch\PrivateSite::OPTION );
+		$this->assertTrue( Dispatch\PrivateSite::on() );
+		update_option( Dispatch\PrivateSite::OPTION, '1' );
+		$this->assertTrue( Dispatch\PrivateSite::on() );
+	}
+
+	public function test_with_the_setting_off_the_site_is_open_but_the_unused_doors_stay_shut() {
+		update_option( Dispatch\PrivateSite::OPTION, '0' );
+		$post = self::factory()->post->create( array( 'post_status' => 'publish', 'comment_status' => 'open' ) );
+		wp_set_current_user( 0 );
+		$this->assertNull( $this->redirect_from( get_permalink( $post ) ), 'A public site still sent a visitor to the login.' );
+		$this->assertNotWPError( apply_filters( 'rest_authentication_errors', null ), 'A public site still refused the REST API.' );
+		$robots = apply_filters( 'wp_robots', array() );
+		$this->assertArrayNotHasKey( 'noindex', $robots, 'A public site still asks search engines away.' );
+		$this->assertTrue( apply_filters( 'wp_sitemaps_enabled', true ) );
+		$this->assertFalse( apply_filters( 'xmlrpc_enabled', true ), 'XML-RPC opened with the site.' );
+		$this->assertFalse( comments_open( $post ), 'Comments opened with the site.' );
+		$this->assertSame( 'Those details are not right.', apply_filters( 'login_errors', 'Unknown username.' ) );
+	}
+
+	public function test_the_setting_is_a_checkbox_under_settings_general() {
+		global $wp_settings_fields;
+		Dispatch\PrivateSite::setting(); // on admin_init
+		$this->assertArrayHasKey( Dispatch\PrivateSite::OPTION, $wp_settings_fields['general']['default'] );
+		$this->assertSame( 'Private site', $wp_settings_fields['general']['default'][ Dispatch\PrivateSite::OPTION ]['title'] );
+		ob_start();
+		call_user_func( $wp_settings_fields['general']['default'][ Dispatch\PrivateSite::OPTION ]['callback'] );
+		$this->assertStringContainsString( 'name="dispatch_private_site" value="1" checked=\'checked\'', ob_get_clean(), 'Ticked by default.' );
+		// options.php saves an unticked box as nothing: it must read as off, and a ticked one as on.
+		update_option( Dispatch\PrivateSite::OPTION, null );
+		$this->assertSame( '0', get_option( Dispatch\PrivateSite::OPTION ) );
+		$this->assertFalse( Dispatch\PrivateSite::on() );
+		update_option( Dispatch\PrivateSite::OPTION, 'on' );
+		$this->assertSame( '1', get_option( Dispatch\PrivateSite::OPTION ) );
 	}
 }

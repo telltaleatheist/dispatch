@@ -20,9 +20,9 @@ other things: the theme takes over every page.
    upgrade themselves when a new version needs it.
 3. Install the theme the same way: `dispatch-theme-<version>.zip` in **Appearance → Themes → Add New → Upload
    Theme**, or copy `dispatch-theme/` to `wp-content/themes/`, and activate it.
-4. For a private tracker (the usual case), copy `dispatch/mu-plugins/dispatch-lockdown.php` to
-   `wp-content/mu-plugins/`. It sends anyone not logged in to the login page, closes the REST API to anyone without
-   credentials, and keeps search engines out. As a must-use plugin it can't be switched off from wp-admin.
+4. The site is private from the start: **Settings → General → Private site** is on, so anyone not logged in is sent
+   to the login page, the REST API answers nothing without credentials, and search engines are asked to stay away.
+   Untick it only for a tracker meant to be public. Deactivating the Dispatch plugin also opens the site.
 5. Make sure WordPress's scheduled events run, through WP-Cron or a real cron job calling `wp cron event run
    --due-now`: the email alerts and Dispatch's other scheduled work run on them.
 6. Make sure the site can send mail: alerts, such as a question waiting on someone, go by email.

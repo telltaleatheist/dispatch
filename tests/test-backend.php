@@ -65,7 +65,7 @@ class Test_Backend extends Dispatch_TestCase {
 		// Only /login itself.
 		$this->assertNull( $this->visit( '/loginx/' ) );
 		$this->assertNull( $this->visit( '/s/login/' ) );
-		// It runs before the lockdown's template_redirect, which would send /login to the form with /login as the next stop.
+		// It runs before the Private site's template_redirect, which would send /login to the form with /login as the next stop.
 		$this->assertSame( 0, has_action( 'parse_request', array( Access::class, 'login_address' ) ) );
 	}
 
@@ -79,7 +79,7 @@ class Test_Backend extends Dispatch_TestCase {
 			$user = get_userdata( $id );
 			// A plain login (wp-login.php asks for wp-admin when nothing was requested).
 			$this->assertSame( Home::url(), apply_filters( 'login_redirect', admin_url(), '', $user ), implode( ',', $user->roles ) );
-			// What a visit to the site or to wp-admin asks for, through the lockdown or auth_redirect.
+			// What a visit to the site or to wp-admin asks for, through the Private site or auth_redirect.
 			foreach ( array( home_url( '/' ), home_url(), admin_url(), admin_url( 'index.php' ), 'wp-admin/', 'https://elsewhere.example/s/DSP-1/' ) as $asked ) {
 				$this->assertSame( Home::url(), apply_filters( 'login_redirect', $asked, $asked, $user ), "Asked for $asked" );
 			}

@@ -32,7 +32,7 @@ final class Access {
 	const NOTICE_HOOKS = array( 'admin_notices', 'all_admin_notices', 'user_admin_notices', 'network_admin_notices' );
 
 	public static function hook(): void {
-		// Before the lockdown's template_redirect sends a visitor to wp-login.php with /login/ as where to go next.
+		// Before the Private site's template_redirect sends a visitor to wp-login.php with /login/ as where to go next.
 		add_action( 'parse_request', array( self::class, 'login_address' ), 0 );
 		add_filter( 'login_redirect', array( self::class, 'after_login' ), 10, 3 );
 		add_action( 'admin_init', array( self::class, 'refuse' ), 1 );

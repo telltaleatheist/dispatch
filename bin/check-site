@@ -31,6 +31,8 @@ if grep -qiE '^HTTP/[0-9.]+ 302' <<<"$h" && grep -qi '^location: .*/wp-login\.ph
 else fail "logged out, the front page sends you to the login page" "$(head -1 <<<"$h" | tr -d '\r')"; fi
 grep -qi '^strict-transport-security: max-age=' <<<"$h" && pass "HSTS is on" || fail "HSTS is on" "no header"
 grep -qi '^x-robots-tag: noindex' <<<"$h" && pass "the front page says noindex" || fail "the front page says noindex" "no X-Robots-Tag"
+# The plugin's Private site setting (DSP-213) is what keeps it private, not anything else that happens to.
+grep -qi '^x-dispatch-private: 1' <<<"$h" && pass "the Private site setting is on" || fail "the Private site setting is on" "no X-Dispatch-Private header"
 
 # The old setup page (DSP-56; it leads to the Dispatch home now, DSP-78) is behind the login, a post to it too; the
 # installer templates are never served (each stops at its first line when requested directly).

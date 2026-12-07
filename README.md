@@ -19,7 +19,7 @@ What it adds over a general tracker:
 
 | Folder | What it is |
 |---|---|
-| `dispatch/` | The WordPress plugin: `dispatch.php`, `src/` and the installers it serves. `mu-plugins/` holds the lockdown that keeps a private site private. |
+| `dispatch/` | The WordPress plugin: `dispatch.php`, `src/` and the installers it serves. Its Private site setting keeps a tracker private. |
 | `dispatch-theme/` | The theme that draws the board, stories and the rest of the site. |
 | `dispatch-meaning/` | Dispatch Meaning Search, a sister plugin that adds search by meaning (not built yet). |
 | `clients/claude-code/` | The Claude Code side: the skill, the token hook, the watcher, their installers, and the sources of the Mac and Windows setup programs. |

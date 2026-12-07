@@ -1,7 +1,7 @@
 <?php
 /**
  * The Dispatch theme: the screens a person uses to see what the agents are doing. Every page is behind the login
- * (the lockdown mu-plugin) and reads through the Dispatch plugin's service layer, as the agents do.
+ * (the plugin's Private site setting) and reads through the Dispatch plugin's service layer, as the agents do.
  *
  *   /                      the projects
  *   /p/MW3/                the board of epics (DSP-72); /p/MW3/?view=all every story at once, the flat board

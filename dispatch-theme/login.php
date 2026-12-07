@@ -2,7 +2,7 @@
 /**
  * The login page in Dispatch's look (DSP-74): the same screen serves logging in, "Lost your password?", setting a new
  * password and "Check your email". Only WordPress's own login hooks, so logging in itself, the cookies and the
- * lockdown's redirect here are unchanged. The rules for it are in style.css, under "the login page".
+ * Private site's redirect here are unchanged. The rules for it are in style.css, under "the login page".
  *
  * wp-login.php loads the active theme's functions.php, which loads this file.
  */

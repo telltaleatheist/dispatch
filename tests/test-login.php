@@ -48,7 +48,7 @@ class Test_Login extends Dispatch_TestCase {
 		$this->assertGreaterThan( $core, strpos( $html, "id='dispatch-css'" ), "Dispatch's styles come before WordPress's, so WordPress's win." );
 		$this->assertContains( 'login', wp_styles()->registered['dispatch']->deps, "Dispatch's styles don't wait for WordPress's, whatever order they're queued in." );
 		$this->assertStringContainsString( 'noindex', $html, 'The login page lost its noindex.' );
-		// The heading's font is served from the theme, like the stylesheet, which the lockdown leaves alone.
+		// The heading's font is served from the theme, like the stylesheet, which the Private site leaves alone.
 		$this->assertStringContainsString( 'url("assets/font/saira-condensed-bold.ttf")', file_get_contents( get_template_directory() . '/style.css' ) );
 		$this->assertFileExists( get_template_directory() . '/assets/font/saira-condensed-bold.ttf' );
 	}

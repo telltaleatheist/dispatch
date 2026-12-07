@@ -27,7 +27,7 @@ Dispatch requires the MCP Adapter plugin.
 
 1. Install and activate the MCP Adapter plugin.
 2. Install and activate Dispatch, then the Dispatch theme.
-3. For a private site, copy `mu-plugins/dispatch-lockdown.php` from the plugin to `wp-content/mu-plugins/`.
+3. The site is private from the start (Settings → General → Private site); untick it only for a public tracker.
 4. Log in, open Dispatch's home in wp-admin, download the installer for your computer and make a key for it.
 
 == Changelog ==
