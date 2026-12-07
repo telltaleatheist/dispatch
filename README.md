@@ -24,7 +24,7 @@ What it adds over a general tracker:
 | `dispatch-meaning/` | Dispatch Meaning Search, a sister plugin that adds search by meaning (not built yet). |
 | `clients/claude-code/` | The Claude Code side: the skill, the token hook, the watcher, their installers, and the sources of the Mac and Windows setup programs. |
 | `tests/` | PHPUnit tests for the plugin and theme, and Python tests for the client scripts. |
-| `bin/` | `test` runs the tests (`test-here` is the part that runs inside the container or on GitHub); `break-check` shows a test catches its bug; `build-installer` builds the setup programs; `check-site` checks a running site from outside. |
+| `bin/` | `test` runs the tests (`test-here` is the part that runs inside the container or on GitHub); `break-check` shows a test catches its bug; `build-installer` builds the setup programs; `build` makes the plugin's and theme's zips into `dist/`, and `try-zips` installs them on a clean WordPress; `check-site` checks a running site from outside. |
 | `docs/` | [Installing](docs/installing.md), [connecting agents](docs/connecting-agents.md), [how it works](docs/how-it-works.md) and [the points scale](docs/points-scale.md). |
 
 ## Requirements
@@ -43,6 +43,12 @@ To use a database you already have instead, run `bin/test-here` with `DB_HOST`, 
 `DB_PASSWORD` set. Every table in that database is dropped, so give it one that is only for tests. The Python tests
 run with `python3 -m unittest discover tests/<suite>`, for the suites `hook`, `plan`, `watch` and `public`. GitHub
 Actions runs all of them on every push and pull request (`.github/workflows/tests.yml`).
+
+## Releases
+
+A tag like `v0.1.0` runs `.github/workflows/release.yml`: it checks the tag matches the plugin's version, builds the
+zips, installs and activates them on a clean WordPress, and makes a draft release with them attached. A draft is
+published by hand. `bin/try-zips --docker` does the same install check on this machine.
 
 ## License
 

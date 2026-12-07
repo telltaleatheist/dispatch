@@ -1,0 +1,67 @@
+# A tag like v0.1.0: checks the tag matches the plugin's version, builds the zips (bin/build), installs and activates
+# them on a clean WordPress (bin/try-zips), and makes a draft release with them attached. Nothing is published: the
+# owner reads the draft and publishes it by hand.
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: wordpress_test
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=2s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.3"
+          extensions: mysqli, mbstring
+          coverage: none
+      - name: The tag is the plugin's version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(bin/build --check)"
+          [ "$TAG" = "v$version" ] || { echo "The tag $TAG isn't v$version, the plugin's version."; exit 1; }
+      - name: Build the zips
+        run: bin/build
+      - name: Install and activate them on a clean WordPress
+        env:
+          DB_HOST: 127.0.0.1
+          DB_NAME: wordpress_test
+          DB_USER: root
+          DB_PASSWORD: ""
+        run: bin/try-zips
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zips
+          path: dist/*.zip
+          if-no-files-found: error
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    # Only this job can write, and only to make the draft.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zips
+          path: dist
+      - name: Make a draft release with the zips
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/*.zip --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Dispatch ${TAG#v}" --generate-notes

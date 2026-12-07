@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Installs the zips bin/build made on a clean WordPress and activates them, as Plugins > Add New > Upload does (wp-cli's
+# plugin and theme install use the same upgrader): the MCP Adapter first, since Dispatch requires it, then the plugin,
+# then the theme. Stops on the first thing that fails.
+#
+#   DB_NAME, DB_USER, DB_PASSWORD, DB_HOST   a database only for this: it is emptied first (defaults as bin/test-here)
+#   DISPATCH_TEST_CACHE                      where WordPress, the MCP Adapter and wp-cli are kept between runs
+#
+# Uses the WordPress and MCP Adapter versions bin/test-here pins, and wp-cli 2.12.0, each checked by its SHA-256.
+# Needs php 8.3 with mysqli, curl, unzip and a POSIX sh. The release workflow runs it; bin/try-zips --docker runs it
+# in bin/test's container, beside a MariaDB of its own.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ "${1:-}" = "--docker" ]; then
+	COMPOSE=(docker compose -f tests/env/compose.yml)
+	trap '"${COMPOSE[@]}" down --timeout 5 >/dev/null 2>&1 || true' EXIT
+	"${COMPOSE[@]}" run --rm --build tests bin/try-zips
+	exit
+fi
+
+# The pins, from bin/test-here, so there is one copy of each.
+pin() { sed -n "s/^$1=//p" bin/test-here; }
+WP_VERSION="$(pin WP_VERSION)"
+WP_SHA256="$(pin WP_SHA256)"
+MCP_ADAPTER_VERSION="$(pin MCP_ADAPTER_VERSION)"
+MCP_ADAPTER_SHA256="$(pin MCP_ADAPTER_SHA256)"
+WP_CLI_VERSION=2.12.0
+WP_CLI_SHA256=ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c
+
+VERSION="$(bin/build --check)"
+PLUGIN_ZIP="dist/dispatch-$VERSION.zip"
+THEME_ZIP="dist/dispatch-theme-$(sed -n 's/^Version:[[:space:]]*//p' dispatch-theme/style.css | head -1 | tr -d '\r').zip"
+[ -f "$PLUGIN_ZIP" ] && [ -f "$THEME_ZIP" ] || { echo "Run bin/build first: $PLUGIN_ZIP or $THEME_ZIP isn't there." >&2; exit 1; }
+
+CACHE="${DISPATCH_TEST_CACHE:-$HOME/.cache/dispatch-tests}"
+mkdir -p "$CACHE"
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+fetch() {
+	[ -f "$2" ] && [ "$(sha256 "$2")" = "$3" ] && return 0
+	curl -fsSL --retry 3 -o "$2" "$1"
+	local got; got="$(sha256 "$2")"
+	[ "$got" = "$3" ] || { echo "The download of $1 has checksum $got, not $3: stopping." >&2; rm -f "$2"; exit 1; }
+}
+fetch "https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar" "$CACHE/wp-cli-$WP_CLI_VERSION.phar" "$WP_CLI_SHA256"
+fetch "https://wordpress.org/wordpress-$WP_VERSION.tar.gz" "$CACHE/wordpress-$WP_VERSION.tar.gz" "$WP_SHA256"
+fetch "https://github.com/WordPress/mcp-adapter/releases/download/v$MCP_ADAPTER_VERSION/mcp-adapter.zip" "$CACHE/mcp-adapter-$MCP_ADAPTER_VERSION.zip" "$MCP_ADAPTER_SHA256"
+
+# A WordPress of its own for this run, apart from the one the test suite loads.
+SITE="$(mktemp -d)"
+trap 'rm -rf "$SITE"' EXIT
+tar -xzf "$CACHE/wordpress-$WP_VERSION.tar.gz" -C "$SITE" --strip-components=1
+wp() { php "$CACHE/wp-cli-$WP_CLI_VERSION.phar" --path="$SITE" --quiet "$@"; }
+
+export DB_NAME="${DB_NAME:-wordpress_test}" DB_USER="${DB_USER:-root}" DB_PASSWORD="${DB_PASSWORD:-}" DB_HOST="${DB_HOST:-127.0.0.1}"
+wp config create --dbname="$DB_NAME" --dbuser="$DB_USER" --dbpass="$DB_PASSWORD" --dbhost="$DB_HOST" --dbprefix=tryzips_ --skip-check
+# Drops only this script's tables (prefix tryzips_), left by an earlier run; the test suite's stay. With mysqli, since
+# wp db needs the mysql client, which bin/test's container doesn't have.
+php -r '
+	$db = new mysqli( getenv( "DB_HOST" ), getenv( "DB_USER" ), getenv( "DB_PASSWORD" ), getenv( "DB_NAME" ) );
+	$rows = $db->query( "SHOW TABLES LIKE '"'"'tryzips\\_%'"'"'" );
+	$db->query( "SET FOREIGN_KEY_CHECKS = 0" );
+	foreach ( $rows->fetch_all() as $row ) { $db->query( "DROP TABLE `" . $row[0] . "`" ) or exit( 1 ); }
+'
+wp core install --url=http://localhost --title="Dispatch zips" --admin_user=admin --admin_email=admin@example.org \
+	--admin_password="$(head -c 18 /dev/urandom | base64)" --skip-email
+wp rewrite structure '/%postname%/'
+
+wp plugin install "$CACHE/mcp-adapter-$MCP_ADAPTER_VERSION.zip" --activate
+wp plugin install "$PLUGIN_ZIP" --activate
+wp theme install "$THEME_ZIP" --activate
+
+# Each is active, and the plugin made its tables (Schema stores its version once they're made).
+wp plugin is-active mcp-adapter
+wp plugin is-active dispatch
+[ "$(wp theme list --status=active --field=name)" = dispatch-theme ] || { echo "dispatch-theme isn't the active theme." >&2; exit 1; }
+wp eval 'exit( (int) get_option( "dispatch_schema_version", 0 ) > 0 ? 0 : 1 );' \
+	|| { echo "The plugin's tables weren't made." >&2; exit 1; }
+echo "Installed and activated on WordPress $WP_VERSION: mcp-adapter $MCP_ADAPTER_VERSION, $PLUGIN_ZIP, $THEME_ZIP."

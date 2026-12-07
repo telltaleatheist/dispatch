@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Makes the zips a WordPress site installs through Plugins (or Themes) > Add New > Upload, into dist/:
+#
+#   dist/dispatch-<version>.zip          the plugin, its folder dispatch/ at the top
+#   dist/dispatch-theme-<version>.zip    the theme, its folder dispatch-theme/ at the top
+#   dist/dispatch-meaning-<version>.zip  the sister plugin, once it has a main file (dispatch-meaning/dispatch-meaning.php)
+#
+# Only files git tracks go in, so nothing local (a built installer in installers/.build, an editor's files) does;
+# links (the installers' .payload) go in as the files they point to. The version comes from each one's header, and
+# the build stops when the plugin's header, its VERSION and its readme's Stable tag disagree.
+#
+#   bin/build            builds all of them
+#   bin/build --check    only checks the versions and prints the plugin's (the release workflow compares the tag)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# The value of a "Name: value" header line in a file's first lines.
+header() { sed -n "1,30s/^[ *]*$2:[[:space:]]*//p" "$1" | head -1 | tr -d '\r' | sed 's/[[:space:]]*$//'; }
+
+PLUGIN_VERSION="$(header dispatch/dispatch.php Version)"
+CONST_VERSION="$(sed -n "s/^const VERSION *= *'\([^']*\)';.*/\1/p" dispatch/dispatch.php)"
+STABLE_TAG="$(header dispatch/readme.txt 'Stable tag')"
+THEME_VERSION="$(header dispatch-theme/style.css Version)"
+[ -n "$PLUGIN_VERSION" ] || { echo "dispatch/dispatch.php has no Version header." >&2; exit 1; }
+if [ "$PLUGIN_VERSION" != "$CONST_VERSION" ] || [ "$PLUGIN_VERSION" != "$STABLE_TAG" ]; then
+	echo "The plugin's versions disagree: header $PLUGIN_VERSION, VERSION $CONST_VERSION, readme Stable tag $STABLE_TAG." >&2
+	exit 1
+fi
+[ -n "$THEME_VERSION" ] || { echo "dispatch-theme/style.css has no Version header." >&2; exit 1; }
+if [ "${1:-}" = "--check" ]; then
+	echo "$PLUGIN_VERSION"
+	exit 0
+fi
+
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+mkdir -p dist
+
+# Zips folder $1 as dist/$1-$2.zip, with $1/ at the top.
+pack() {
+	local dir="$1" version="$2" out="dist/$1-$2.zip" f
+	[ -z "$(git status --porcelain -- "$dir")" ] || echo "Note: $dir has changes git doesn't have yet; the zip has them." >&2
+	mkdir -p "$STAGE/$dir"
+	git ls-files -z -- "$dir" | while IFS= read -r -d '' f; do
+		[ -e "$f" ] || continue # deleted, not yet committed
+		mkdir -p "$STAGE/$(dirname "$f")"
+		cp -L "$f" "$STAGE/$f" # a link goes in as its file
+	done
+	rm -f "$out"
+	# Sorted, without extra attributes or the folder entries' times mattering: the same files make the same list.
+	(cd "$STAGE" && find "$dir" -type f | LC_ALL=C sort | zip -q -X "$OLDPWD/$out" -@)
+	echo "$out: $(unzip -Z1 "$out" | wc -l | tr -d ' ') files, $(wc -c < "$out" | tr -d ' ') bytes"
+}
+
+pack dispatch "$PLUGIN_VERSION"
+pack dispatch-theme "$THEME_VERSION"
+if [ -f dispatch-meaning/dispatch-meaning.php ]; then
+	pack dispatch-meaning "$(header dispatch-meaning/dispatch-meaning.php Version)"
+fi

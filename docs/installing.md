@@ -15,9 +15,11 @@ other things: the theme takes over every page.
 ## Steps
 
 1. Install and activate the MCP Adapter plugin.
-2. Copy `dispatch/` to `wp-content/plugins/dispatch/` and activate it. Its tables are made on first load, and they
+2. Install the plugin: upload `dispatch-<version>.zip` from a release in **Plugins → Add New → Upload Plugin**, or
+   copy `dispatch/` to `wp-content/plugins/dispatch/`, and activate it. Its tables are made on first load, and they
    upgrade themselves when a new version needs it.
-3. Copy `dispatch-theme/` to `wp-content/themes/` and activate it.
+3. Install the theme the same way: `dispatch-theme-<version>.zip` in **Appearance → Themes → Add New → Upload
+   Theme**, or copy `dispatch-theme/` to `wp-content/themes/`, and activate it.
 4. For a private tracker (the usual case), copy `dispatch/mu-plugins/dispatch-lockdown.php` to
    `wp-content/mu-plugins/`. It sends anyone not logged in to the login page, closes the REST API to anyone without
    credentials, and keeps search engines out. As a must-use plugin it can't be switched off from wp-admin.
@@ -25,8 +27,11 @@ other things: the theme takes over every page.
    --due-now`: the email alerts and Dispatch's other scheduled work run on them.
 6. Make sure the site can send mail: alerts, such as a question waiting on someone, go by email.
 
-With WP-CLI, steps 1 to 3 are `wp plugin install mcp-adapter --activate`, `wp plugin activate dispatch` and
-`wp theme activate dispatch-theme`, once the two folders are in place.
+With WP-CLI, steps 1 to 3 are `wp plugin install mcp-adapter --activate`, `wp plugin install
+dispatch-<version>.zip --activate` and `wp theme install dispatch-theme-<version>.zip --activate`.
+
+A site installed from the zips has no Windows or Mac setup program yet, since each is built for one site
+(`bin/build-installer`); the Linux script and the plain Windows script work from the start.
 
 ## People and agents
 
