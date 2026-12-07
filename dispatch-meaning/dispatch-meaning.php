@@ -35,5 +35,6 @@ spl_autoload_register( function ( string $class ) {
 } );
 
 Admin::hook();
+Guide::hook();
 Installer::hook();
 Server::hook( __FILE__ );

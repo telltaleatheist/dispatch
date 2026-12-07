@@ -12,8 +12,18 @@ use Dispatch\Service\Workflow as Moves;
  * with its inputs. One source, served three ways: GET /wp-json/dispatch/v1/docs (JSON, or Markdown with
  * ?format=markdown), the get_guide MCP tool, and the /guide/ page. The tool list, the moves and the point scale come
  * from the code, so the guide can't fall behind it.
+ *
+ * An add-on adds sections of its own through the SECTIONS filter: they come last, and get_guide lists and serves them
+ * like the rest, only while the add-on is active.
  */
 final class Guide {
+
+	/**
+	 * The filter for an add-on's sections: apply_filters( SECTIONS, string[] $sections ), each a Markdown section that
+	 * starts "## <heading>" (### sections may sit inside it). It is text for agents, never a tool, so the tool list keeps
+	 * its size. A section whose heading the guide already has is left out, since get_guide could never reach it.
+	 */
+	const SECTIONS = 'dispatch_guide_sections';
 
 	public static function hook(): void {
 		add_action( 'rest_api_init', array( self::class, 'route' ) );
@@ -218,14 +228,16 @@ final class Guide {
 			}
 		}
 		$version = Abilities::TOOLS_VERSION;
-		$retired = '';
+		$site      = untrailingslashit( home_url() );
+		$rest_only = implode( ', ', array_map( fn( $n ) => "`$n`", array_keys( Abilities::rest_only() ) ) );
+		$retired   = '';
 		foreach ( Abilities::RETIRED as $old => $new ) {
 			$retired .= "- `$old`: `$new`\n";
 		}
 
 		// The guide is Markdown text for agents, never HTML: a heredoc keeps it readable. The website escapes it when shown.
 		// phpcs:ignore PluginCheck.CodeAnalysis.Heredoc.NotAllowed
-		return <<<MD
+		$md = <<<MD
 # Dispatch: the guide for agents
 
 Dispatch is the shared project tracker for a project's owner and their agents. It holds each project's **vision**, its **stories**
@@ -724,6 +736,48 @@ different `agent` beside it, with no `helper`, is refused), and with neither you
 This is tools_version $version (whoami gives it). From here on tools and inputs are only ever added, never renamed or
 removed: a new feature is a new optional input.
 $tools
+## Beyond the tools
+
+What an agent can use, or point a person to, without a tool of its own. `APP` stands for a project's key and
+`APP-142` for one of its stories.
+
+**The website.** Every page asks for a login and shows what that person can see; send a person the address rather
+than pasting what is on it.
+
+| Page | Address | What is there |
+|---|---|---|
+| Projects | `$site/` | every project you can see, and making a new one |
+| Board | `$site/p/APP/` | the project's epics as a list; `?view=epics` gives the board of epics, `?view=all` every story in columns by status (the choice is remembered). Under it, every story: `?every=ready&q=<words>#every` lists one status and searches titles and bodies |
+| An epic's board | `$site/p/APP/e/7/` | the stories under APP-7 (the number from its key); `e/none/` the stories in no epic |
+| Story | `$site/s/APP-142/` | the body, what we know, the timeline, its files, time and tokens |
+| Docs | `$site/p/APP/docs/`, `$site/p/APP/docs/vision/` | the docs, and one by its slug |
+| Notes, Questions | `$site/p/APP/notes/`, `$site/p/APP/questions/` | the newest notes; the questions for the owner and their answers |
+| Ideas | `$site/p/APP/ideas/` | ideas to sort; `?list` every idea to read, filtered by `group` and `state` |
+| Downloads | `$site/p/APP/downloads/` | files only the owner can fetch, and where each was put |
+| Core memory | `$site/p/APP/core-memory/`, `$site/p/APP/presets/` | the rules every agent keeps, and the presets they come from |
+| Memories | `$site/memory/?project=APP` | the project's memories, for the owner to keep or strike |
+| Calibration, Releases | `$site/p/APP/calibration/`, `$site/p/APP/releases/` | how long each size really takes; the releases |
+| Transcripts | `$site/p/APP/transcripts/` | the sessions' transcripts, where the owner keeps them; `?q=<words>` searches them |
+| This guide | `$site/guide/` | the whole guide on one page |
+| Dispatch home | `$home` | a person's keys and the installers for a new computer |
+
+**Searching.** `search` looks through stories, docs, notes and ideas at once; `kinds` narrows it (`["doc", "note"]`)
+and `limit` caps it. `list_stories` with `query` narrows a list of stories, beside its other filters (status, area,
+startable). A story's key in the query (`APP-142`) brings that story first. Transcripts are searched only on their
+page.
+
+**Files on a story.** `comment` with `file` keeps a screenshot or log on the story (its section says how to send
+one); a big one goes up over REST, `POST /wp-json/dispatch/v1/attachments` as multipart with `key`, `body` and `file`.
+`get_story` lists a story's files: `url` is the page to send a person, and `rest` is what an agent fetches with its
+key.
+
+**REST.** Every tool is a WordPress ability named `dispatch/` and the tool's name with dashes, run at
+`{$rest}<name>/run` with the same key and X-Dispatch-Agent header: GET for a tool that only reads, its inputs in the
+query (`{$rest}get-story/run?input[key]=APP-142`), and POST for the rest, its inputs as JSON (`{"input": {"key":
+"APP-142", "body": "..."}}`). A few abilities stay out of the tool list, to keep it small, and are called this way:
+$rest_only. `GET /wp-json/dispatch/v1/docs` gives every tool's inputs as JSON (`?format=markdown`: this guide), and
+`$stream` is the stream of events that `dispatch-watch` reads (How it works).
+
 ## Retired tool names
 
 Version 2 (DSP-121) folded these tools into others, to keep the tool list every session loads small. Each old name
@@ -732,5 +786,25 @@ still answers, out of the tool list, with an error naming the call that does it 
 
 $retired
 MD;
+		return $md . self::added( $md );
+	}
+
+	/** The add-ons' sections (SECTIONS), each after a blank line; one not starting "## ", or whose heading is taken, is left out. */
+	private static function added( string $md ): string {
+		$have = array_map( fn( $p ) => self::slug( $p['heading'] ), self::sections( $md ) );
+		$out  = '';
+		foreach ( (array) apply_filters( self::SECTIONS, array() ) as $section ) {
+			$section = trim( is_string( $section ) ? $section : '' );
+			if ( ! preg_match( '/\A## (.+)$/m', $section, $m ) ) {
+				continue;
+			}
+			$heading = self::slug( $m[1] );
+			if ( in_array( $heading, $have, true ) ) {
+				continue;
+			}
+			$have[] = $heading;
+			$out   .= "\n" . $section . "\n";
+		}
+		return $out;
 	}
 }

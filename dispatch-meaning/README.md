@@ -27,3 +27,7 @@ Deactivating the plugin stops it. Its page says whether it is running, in how mu
 embedded. While it is down, Dispatch searches by words.
 
 It fills Dispatch's `dispatch_embed` filter (see `Dispatch\Service\Meaning::FILTER` for what a filler returns).
+
+It also adds a "Search by meaning" section to Dispatch's guide for agents (`get_guide`), through Dispatch's
+`dispatch_guide_sections` filter (`Dispatch\Guide::SECTIONS`): when search matches by meaning, how an answer says it
+went by words alone, and when meaning helps.

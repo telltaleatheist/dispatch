@@ -158,4 +158,52 @@ class Test_Guide extends Dispatch_TestCase {
 			$this->assertStringContainsString( 'no section', $e->getMessage() );
 		}
 	}
+
+	/**
+	 * "Beyond the tools" (DSP-222): the website's pages with their addresses, searching, files and REST, a section of
+	 * its own that get_guide lists, with this site's addresses and the abilities kept out of the tool list.
+	 */
+	public function test_beyond_the_tools_is_a_section_with_the_sites_addresses() {
+		$this->assertStringContainsString( "\n- Beyond the tools (", Guide::part()['guide'] );
+		$part = Guide::part( 'beyond the tools' );
+		$this->assertSame( 'Beyond the tools', $part['section'] );
+		$this->assertStringStartsWith( '## Beyond the tools', $part['guide'] );
+		$this->assertStringNotContainsString( '## Retired tool names', $part['guide'], 'A section stops at the next one.' );
+		foreach ( array( '/p/APP/', '/s/APP-142/', '/p/APP/docs/vision/', '/p/APP/core-memory/', '/p/APP/downloads/', '/p/APP/ideas/' ) as $path ) {
+			$this->assertStringContainsString( '`' . untrailingslashit( home_url() ) . $path, $part['guide'], "$path is missing." );
+		}
+		$this->assertStringContainsString( rest_url( 'wp-abilities/v1/abilities/dispatch/' ) . 'get-story/run?input[key]=APP-142', $part['guide'] );
+		foreach ( array_keys( Abilities::rest_only() ) as $name ) {
+			$this->assertStringContainsString( "`$name`", $part['guide'] );
+		}
+		$this->assertNotContains( 'Beyond the tools', array_map( 'trim', explode( ',', explode( 'The tools, each its own section: ', Guide::part()['guide'] )[1] ) ), 'It is not a tool.' );
+	}
+
+	/**
+	 * An add-on adds sections through Guide::SECTIONS (DSP-222): they end the guide, get_guide lists them and serves
+	 * each (with a ### inside it), and one that doesn't start with its ## heading, or with a heading the guide already has, is left out.
+	 */
+	public function test_an_add_on_adds_its_own_sections() {
+		$before = Guide::markdown();
+		add_filter( Guide::SECTIONS, fn( $s ) => array_merge( $s, array(
+			"## Widget hosting\n\nHow the widget runs.\n\n### Its settings\n\nWhere they are.",
+			'Text with no heading.',
+			"Text before its heading, which would join the section above.\n\n## Late heading\n\nAfter it.",
+			"## Points\n\nA second Points section.",
+			42,
+		) ) );
+		$md = Guide::markdown();
+		$this->assertStringStartsWith( $before, $md, 'Added sections come after the guide\'s own.' );
+		$this->assertStringEndsWith( "\n\n## Widget hosting\n\nHow the widget runs.\n\n### Its settings\n\nWhere they are.\n", $md );
+		$this->assertStringNotContainsString( 'Text with no heading', $md );
+		$this->assertStringNotContainsString( 'Late heading', $md );
+		$this->assertStringNotContainsString( 'A second Points section', $md );
+
+		$contents = Guide::part()['guide'];
+		$this->assertStringContainsString( "\n- Widget hosting (", $contents );
+		$this->assertStringContainsString( "\n  - Its settings (", $contents );
+		$this->assertSame( "## Widget hosting\n\nHow the widget runs.\n\n### Its settings\n\nWhere they are.\n", Guide::part( 'widget hosting' )['guide'] );
+		$this->assertSame( "### Its settings\n\nWhere they are.\n", Guide::part( 'its settings' )['guide'] );
+		$this->assertStringContainsString( '| **1** |', Guide::part( 'points' )['guide'], 'The guide\'s own Points is the one served.' );
+	}
 }
