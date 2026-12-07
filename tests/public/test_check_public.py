@@ -48,6 +48,33 @@ class CheckPublicTest(unittest.TestCase):
         self.write("docs/x.md", "plantednames and unplantedname are other words.\n")
         self.assertEqual(0, self.run_check()[0], "Only the whole word.")
 
+    def test_a_windows_user_folder_from_the_owners_setup_fails(self):
+        # DSP-220: put together here, so this file holds neither word.
+        user, project = "tel" + "lt", "Call" + "Box"
+        self.write("tests/s.ps1", f"'C:\\\\Users\\\\{user}\\\\Projects\\\\{project}'\n")
+        code, out = self.run_check()
+        self.assertEqual(1, code, out)
+        self.assertIn(f'tests/s.ps1:1: the word "{user}"', out)
+        self.assertIn(f'tests/s.ps1:1: the word "{project.lower()}"', out)
+        self.write("tests/s.ps1", "'C:\\\\Users\\\\someone\\\\Projects\\\\App'\n")
+        self.assertEqual(0, self.run_check()[0])
+
+    def test_words_from_the_local_file_fail_and_the_file_must_be_ignored(self):
+        self.write(".gitignore", "/.check-public-words\n")
+        self.write(".check-public-words", "# my own words\nLocalPlace\n\nother-local-host\n")
+        code, out = self.run_check()
+        self.assertEqual(0, code, out)
+        self.write("docs/l.md", "Deployed to localplace, then other-local-host.\n")
+        code, out = self.run_check()
+        self.assertEqual(1, code, out)
+        self.assertIn('docs/l.md:1: the word "localplace"', out)
+        self.assertIn('docs/l.md:1: the word "other-local-host"', out)
+        self.write("docs/l.md", "Nothing here.\n")
+        self.write(".gitignore", "\n")
+        code, out = self.run_check()
+        self.assertEqual(1, code, out)
+        self.assertIn(".check-public-words isn't ignored by git", out)
+
     def test_a_word_made_of_hyphened_parts_is_found_inside_a_longer_name(self):
         self.write("docs/h.md", "Saved as data/planted-host-2026.json, and planted alone or host-2026 is fine.\n")
         code, out = self.run_check()

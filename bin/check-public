@@ -4,7 +4,8 @@
     bin/check-public            checks every file git would commit (tracked, and new files not ignored)
 
 Three checks:
-- Words from one owner's own setup: their names, domain, servers, machines and plan data (WORDS, kept hashed).
+- Words from one owner's own setup: their names, domain, servers, machines and plan data (WORDS, kept hashed), and
+  any listed one a line in .check-public-words, a file that stays on the owner's machine (git must ignore it).
 - Email addresses outside the example domains (RFC 2606), git's own ssh user, and the few generic names in WORD_OK.
 - gitleaks, over the same files, for keys and tokens. It must be installed (https://github.com/gitleaks/gitleaks).
 
@@ -27,13 +28,28 @@ WORDS = {
     "b8746e3fc5eb4f3d", "b7b7c8bdb4136a4c", "d2a1ba788399c8d1", "8549884043865ec1", "ab1cb712f2dca756",
     "c1d35cc3471fe509", "5642db2f0051f0cc", "6d596182b201c083", "b7933ed6180d9e28", "40a7e9acb06295d6",
     "b2eb8398853615ed", "04d52bfb8ce8b5a3", "5667ef73dac709ef", "dbdd60556bd5ca31", "e6087d180636883d",
-    "18b0c8790d3e2722", "b3acaf56d1eabd82",
+    "18b0c8790d3e2722", "b3acaf56d1eabd82", "d84edaff33d68b7e", "d48e339ba84cde85",
 }
 TOKEN_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*", re.I)
 
 
-# More words, in plain text, comma-separated: for the tests, which plant one of their own.
-EXTRA = {w.strip().lower() for w in os.environ.get("CHECK_PUBLIC_EXTRA_WORDS", "").split(",") if w.strip()}
+# More words, in plain text: comma-separated in CHECK_PUBLIC_EXTRA_WORDS (the tests plant theirs there), and one a
+# line in LOCAL_WORDS, a file kept only on the owner's machine, which git must ignore. A note line starting with # is
+# harmless: no word holds a #.
+LOCAL_WORDS = ".check-public-words"
+
+
+def extra_words():
+    words = {w.strip().lower() for w in os.environ.get("CHECK_PUBLIC_EXTRA_WORDS", "").split(",") if w.strip()}
+    try:
+        with open(os.path.join(ROOT, LOCAL_WORDS), encoding="utf-8") as fh:
+            words |= {w.strip().lower() for w in fh if w.strip()}
+    except FileNotFoundError:
+        pass
+    return words
+
+
+EXTRA = extra_words()
 
 
 def words_in(line):
@@ -109,9 +125,17 @@ def gitleaks(paths):
     return []
 
 
+def local_words_ignored():
+    """The local words file, when there is one, must be ignored and untracked: it names the very words to keep out."""
+    if not os.path.exists(os.path.join(ROOT, LOCAL_WORDS)):
+        return []
+    run = subprocess.run(["git", "check-ignore", "-q", LOCAL_WORDS], cwd=ROOT)
+    return [] if run.returncode == 0 else [f"{LOCAL_WORDS} isn't ignored by git: list it in .gitignore"]
+
+
 def main():
     paths = files()
-    found = scan(paths) + gitleaks(paths)
+    found = local_words_ignored() + scan(paths) + gitleaks(paths)
     for f in found:
         print(f)
     if found:

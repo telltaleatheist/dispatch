@@ -3,3 +3,8 @@
 __pycache__/
 /dispatch/installers/.build/
 /dist/
+
+# Private words for bin/check-public, one a line; never committed
+/.check-public-words
+# The site settings for bin/deploy and bin/server-files (server/deploy.env.example); they name the server
+/deploy.env
