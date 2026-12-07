@@ -131,25 +131,24 @@ final class Host {
 	}
 
 	/**
-	 * Runs a program (no shell between) and gives array( exit code, what it printed ), or null when PHP may not start
+	 * Runs a program (no shell between) and gives array( exit code, what it printed, errors included ), or null when PHP may not start
 	 * programs. $how picks the way (the tests try both); by default, starter()'s.
 	 */
 	public static function run( array $argv, ?string $how = null ): ?array {
 		$how = $how ?? self::starter();
 		if ( 'proc_open' === $how ) {
-			$p = @proc_open( $argv, array( 1 => array( 'pipe', 'w' ), 2 => array( 'pipe', 'w' ) ), $pipes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a program that isn't there gives null
+			$p = @proc_open( $argv, array( 1 => array( 'pipe', 'w' ), 2 => array( 'redirect', 1 ) ), $pipes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a program that isn't there gives null
 			if ( ! is_resource( $p ) ) {
 				return null;
 			}
 			$out = stream_get_contents( $pipes[1] );
 			fclose( $pipes[1] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-			fclose( $pipes[2] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			return array( proc_close( $p ), (string) $out );
 		}
 		if ( 'exec' === $how ) {
 			$lines = array();
 			$code  = 0;
-			exec( implode( ' ', array_map( 'escapeshellarg', $argv ) ) . ( 'Windows' === PHP_OS_FAMILY ? ' 2>NUL' : ' 2>/dev/null' ), $lines, $code ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+			exec( implode( ' ', array_map( 'escapeshellarg', $argv ) ) . ' 2>&1', $lines, $code ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 			return array( $code, implode( "\n", $lines ) . ( $lines ? "\n" : '' ) );
 		}
 		return null;

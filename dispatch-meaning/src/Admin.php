@@ -35,12 +35,15 @@ final class Admin {
 			return;
 		}
 		echo '<div class="wrap"><h1>' . esc_html__( 'Dispatch Meaning Search', 'dispatch-meaning' ) . '</h1>';
-		echo self::checks_html( Host::checks( Host::facts( self::dir() ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
+		echo self::checks_html( Host::checks( Host::facts( self::dir() ) ), get_option( Installer::STATE, array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 		echo '</div>';
 	}
 
-	/** The checks as a list, and what follows from them: Install, or why search stays by words. */
-	public static function checks_html( array $checks ): string {
+	/**
+	 * The checks as a list, and what follows from them: how the install went ($install, Installer::STATE), then Install
+	 * when it isn't installed or running and the host can run it, or why search stays by words.
+	 */
+	public static function checks_html( array $checks, array $install = array() ): string {
 		$marks = array(
 			'pass'    => array( 'yes-alt', __( 'Passes', 'dispatch-meaning' ), '#00a32a' ),
 			'fail'    => array( 'dismiss', __( 'Fails', 'dispatch-meaning' ), '#d63638' ),
@@ -59,13 +62,20 @@ final class Admin {
 			);
 		}
 		$html .= '</ul>';
+		$state = $install['state'] ?? '';
+		if ( $state ) {
+			$html .= sprintf( '<div class="notice notice-%1$s inline"><p>%2$s</p></div>', array( 'installed' => 'success', 'running' => 'info' )[ $state ] ?? 'error', esc_html( $install['says'] ) );
+		}
+		if ( in_array( $state, array( 'installed', 'running' ), true ) ) {
+			return $html;
+		}
 		if ( ! Host::ready( $checks ) ) {
 			return $html . '<p><strong>' . esc_html__( 'This host can\'t run it, so Dispatch searches by words.', 'dispatch-meaning' ) . '</strong> ' . esc_html__( 'Fix what fails above, then come back to this page.', 'dispatch-meaning' ) . '</p>';
 		}
 		return $html . '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="dispatch_meaning_install">'
 			. wp_nonce_field( 'dispatch_meaning_install', '_wpnonce', true, false )
 			. '<p>' . esc_html__( 'This host can run it.', 'dispatch-meaning' ) . '</p>'
-			. get_submit_button( __( 'Install', 'dispatch-meaning' ), 'primary', 'install', false )
+			. get_submit_button( 'failed' === $state ? __( 'Try again', 'dispatch-meaning' ) : __( 'Install', 'dispatch-meaning' ), 'primary', 'install', false )
 			. '</form>';
 	}
 }

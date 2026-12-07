@@ -13,5 +13,10 @@ can't:
 - About 300 MB of memory is free.
 - A local port from 8095 to 8114 is free.
 
-Install is offered only when none of them fails. It fills Dispatch's `dispatch_embed` filter (see
-`Dispatch\Service\Meaning::FILTER` for what a filler returns).
+Install is offered only when none of them fails. It downloads, in the background, llama.cpp's CPU build for the
+system from ggml-org's GitHub releases (pinned to one release) and nomic-embed-text v1.5 Q8_0 from nomic-ai's Hugging
+Face repository (pinned to one commit). Each file is checked against the SHA-256 kept in `src/Installer.php` before it
+is unpacked or run; a file that doesn't match is deleted and the install stops, saying so. Deleting the plugin removes
+the folder.
+
+It fills Dispatch's `dispatch_embed` filter (see `Dispatch\Service\Meaning::FILTER` for what a filler returns).

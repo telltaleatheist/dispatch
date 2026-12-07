@@ -122,6 +122,9 @@ class Test_Meaning_Host extends WP_UnitTestCase {
 		$this->assertSame( array( 0, "hi\n" ), Host::run( array( 'echo', 'hi' ), 'proc_open' ) );
 		$this->assertSame( array( 0, "it's\n" ), Host::run( array( 'echo', 'it\'s' ), 'exec' ), 'Quoted for the shell.' );
 		$this->assertNull( Host::run( array( 'echo' ), 'none' ) );
+		foreach ( array( 'proc_open', 'exec' ) as $how ) {
+			$this->assertSame( array( 3, "out\nerr\n" ), Host::run( array( 'sh', '-c', 'echo out; echo err >&2; exit 3' ), $how ), "Errors and the exit code too ($how)." );
+		}
 	}
 
 	public function test_a_taken_port_is_skipped() {
