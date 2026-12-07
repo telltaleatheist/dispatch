@@ -19,4 +19,11 @@ Face repository (pinned to one commit). Each file is checked against the SHA-256
 is unpacked or run; a file that doesn't match is deleted and the install stops, saying so. Deleting the plugin removes
 the folder.
 
+Once installed, it keeps llama-server running as the site's own user, with no root and no service manager: on
+127.0.0.1 only, on the first free port from 8095, at the lowest priority with two threads, started in the background
+in a session of its own. A job every 5 minutes asks it /health and starts it again when it doesn't answer (after a
+reboot, a crash or the host killing it); a page load never starts it, and a lock keeps two starts from overlapping.
+Deactivating the plugin stops it. Its page says whether it is running, in how much memory, and how much Dispatch has
+embedded. While it is down, Dispatch searches by words.
+
 It fills Dispatch's `dispatch_embed` filter (see `Dispatch\Service\Meaning::FILTER` for what a filler returns).

@@ -35,8 +35,48 @@ final class Admin {
 			return;
 		}
 		echo '<div class="wrap"><h1>' . esc_html__( 'Dispatch Meaning Search', 'dispatch-meaning' ) . '</h1>';
+		if ( Server::installed() ) {
+			echo self::server_html( Server::status(), self::embedded() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
+		}
 		echo self::checks_html( Host::checks( Host::facts( self::dir() ) ), get_option( Installer::STATE, array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 		echo '</div>';
+	}
+
+	/** How many of Dispatch's stories, docs, notes and ideas are embedded, of how many: array( done, all ), or null. */
+	public static function embedded(): ?array {
+		if ( ! class_exists( '\\Dispatch\\Service\\Meaning' ) ) {
+			return null;
+		}
+		$done = 0;
+		$all  = 0;
+		foreach ( \Dispatch\Service\Meaning::progress() as $p ) {
+			$done += $p['embedded'];
+			$all  += $p['total'];
+		}
+		return array( $done, $all );
+	}
+
+	/** Whether llama-server is running, on which port and in how much memory, and how far Dispatch has embedded. */
+	public static function server_html( array $status, ?array $embedded ): string {
+		if ( $status['answers'] ) {
+			$says = null === $status['memory_mb']
+				/* translators: %s: a port number */
+				? sprintf( __( 'llama-server is running on 127.0.0.1:%s.', 'dispatch-meaning' ), $status['port'] )
+				/* translators: 1: a port number, 2: megabytes */
+				: sprintf( __( 'llama-server is running on 127.0.0.1:%1$s, using %2$s MB of memory.', 'dispatch-meaning' ), $status['port'], number_format_i18n( $status['memory_mb'] ) );
+		} else {
+			$says = __( 'llama-server isn\'t running. The check every 5 minutes starts it again; until then Dispatch searches by words.', 'dispatch-meaning' );
+			if ( ! empty( $status['failed'] ) ) {
+				/* translators: %s: why the latest start failed */
+				$says .= ' ' . sprintf( __( 'The last try: %s', 'dispatch-meaning' ), $status['failed'] );
+			}
+		}
+		$html = sprintf( '<div class="notice notice-%1$s inline"><p>%2$s</p>', $status['answers'] ? 'success' : 'warning', esc_html( $says ) );
+		if ( $embedded ) {
+			/* translators: 1: how many are embedded, 2: how many there are */
+			$html .= '<p>' . esc_html( sprintf( __( '%1$s of %2$s stories, docs, notes and ideas are embedded for search by meaning.', 'dispatch-meaning' ), number_format_i18n( $embedded[0] ), number_format_i18n( $embedded[1] ) ) ) . '</p>';
+		}
+		return $html . '</div>';
 	}
 
 	/**

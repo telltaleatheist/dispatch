@@ -11,6 +11,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 require_once __DIR__ . '/dispatch-meaning.php';
 
+Server::stop();
 Installer::remove( Admin::dir() );
 delete_option( Installer::STATE );
+delete_option( Server::FAILED );
 wp_clear_scheduled_hook( Installer::EVENT );

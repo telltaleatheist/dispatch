@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T05:42:52+00:00\n"
+"POT-Creation-Date: 2026-12-07T05:49:37+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: dispatch-meaning\n"
@@ -31,39 +31,67 @@ msgstr ""
 msgid "The Dispatch contributors"
 msgstr ""
 
-#: src/Admin.php:48
+#. translators: %s: a port number
+#: src/Admin.php:64
+#, php-format
+msgid "llama-server is running on 127.0.0.1:%s."
+msgstr ""
+
+#. translators: 1: a port number, 2: megabytes
+#: src/Admin.php:66
+#, php-format
+msgid "llama-server is running on 127.0.0.1:%1$s, using %2$s MB of memory."
+msgstr ""
+
+#: src/Admin.php:68
+msgid "llama-server isn't running. The check every 5 minutes starts it again; until then Dispatch searches by words."
+msgstr ""
+
+#. translators: %s: why the latest start failed
+#: src/Admin.php:71
+#, php-format
+msgid "The last try: %s"
+msgstr ""
+
+#. translators: 1: how many are embedded, 2: how many there are
+#: src/Admin.php:77
+#, php-format
+msgid "%1$s of %2$s stories, docs, notes and ideas are embedded for search by meaning."
+msgstr ""
+
+#: src/Admin.php:88
 msgid "Passes"
 msgstr ""
 
-#: src/Admin.php:49
+#: src/Admin.php:89
 msgid "Fails"
 msgstr ""
 
-#: src/Admin.php:50
+#: src/Admin.php:90
 msgid "Couldn't tell"
 msgstr ""
 
-#: src/Admin.php:52
+#: src/Admin.php:92
 msgid "Search by meaning runs an embedding model on this server, as the site's own user. First, whether this host can:"
 msgstr ""
 
-#: src/Admin.php:73
+#: src/Admin.php:113
 msgid "This host can't run it, so Dispatch searches by words."
 msgstr ""
 
-#: src/Admin.php:73
+#: src/Admin.php:113
 msgid "Fix what fails above, then come back to this page."
 msgstr ""
 
-#: src/Admin.php:77
+#: src/Admin.php:117
 msgid "This host can run it."
 msgstr ""
 
-#: src/Admin.php:78
+#: src/Admin.php:118
 msgid "Try again"
 msgstr ""
 
-#: src/Admin.php:78
+#: src/Admin.php:118
 msgid "Install"
 msgstr ""
 
@@ -139,6 +167,7 @@ msgstr ""
 
 #. translators: 1: the first port, 2: the last
 #: src/Host.php:102
+#: src/Server.php:132
 #, php-format
 msgid "Every local port from %1$s to %2$s is taken."
 msgstr ""
@@ -161,35 +190,75 @@ msgstr ""
 msgid "Installed llama.cpp %1$s and nomic-embed-text v1.5, checked against their checksums."
 msgstr ""
 
-#: src/Installer.php:104
+#: src/Installer.php:105
 msgid "llama.cpp has no official build for this system."
 msgstr ""
 
 #. translators: %s: a folder
-#: src/Installer.php:108
+#: src/Installer.php:109
 #, php-format
 msgid "Couldn't make the folder %s."
 msgstr ""
 
 #. translators: %s: the archive's name
-#: src/Installer.php:122
+#: src/Installer.php:123
 #, php-format
 msgid "%s didn't unpack into a llama-server."
 msgstr ""
 
 #. translators: 1: the file's name, 2: its address, 3: what went wrong
-#: src/Installer.php:159
+#: src/Installer.php:160
 #, php-format
 msgid "Couldn't download %1$s from %2$s: %3$s."
 msgstr ""
 
 #. translators: 1: the file's name, 2: the checksum it should have, 3: the one it had
-#: src/Installer.php:165
+#: src/Installer.php:166
 #, php-format
 msgid "%1$s didn't match its checksum, so it was deleted and nothing was installed. Expected SHA-256 %2$s, got %3$s."
 msgstr ""
 
 #. translators: 1: the file's name, 2: the checksum it should have, 3: the one it had
-#: src/Installer.php:165
+#: src/Installer.php:166
 msgid "nothing"
+msgstr ""
+
+#: src/Server.php:119
+msgid "llama.cpp and the model aren't installed yet."
+msgstr ""
+
+#: src/Server.php:122
+msgid "Keeping llama-server running on Windows isn't supported yet."
+msgstr ""
+
+#. translators: %s: what the shell said
+#: src/Server.php:139
+#, php-format
+msgid "llama-server didn't start: %s"
+msgstr ""
+
+#. translators: %s: what the shell said
+#: src/Server.php:139
+msgid "PHP may not start programs."
+msgstr ""
+
+#. translators: %s: the last line it wrote
+#: src/Server.php:148
+#, php-format
+msgid "llama-server stopped right after it started: %s"
+msgstr ""
+
+#. translators: %s: the last line it wrote
+#: src/Server.php:148
+msgid "it said nothing."
+msgstr ""
+
+#: src/Server.php:213
+msgid "Dispatch Meaning Search's llama-server isn't answering. The check every 5 minutes starts it again."
+msgstr ""
+
+#. translators: %s: the HTTP status
+#: src/Server.php:228
+#, php-format
+msgid "llama-server answered %s."
 msgstr ""

@@ -86,6 +86,7 @@ final class Installer {
 			$done  = self::install( Admin::dir(), self::files( $build ) );
 			/* translators: 1: llama.cpp's release, like b10216 */
 			self::state( 'installed', sprintf( __( 'Installed llama.cpp %1$s and nomic-embed-text v1.5, checked against their checksums.', 'dispatch-meaning' ), self::LLAMA_TAG ), $done );
+			Server::watch(); // starts it now rather than at the next check
 		} catch ( \Throwable $e ) {
 			self::state( 'failed', $e->getMessage() );
 		}
