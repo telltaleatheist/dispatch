@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Who is acting: a WordPress user plus an agent name. Keys are per person and shared by that person's agents, so the
- * agent name is what tells "bt dev 1" from "bt dev 2" in the history and in claims. It's a label, not a security
+ * agent name is what tells "app dev 1" from "app dev 2" in the history and in claims. It's a label, not a security
  * boundary.
  *
  * - A call with an application password (an agent key) names its agent in the X-Dispatch-Agent header. When it sends

@@ -17,9 +17,9 @@ class Test_Transcripts extends Dispatch_TestCase {
 	public function set_up() {
 		parent::set_up();
 		$this->omar = $this->owner( 'dispatch lead' );
-		$this->dev  = $this->member( 'bt dev 1' );
+		$this->dev  = $this->member( 'app dev 1' );
 		Projects::create( $this->omar, 'DSP', 'Dispatch' );
-		Projects::create( $this->omar, 'MW3', 'MechWarrior 3' );
+		Projects::create( $this->omar, 'SHOP', 'Web Shop' );
 		Projects::update( $this->omar, 'DSP', array( 'repo' => 'git@github.com:octocat/dispatch.git' ) );
 		Projects::share( $this->omar, 'DSP', (string) get_userdata( $this->dev->user_id )->user_login );
 	}
@@ -45,7 +45,7 @@ class Test_Transcripts extends Dispatch_TestCase {
 		Transcripts::keep( $this->omar, 'DSP', true );
 		$text = "[2026-12-01T10:00:00] user: Take DSP-107.\n[2026-12-01T10:05:00] assistant: Measured the sizes first.";
 		$t    = Transcripts::store( $this->dev, 'DSP', 'sess-1', $this->said( $text ), array( 'stories' => array( 'dsp-107', 'not a key', 'DSP-107' ), 'started_at' => '2026-12-01T10:00:00Z', 'ended_at' => '2026-12-01T10:05:00Z' ) );
-		$this->assertSame( array( 'sess-1', 'bt dev 1', array( 'DSP-107' ), '2026-12-01T10:00:00Z', '2026-12-01T10:05:00Z', strlen( $text ), false ), array( $t['session'], $t['agent'], $t['stories'], $t['started_at'], $t['ended_at'], $t['bytes'], $t['cut'] ) );
+		$this->assertSame( array( 'sess-1', 'app dev 1', array( 'DSP-107' ), '2026-12-01T10:00:00Z', '2026-12-01T10:05:00Z', strlen( $text ), false ), array( $t['session'], $t['agent'], $t['stories'], $t['started_at'], $t['ended_at'], $t['bytes'], $t['cut'] ) );
 		$this->assertSame( $text, Transcripts::get( $this->omar, 'DSP', $t['id'] )['text'] );
 
 		$again = Transcripts::store( $this->dev, 'DSP', 'sess-1', $this->said( $text . "\n[2026-12-01T11:00:00] user: Resumed." ), array( 'cut' => true ) );
@@ -56,7 +56,7 @@ class Test_Transcripts extends Dispatch_TestCase {
 		$this->assertSame( array( 2, true ), array( $list['count'], $list['on'] ) );
 		$this->assertSame( array_sum( array_column( $list['transcripts'], 'stored_bytes' ) ), $list['stored_bytes'], 'The page shows the total.' );
 		$this->assertArrayNotHasKey( 'text', $list['transcripts'][0], 'Lists leave the text out.' );
-		$this->refused( 'not_found', fn() => Transcripts::get( $this->omar, 'MW3', $t['id'] ) );
+		$this->refused( 'not_found', fn() => Transcripts::get( $this->omar, 'SHOP', $t['id'] ) );
 	}
 
 	public function test_it_is_refused_when_too_big_not_gzip_or_holding_a_secret() {
@@ -82,7 +82,7 @@ class Test_Transcripts extends Dispatch_TestCase {
 		$this->assertSame( array( 's1' ), array_column( $hits, 'session' ) );
 		$this->assertSame( array( 'user: the build broke', 'assistant: The Build is fixed by pinning PHP' ), $hits[0]['lines'] );
 		$this->assertSame( array( 's2', 's1' ), array_column( Transcripts::search( $this->dev, 'DSP', 'BROKE' ), 'session' ) );
-		$this->assertSame( array(), Transcripts::search( $this->dev, 'MW3', 'broke' ) );
+		$this->assertSame( array(), Transcripts::search( $this->dev, 'SHOP', 'broke' ) );
 		$this->assertSame( array(), Transcripts::search( $this->dev, 'DSP', '  ' ) );
 	}
 

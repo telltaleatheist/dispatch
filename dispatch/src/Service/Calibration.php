@@ -267,7 +267,7 @@ final class Calibration {
 		return array( 'bias' => "$subject have run $miss ({$g['stories']} stories); $then." );
 	}
 
-	/** "Estimates in MC1-15 ran 1.6x low (5 stories)": low above 1.05, high below 1/1.05, about right between. */
+	/** "Estimates in APP-15 ran 1.6x low (5 stories)": low above 1.05, high below 1/1.05, about right between. */
 	private static function bias_line( string $subject, array $g ): string {
 		$r    = $g['ratio'];
 		$miss = $r >= 1.05 ? 'ran ' . round( $r, 1 ) . 'x low' : ( $r <= 1 / 1.05 ? 'ran ' . round( 1 / $r, 1 ) . 'x high' : 'were about right' );

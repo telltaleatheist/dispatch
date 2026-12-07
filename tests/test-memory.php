@@ -22,7 +22,7 @@ class Test_Memory extends Dispatch_TestCase {
 		$this->mac  = new Actor( $this->omar->user_id, 'dispatch dev 1' );
 		$this->pc   = new Actor( $this->omar->user_id, 'pc dev' );
 		Projects::create( $this->omar, 'DSP', 'Dispatch' );
-		Projects::create( $this->omar, 'MW3', 'MechWarrior 3' );
+		Projects::create( $this->omar, 'SHOP', 'Web Shop' );
 		Projects::update( $this->omar, 'DSP', array( 'repo' => 'git@github.com:octocat/dispatch.git' ) );
 	}
 
@@ -45,7 +45,7 @@ class Test_Memory extends Dispatch_TestCase {
 		$where = array_column( array_map( fn( $m ) => array( $m['name'], $m['project'] . ' ' . $m['kind'] ), Memory::all( $this->pc, 'DSP' ) ), 1, 0 );
 		ksort( $where );
 		$this->assertSame( array( 'mac-shell' => 'DSP preference', 'omar' => 'DSP preference', 'pc' => 'DSP reference', 'tests' => 'DSP preference' ), $where, 'Type user and scope: everywhere are the project\'s too: nothing is everywhere.' );
-		$this->assertSame( array(), Memory::all( $this->pc, 'MW3' ), 'Another project sees none of them.' );
+		$this->assertSame( array(), Memory::all( $this->pc, 'SHOP' ), 'Another project sees none of them.' );
 		$this->assertStringNotContainsString( 'scope: everywhere', implode( '', array_column( Memory::files( $this->pc, 'DSP' ), 'text' ) ), 'Written back without it.' );
 
 		Memory::filed( $this->pc, 'DSP', 'tests.md', $this->topic( 'tests', 'feedback', 'Gate on the exit code of bin/test', 'Never pipe it.' ) );
@@ -57,7 +57,7 @@ class Test_Memory extends Dispatch_TestCase {
 	public function test_memory_md_is_one_line_each_the_same_on_every_machine_and_reads_back_unchanged() {
 		Memory::save( $this->mac, 'DSP', 'preference', 'Plain words', 'Plain words and US spelling for people.', '' );
 		Memory::save( $this->mac, 'DSP', 'reference', 'Backups', 'Every backup goes under /srv/backups.', 'From every machine.', null, 'backups.md' );
-		Memory::save( $this->mac, 'MW3', 'preference', 'Only MW3', 'Something about MW3.', '' );
+		Memory::save( $this->mac, 'SHOP', 'preference', 'Only SHOP', 'Something about SHOP.', '' );
 		$text = Memory::file_text( $this->mac, 'DSP' );
 		$this->assertSame( $text, Memory::file_text( $this->pc, 'DSP' ) );
 		$this->assertStringStartsWith( Memory::MARKER, $text );
@@ -65,7 +65,7 @@ class Test_Memory extends Dispatch_TestCase {
 		$this->assertStringContainsString( "from DSP's memories, the same for every agent on DSP.", $text );
 		$this->assertMatchesRegularExpression( '/## How work is done on DSP\n- m\d+ · Plain words: Plain words and US spelling for people\.\n\n## Machines, places and references\n- \[m\d+ · Backups\]\(backups\.md\): Every backup goes under \/srv\/backups\.\n$/u', $text );
 		$this->assertStringNotContainsString( 'From every machine', $text, 'One line each: the text is on the page and in the file.' );
-		$this->assertStringNotContainsString( 'Only MW3', $text );
+		$this->assertStringNotContainsString( 'Only SHOP', $text );
 		$this->assertSame( array(), Memory::filed( $this->mac, 'DSP', 'MEMORY.md', $text )['done'], 'Read back as written: nothing changes.' );
 	}
 
@@ -74,7 +74,7 @@ class Test_Memory extends Dispatch_TestCase {
 		$loose = Memory::save( $this->mac, 'DSP', 'preference', 'Written in MEMORY.md', 'The PC sleeps at 2am.', "The PC sleeps at 2am.\n\nDeploy before." );
 		$line  = Memory::save( $this->mac, 'DSP', 'reference', 'Backups', 'Backups go under /srv/backups.', '' );
 		Memory::save( $this->mac, 'DSP', 'preference', 'gates', 'Gate twice.', 'Twice.', null, 'tests.md' );
-		Memory::save( $this->mac, 'MW3', 'preference', 'Only MW3', 'Something about MW3.', 'More about MW3.' );
+		Memory::save( $this->mac, 'SHOP', 'preference', 'Only SHOP', 'Something about SHOP.', 'More about SHOP.' );
 
 		$files = array_column( Memory::files( $this->pc, 'DSP' ), null, 'file' );
 		$newer = Memory::all( $this->mac, 'DSP' )[0]['id'];
@@ -165,10 +165,10 @@ class Test_Memory extends Dispatch_TestCase {
 		$this->assertTrue( Memory::ask_remove( $other, $mine['id'] ) );
 		$this->assertStringContainsString( 'Plain words', Memory::file_text( $this->mac, 'DSP' ), 'Another person\'s agent asking to remove it forgets it for nobody (DSP-175).' );
 
-		Projects::update( $this->omar, 'MW3', array( 'private' => true ) );
-		Memory::save( $this->mac, 'MW3', 'preference', 'Secret', 'Only for MW3.', '' );
-		$this->refused( 'not_found', fn() => Memory::all( $other, 'MW3' ) );
-		$this->refused( 'not_found', fn() => Memory::save( $other, 'MW3', 'preference', 'Mine', 'Mine.', '' ) );
+		Projects::update( $this->omar, 'SHOP', array( 'private' => true ) );
+		Memory::save( $this->mac, 'SHOP', 'preference', 'Secret', 'Only for SHOP.', '' );
+		$this->refused( 'not_found', fn() => Memory::all( $other, 'SHOP' ) );
+		$this->refused( 'not_found', fn() => Memory::save( $other, 'SHOP', 'preference', 'Mine', 'Mine.', '' ) );
 	}
 
 	public function test_the_hook_calls_find_the_project_by_repo_and_are_not_agent_tools() {
@@ -207,18 +207,18 @@ class Test_Memory extends Dispatch_TestCase {
 		$html = $page( '/memory/' );
 		$this->assertStringContainsString( '<a href="' . esc_url( home_url( '/memory/?project=DSP' ) ) . '"><b>DSP</b> Dispatch</a>', $html );
 		$this->assertStringContainsString( '2 memories · 1 to review', $html );
-		$this->assertStringContainsString( '<b>MW3</b> MechWarrior 3</a>', $html );
+		$this->assertStringContainsString( '<b>SHOP</b> Web Shop</a>', $html );
 		$this->assertStringContainsString( '0 memories</span>', $html );
 		$this->assertStringNotContainsString( 'Backups go under', $html, 'No project picked: no memories shown.' );
 		$this->assertStringNotContainsString( 'everywhere', $html );
 		$this->assertStringContainsString( '2 memories · 1 to review', $page( '/memory/?project=NOPE' ), 'An unknown project: the list.' );
 		$this->assertStringNotContainsString( 'Make it everywhere', $page( '/memory/?project=DSP' ) );
 
-		Projects::update( $this->omar, 'MW3', array( 'private' => true ) );
+		Projects::update( $this->omar, 'SHOP', array( 'private' => true ) );
 		wp_set_current_user( $this->member()->user_id );
 		$theirs = $page( '/memory/' );
 		$this->assertStringContainsString( '<b>DSP</b>', $theirs );
-		$this->assertStringNotContainsString( '<b>MW3</b>', $theirs, 'Only projects they see.' );
+		$this->assertStringNotContainsString( '<b>SHOP</b>', $theirs, 'Only projects they see.' );
 	}
 
 	private function hook( string $tool, array $input ) {

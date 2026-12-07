@@ -90,16 +90,16 @@ class Test_Invites extends Dispatch_TestCase {
 	}
 
 	public function test_the_screens_show_whose_agents_are_whose() {
-		Projects::create( $this->omar, 'BT', 'BattleTech', '', false );
+		Projects::create( $this->omar, 'APP', 'Example App', '', false );
 		$vic = $this->member( 'claude' );
 		wp_update_user( array( 'ID' => $vic->user_id, 'display_name' => 'Veronica' ) );
 		foreach ( array( 'Hers', 'His' ) as $i => $t ) {
-			Stories::add( $this->omar, 'BT', $t );
-			Estimates::triage( $this->omar, 'BT-' . ( $i + 1 ), 'story', 'Done when done.', '2', 'high', 'Small.', 'BT-0' );
+			Stories::add( $this->omar, 'APP', $t );
+			Estimates::triage( $this->omar, 'APP-' . ( $i + 1 ), 'story', 'Done when done.', '2', 'high', 'Small.', 'APP-0' );
 		}
-		Workflow::check_out( $vic, 'BT-1' );
-		Entries::log_work( $vic, 'BT-1', 'Her step.' );
-		Workflow::check_out( new Actor( $this->omar->user_id, 'bt dev 1' ), 'BT-2' );
+		Workflow::check_out( $vic, 'APP-1' );
+		Entries::log_work( $vic, 'APP-1', 'Her step.' );
+		Workflow::check_out( new Actor( $this->omar->user_id, 'app dev 1' ), 'APP-2' );
 
 		wp_set_current_user( $this->omar->user_id );
 		$this->set_permalink_structure( '/%postname%/' );
@@ -109,16 +109,16 @@ class Test_Invites extends Dispatch_TestCase {
 			require get_template_directory() . '/templates/page.php';
 			return ob_get_clean();
 		};
-		$board = $page( '/p/BT/?view=all' );
+		$board = $page( '/p/APP/?view=all' );
 		$this->assertStringContainsString( '>claude (Veronica)</span>', $board, 'Her agent, with her name.' );
-		$this->assertStringContainsString( '>bt dev 1</span>', $board, 'His own agent, by its name alone.' );
-		$story = $page( '/s/BT-1/' );
+		$this->assertStringContainsString( '>app dev 1</span>', $board, 'His own agent, by its name alone.' );
+		$story = $page( '/s/APP-1/' );
 		$this->assertStringContainsString( 'claude (Veronica), since', $story );
 		$this->assertStringContainsString( '</b> · claude (Veronica) · ', $story, 'On the timeline too.' );
-		$this->assertStringContainsString( 'bt dev 1, since', $page( '/s/BT-2/' ) );
-		$this->assertStringNotContainsString( 'bt dev 1 (Omar)', $page( '/s/BT-2/' ) );
+		$this->assertStringContainsString( 'app dev 1, since', $page( '/s/APP-2/' ) );
+		$this->assertStringNotContainsString( 'app dev 1 (Omar)', $page( '/s/APP-2/' ) );
 
 		wp_set_current_user( $vic->user_id );
-		$this->assertStringContainsString( '>bt dev 1 (Omar)</span>', $page( '/p/BT/?view=all' ), 'And his, to her.' );
+		$this->assertStringContainsString( '>app dev 1 (Omar)</span>', $page( '/p/APP/?view=all' ), 'And his, to her.' );
 	}
 }

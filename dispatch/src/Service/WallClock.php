@@ -227,14 +227,14 @@ final class WallClock {
 	public static function minus( array $a, array $b ): array {
 		$out = array();
 		foreach ( $a as [ $from, $to ] ) {
-			foreach ( $b as [ $bf, $bt ] ) {
-				if ( $bt <= $from || $bf >= $to ) {
+			foreach ( $b as [ $cut_from, $cut_to ] ) {
+				if ( $cut_to <= $from || $cut_from >= $to ) {
 					continue;
 				}
-				if ( $bf > $from ) {
-					$out[] = array( $from, $bf );
+				if ( $cut_from > $from ) {
+					$out[] = array( $from, $cut_from );
 				}
-				$from = max( $from, $bt );
+				$from = max( $from, $cut_to );
 				if ( $from >= $to ) {
 					break;
 				}

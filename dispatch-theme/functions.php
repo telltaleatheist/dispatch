@@ -4,15 +4,15 @@
  * (the plugin's Private site setting) and reads through the Dispatch plugin's service layer, as the agents do.
  *
  *   /                      the projects
- *   /p/MW3/                the board of epics (DSP-72); /p/MW3/?view=all every story at once, the flat board
- *   /p/MW3/e/22/           one epic's own board of stories; /p/MW3/e/none/ the stories not in an epic yet
- *   /p/MW3/docs/           the docs; /p/MW3/docs/vision/ one doc
- *   /p/MW3/notes/          the notes
- *   /p/MW3/questions/      the questions for the owner, open first
- *   /p/MW3/downloads/      the files agents need the owner to fetch, waiting first (DSP-159)
- *   /p/MW3/core-memory/    the project's Dispatch core memory, the rules every agent must keep (DSP-167)
- *   /p/MW3/presets/        its owner's core memory presets, to edit and add to the project (DSP-169)
- *   /s/MW3-12/             one story with its timeline
+ *   /p/APP/                the board of epics (DSP-72); /p/APP/?view=all every story at once, the flat board
+ *   /p/APP/e/22/           one epic's own board of stories; /p/APP/e/none/ the stories not in an epic yet
+ *   /p/APP/docs/           the docs; /p/APP/docs/vision/ one doc
+ *   /p/APP/notes/          the notes
+ *   /p/APP/questions/      the questions for the owner, open first
+ *   /p/APP/downloads/      the files agents need the owner to fetch, waiting first (DSP-159)
+ *   /p/APP/core-memory/    the project's Dispatch core memory, the rules every agent must keep (DSP-167)
+ *   /p/APP/presets/        its owner's core memory presets, to edit and add to the project (DSP-169)
+ *   /s/APP-12/             one story with its timeline
  *   /memory/               a project's memories, shared by every agent on it, to review (DSP-87, DSP-173)
  *   /guide/                the guide for agents (also GET /wp-json/dispatch/v1/docs, and the get_guide tool)
  *   /setup/                leads to your Dispatch home in the back end, where computers are set up now (DSP-78)

@@ -15,11 +15,11 @@ class Test_Mcp_Story extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$owner      = $this->owner( 'mw3 lead' );
+		$owner      = $this->owner( 'shop lead' );
 		$this->lead = $owner->user_id;
 		$this->dev  = self::factory()->user->create( array( 'role' => \Dispatch\Roles::MEMBER ) );
-		Projects::create( $owner, 'MW3', 'MechWarrior 3' );
-		Projects::share( $owner, 'MW3', (string) get_userdata( $this->dev )->user_login );
+		Projects::create( $owner, 'SHOP', 'Web Shop' );
+		Projects::share( $owner, 'SHOP', (string) get_userdata( $this->dev )->user_login );
 		do_action( 'rest_api_init', rest_get_server() );
 	}
 
@@ -81,20 +81,20 @@ class Test_Mcp_Story extends Dispatch_TestCase {
 	}
 
 	public function test_a_story_from_add_to_done_through_mcp() {
-		$lead = $this->connect( $this->lead, 'mw3 lead' );
-		$dev  = $this->connect( $this->dev, 'mw3 dev 1' );
+		$lead = $this->connect( $this->lead, 'shop lead' );
+		$dev  = $this->connect( $this->dev, 'shop dev 1' );
 
 		$me = $this->call( $dev, 'whoami', array() );
-		$this->assertSame( array( 'mw3 dev 1', true ), array( $me['agent'], $me['can_write'] ) );
-		$this->call( $dev, 'get_briefing', array( 'project' => 'MW3' ) );
+		$this->assertSame( array( 'shop dev 1', true ), array( $me['agent'], $me['can_write'] ) );
+		$this->call( $dev, 'get_briefing', array( 'project' => 'SHOP' ) );
 
-		$key = $this->call( $lead, 'add_story', array( 'project' => 'MW3', 'title' => 'The radar flickers in the night mission', 'body' => 'Seen in c3m4.' ) )['key'];
-		$this->assertSame( 'MW3-1', $key );
+		$key = $this->call( $lead, 'add_story', array( 'project' => 'SHOP', 'title' => 'The radar flickers in the night mission', 'body' => 'Seen in c3m4.' ) )['key'];
+		$this->assertSame( 'SHOP-1', $key );
 		$s = $this->call( $lead, 'triage', array( 'key' => $key, 'type' => 'bug', 'body' => 'The radar stays steady. Done means: no flicker in c3m4.', 'points' => 2, 'confidence' => 'high', 'reason' => 'One draw call.' ) );
 		$this->assertSame( array( 'ready', 2 ), array( $s['status'], $s['points'] ) );
 
 		$s = $this->call( $dev, 'check_out', array( 'key' => $key ) );
-		$this->assertSame( array( 'active', 'mw3 dev 1' ), array( $s['status'], $s['claim']['agent'] ) );
+		$this->assertSame( array( 'active', 'shop dev 1' ), array( $s['status'], $s['claim']['agent'] ) );
 		$s = $this->call( $dev, 'get_story', array( 'key' => $key ) );
 		$this->assertStringContainsString( 'Done means', $s['body'] );
 		$this->call( $dev, 'log_work', array( 'key' => $key, 'body' => 'Cleared the stencil each frame; checked in c3m4.' ) );
@@ -102,12 +102,12 @@ class Test_Mcp_Story extends Dispatch_TestCase {
 		$s = $this->call( $dev, 'check_in', array( 'key' => $key, 'how' => 'done', 'note' => 'Fixed and checked.' ) );
 		$this->assertSame( 'review', $s['status'] );
 
-		$this->assertContains( $key, array_column( $this->call( $lead, 'list_stories', array( 'project' => 'MW3', 'status' => array( 'review' ) ) )['stories'], 'key' ) );
+		$this->assertContains( $key, array_column( $this->call( $lead, 'list_stories', array( 'project' => 'SHOP', 'status' => array( 'review' ) ) )['stories'], 'key' ) );
 		$s = $this->call( $lead, 'move', array( 'key' => $key, 'to' => 'done', 'note' => 'Checked in c3m4.' ) );
 		$this->assertSame( 'done', $s['status'] );
 
 		$agents = array_column( $this->call( $lead, 'get_story', array( 'key' => $key ) )['timeline'], 'agent', 'body' );
-		$this->assertContains( 'mw3 dev 1', $agents, 'The work is under the dev\'s name.' );
-		$this->assertContains( 'mw3 lead', $agents, 'The review is under the lead\'s.' );
+		$this->assertContains( 'shop dev 1', $agents, 'The work is under the dev\'s name.' );
+		$this->assertContains( 'shop lead', $agents, 'The review is under the lead\'s.' );
 	}
 }

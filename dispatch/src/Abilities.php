@@ -560,7 +560,7 @@ final class Abilities {
 	public static function rest_only(): array {
 		$s = fn( string $d ) => array( 'type' => 'string', 'description' => $d );
 		$i = fn( string $d ) => array( 'type' => 'integer', 'description' => $d );
-		$project = $s( 'Project key, like MW3.' );
+		$project = $s( 'Project key, like APP.' );
 		$t = fn( string $label, string $description, array $input, array $required, callable $run, bool $readonly = false, bool $idempotent = false ) =>
 			compact( 'label', 'description', 'input', 'required', 'run', 'readonly', 'idempotent' );
 		return array(
@@ -744,8 +744,8 @@ final class Abilities {
 		$i = fn( string $d ) => array( 'type' => 'integer', 'description' => $d );
 		$b = fn( string $d ) => array( 'type' => 'boolean', 'description' => $d );
 
-		$project  = $s( 'Project key, like MW3.' );
-		$key      = $s( 'Story key, like MW3-142.' );
+		$project  = $s( 'Project key, like APP.' );
+		$key      = $s( 'Story key, like APP-142.' );
 		$size     = array( 'type' => array( 'number', 'string' ), 'description' => 'In the project\'s size unit.' );
 		$note     = $s( 'Why, in a sentence.' );
 		$override = $b( 'Owner: past a refused rule, with a note.' );
@@ -843,7 +843,7 @@ final class Abilities {
 				array( 'project' => $project, 'keys' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ), 'start_at' => $i( 'The first one\'s place (default 1).' ) ), array( 'project', 'keys' ),
 				fn( $a, $in ) => array( 'queue' => Queue::reorder( $a, $in['project'], $in['keys'], (int) ( $in['start_at'] ?? 1 ) ) ), false, true ),
 			'assign'         => $t( 'Assign a story', 'Owner and lead: hands a Ready story to one agent by its name; to: "" frees it again.',
-				array( 'key' => $key, 'to' => $s( 'The agent\'s name, like "bt dev 2".' ), 'note' => $s( 'Why, in a sentence.' ) ), array( 'key', 'to', 'note' ),
+				array( 'key' => $key, 'to' => $s( 'The agent\'s name, like "app dev 2".' ), 'note' => $s( 'Why, in a sentence.' ) ), array( 'key', 'to', 'note' ),
 				fn( $a, $in ) => '' === trim( (string) $in['to'] ) ? Workflow::unassign( $a, $in['key'], $in['note'] ) : Workflow::assign( $a, $in['key'], $in['to'], $in['note'] ), false, true ),
 
 			// Projects.

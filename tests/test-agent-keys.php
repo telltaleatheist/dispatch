@@ -18,8 +18,8 @@ class Test_Agent_Keys extends Dispatch_TestCase {
 	}
 
 	public function test_a_key_is_the_ready_to_send_login_for_its_user() {
-		$made = AgentKeys::generate( $this->omar, ' battletech agents ' );
-		$this->assertSame( 'battletech agents', $made['name'] );
+		$made = AgentKeys::generate( $this->omar, ' example app agents ' );
+		$this->assertSame( 'example app agents', $made['name'] );
 		[ $login, $password ] = explode( ':', base64_decode( $made['key'], true ), 2 );
 		$this->assertSame( 'omar', $login );
 		$user = wp_authenticate_application_password( null, $login, $password );

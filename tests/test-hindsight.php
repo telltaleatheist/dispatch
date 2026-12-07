@@ -17,9 +17,9 @@ class Test_Hindsight extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->omar = $this->owner( 'mc1 lead' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns' );
-		$this->dev = $this->member( 'mc1 dev 1' );
+		$this->omar = $this->owner( 'app lead' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns' );
+		$this->dev = $this->member( 'app dev 1' );
 	}
 
 	public function tear_down() {
@@ -52,7 +52,7 @@ class Test_Hindsight extends Dispatch_TestCase {
 		$id = (int) Stories::row( $this->omar, $key )['id'];
 		$this->assertContains( 'In hindsight: 13 points, knowing what the work turned out to be (estimated 8).', array_column( Db::rows( 'SELECT body FROM {entries} WHERE story_id = %d', $id ), 'body' ) );
 		$h = array_values( array_filter( History::for_object( 'story', $id ), fn( $h ) => 'hindsight_points' === $h['field'] ) );
-		$this->assertSame( array( array( '', '13', 'mc1 dev 1' ) ), array_map( fn( $h ) => array( (string) $h['old_value'], $h['new_value'], $h['agent'] ), $h ) );
+		$this->assertSame( array( array( '', '13', 'app dev 1' ) ), array_map( fn( $h ) => array( (string) $h['old_value'], $h['new_value'], $h['agent'] ), $h ) );
 
 		wp_set_current_user( $this->omar->user_id );
 		$this->set_permalink_structure( '/%postname%/' );
@@ -74,7 +74,7 @@ class Test_Hindsight extends Dispatch_TestCase {
 		Workflow::move( $this->omar, $key, 'done', 'Fine.' );
 		$this->call( 'edit_story', array( 'key' => $key, 'hindsight' => 13 ), $this->omar );
 		$this->assertSame( 13, Stories::get( $this->omar, $key )['hindsight'], 'The owner or lead corrects it, after Done too (a backfill).' );
-		$this->refused( 'forbidden', fn() => Estimates::hindsight( $this->member( 'mc1 dev 2' ), $key, '3' ) );
+		$this->refused( 'forbidden', fn() => Estimates::hindsight( $this->member( 'app dev 2' ), $key, '3' ) );
 		$this->call( 'edit_story', array( 'key' => $key, 'hindsight' => '' ), $this->omar );
 		$this->assertNull( Stories::get( $this->omar, $key )['hindsight'], '"" takes it off.' );
 	}

@@ -22,7 +22,7 @@ final class Queue {
 	public static function reorder( Actor $actor, string $project_key, array $keys, int $start_at = 1 ): array {
 		$actor->must( Roles::WRITE, 'reorder stories' );
 		if ( ! $keys ) {
-			throw new Error( 'invalid', 'List the story keys in the order they should come, like ["MW3-12", "MW3-9"].', 400 );
+			throw new Error( 'invalid', 'List the story keys in the order they should come, like ["APP-12", "APP-9"].', 400 );
 		}
 
 		return Db::transaction( function () use ( $actor, $project_key, $keys, $start_at ) {

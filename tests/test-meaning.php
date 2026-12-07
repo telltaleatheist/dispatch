@@ -34,8 +34,8 @@ class Test_Meaning extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'bt lead' );
-		Projects::create( $this->lead, 'MW3', 'MechWarrior 3' );
+		$this->lead = $this->owner( 'app lead' );
+		Projects::create( $this->lead, 'SHOP', 'Web Shop' );
 		$this->asked   = array();
 		Meaning::reset();
 		remove_all_filters( Meaning::FILTER );
@@ -93,7 +93,7 @@ class Test_Meaning extends Dispatch_TestCase {
 
 	private function call( string $tool, array $in ): array {
 		wp_set_current_user( $this->lead->user_id );
-		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'bt lead';
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'app lead';
 		$out = wp_get_ability( Abilities::ability_name( $tool ) )->execute( $in );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
 		$this->assertNotWPError( $out, is_wp_error( $out ) ? $out->get_error_message() : '' );
@@ -111,36 +111,36 @@ class Test_Meaning extends Dispatch_TestCase {
 	}
 
 	public function test_search_finds_by_meaning_what_shares_no_word_with_the_query() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls on the hill', 'Happens in mission 4.' );
-		Stories::add( $this->lead, 'MW3', 'Melody for the menu screen' );
-		Stories::add( $this->lead, 'MW3', 'Password reset email' );
-		Notes::add( $this->lead, 'MW3', 'The credits tune', 'Kept in assets/audio.' );
-		$this->assertSame( array(), $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car broken' ) )['results'], 'Not embedded yet: nothing shares a word.' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls on the hill', 'Happens in mission 4.' );
+		Stories::add( $this->lead, 'SHOP', 'Melody for the menu screen' );
+		Stories::add( $this->lead, 'SHOP', 'Password reset email' );
+		Notes::add( $this->lead, 'SHOP', 'The credits tune', 'Kept in assets/audio.' );
+		$this->assertSame( array(), $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'car broken' ) )['results'], 'Not embedded yet: nothing shares a word.' );
 
 		$this->assertGreaterThanOrEqual( 4, Meaning::work() );
-		$out = $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car broken' ) );
-		$this->assertSame( array( 'MW3-1' ), $this->refs( $out['results'] ), 'Found by meaning alone, and only what is close.' );
+		$out = $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'car broken' ) );
+		$this->assertSame( array( 'SHOP-1' ), $this->refs( $out['results'] ), 'Found by meaning alone, and only what is close.' );
 		$this->assertArrayNotHasKey( 'by', $out, 'By meaning: no note.' );
-		$this->assertSame( array( 'note' ), array_column( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'song', 'kinds' => array( 'note' ) ) )['results'], 'kind' ), 'Notes too.' );
-		$this->assertSame( array( 'MW3-2' ), $this->refs( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'song', 'kinds' => array( 'story' ) ) )['results'] ) );
+		$this->assertSame( array( 'note' ), array_column( $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'song', 'kinds' => array( 'note' ) ) )['results'], 'kind' ), 'Notes too.' );
+		$this->assertSame( array( 'SHOP-2' ), $this->refs( $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'song', 'kinds' => array( 'story' ) ) )['results'] ) );
 		$this->assertSame( 'query: song', end( $this->asked ), 'A query is embedded as one.' );
 		$this->assertContains( "document: Automobile stalls on the hill\nHappens in mission 4.", $this->asked, 'A story as a document: its title, then the rest.' );
 	}
 
 	public function test_an_exact_word_or_key_still_comes_first() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls on the hill' );
-		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
-		Stories::add( $this->lead, 'MW3', 'Menu screen' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls on the hill' );
+		Stories::add( $this->lead, 'SHOP', 'Car door rattles' );
+		Stories::add( $this->lead, 'SHOP', 'Menu screen' );
 		Meaning::work();
-		$this->assertSame( array( 'MW3-2', 'MW3-1' ), $this->refs( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car', 'kinds' => array( 'story' ) ) )['results'] ), 'The word\'s match, then the one by meaning.' );
-		$this->assertSame( array( 'MW3-3', 'MW3-2', 'MW3-1' ), $this->refs( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'mw3-3 car', 'kinds' => array( 'story' ) ) )['results'] ), 'A key named comes first.' );
+		$this->assertSame( array( 'SHOP-2', 'SHOP-1' ), $this->refs( $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'car', 'kinds' => array( 'story' ) ) )['results'] ), 'The word\'s match, then the one by meaning.' );
+		$this->assertSame( array( 'SHOP-3', 'SHOP-2', 'SHOP-1' ), $this->refs( $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'shop-3 car', 'kinds' => array( 'story' ) ) )['results'] ), 'A key named comes first.' );
 	}
 
 	public function test_writes_never_wait_on_it_and_the_job_embeds_only_what_changed() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls' );
-		Stories::edit( $this->lead, 'MW3-1', null, 'On the hill.', 'More.' );
-		Notes::add( $this->lead, 'MW3', 'The credits tune', 'Kept in assets/audio.' );
-		Docs::update( $this->lead, 'MW3', 'vision', 'A mech game.' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls' );
+		Stories::edit( $this->lead, 'SHOP-1', null, 'On the hill.', 'More.' );
+		Notes::add( $this->lead, 'SHOP', 'The credits tune', 'Kept in assets/audio.' );
+		Docs::update( $this->lead, 'SHOP', 'vision', 'A mech game.' );
 		$this->assertSame( array(), $this->asked, 'No write called llama-server.' );
 
 		$n = Meaning::work();
@@ -149,7 +149,7 @@ class Test_Meaning extends Dispatch_TestCase {
 	}
 
 	public function test_the_job_embeds_new_and_changed_text_once() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls' );
 		$first = Meaning::work();
 		$this->assertGreaterThanOrEqual( 1, $first );
 		$this->assertSame( 0, Meaning::work(), 'Nothing changed: nothing embedded.' );
@@ -157,9 +157,9 @@ class Test_Meaning extends Dispatch_TestCase {
 		// Written an hour ago and embedded a minute ago: only the edit (updated_at) says it changed.
 		Db::update( 'stories', array( 'created_at' => gmdate( 'Y-m-d H:i:s', time() - 3600 ) ), array( 'number' => 1 ) );
 		$this->embedded_at( time() - 60 );
-		Stories::edit( $this->lead, 'MW3-1', null, 'On the hill.', 'More.' );
+		Stories::edit( $this->lead, 'SHOP-1', null, 'On the hill.', 'More.' );
 		$this->assertSame( 1, Meaning::work(), 'The body changed.' );
-		Knowledge::update( $this->lead, 'MW3-1', 'The gearbox model is wrong.' );
+		Knowledge::update( $this->lead, 'SHOP-1', 'The gearbox model is wrong.' );
 		$this->assertSame( 1, Meaning::work(), 'What we know changed.' );
 		$this->assertStringContainsString( 'The gearbox model is wrong.', end( $this->asked ) );
 		Db::update( 'stories', array( 'updated_at' => Db::now() ), array( 'number' => 1 ) );
@@ -172,30 +172,30 @@ class Test_Meaning extends Dispatch_TestCase {
 	}
 
 	public function test_list_stories_query_finds_by_meaning_with_the_words_matches_first() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls on the hill' );
-		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
-		Stories::add( $this->lead, 'MW3', 'Menu screen' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls on the hill' );
+		Stories::add( $this->lead, 'SHOP', 'Car door rattles' );
+		Stories::add( $this->lead, 'SHOP', 'Menu screen' );
 		Meaning::work();
-		$out = $this->call( 'list_stories', array( 'project' => 'MW3', 'query' => 'car' ) );
-		$this->assertSame( array( 'MW3-2', 'MW3-1' ), array_column( $out['stories'], 'key' ) );
+		$out = $this->call( 'list_stories', array( 'project' => 'SHOP', 'query' => 'car' ) );
+		$this->assertSame( array( 'SHOP-2', 'SHOP-1' ), array_column( $out['stories'], 'key' ) );
 		$this->assertSame( 2, $out['total'] );
 		$this->assertArrayNotHasKey( 'by', $out );
-		$by_meaning = $this->call( 'list_stories', array( 'project' => 'MW3', 'query' => 'vehicle', 'limit' => 1 ) );
+		$by_meaning = $this->call( 'list_stories', array( 'project' => 'SHOP', 'query' => 'vehicle', 'limit' => 1 ) );
 		$this->assertSame( array( 1, 2, 1 ), array( count( $by_meaning['stories'] ), $by_meaning['total'], $by_meaning['next_offset'] ), 'No word in common: both by meaning, paged.' );
 	}
 
 	public function test_without_the_server_it_goes_by_words_and_says_so() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls on the hill' );
-		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls on the hill' );
+		Stories::add( $this->lead, 'SHOP', 'Car door rattles' );
 		Meaning::work();
 		$this->down = true;
-		$out        = $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car', 'kinds' => array( 'story' ) ) );
-		$this->assertSame( array( 'MW3-2' ), $this->refs( $out['results'] ), 'Its words still find it.' );
+		$out        = $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'car', 'kinds' => array( 'story' ) ) );
+		$this->assertSame( array( 'SHOP-2' ), $this->refs( $out['results'] ), 'Its words still find it.' );
 		$this->assertSame( Meaning::WORDS_ONLY, $out['by'] );
-		$list = $this->call( 'list_stories', array( 'project' => 'MW3', 'query' => 'car' ) );
-		$this->assertSame( array( array( 'MW3-2' ), Meaning::WORDS_ONLY ), array( array_column( $list['stories'], 'key' ), $list['by'] ) );
-		$this->assertArrayNotHasKey( 'by', $this->call( 'list_stories', array( 'project' => 'MW3' ) ), 'No query: nothing to say.' );
-		Stories::add( $this->lead, 'MW3', 'Song for the hangar' );
+		$list = $this->call( 'list_stories', array( 'project' => 'SHOP', 'query' => 'car' ) );
+		$this->assertSame( array( array( 'SHOP-2' ), Meaning::WORDS_ONLY ), array( array_column( $list['stories'], 'key' ), $list['by'] ) );
+		$this->assertArrayNotHasKey( 'by', $this->call( 'list_stories', array( 'project' => 'SHOP' ) ), 'No query: nothing to say.' );
+		Stories::add( $this->lead, 'SHOP', 'Song for the hangar' );
 		$thrown = null;
 		try {
 			Meaning::work();
@@ -206,28 +206,28 @@ class Test_Meaning extends Dispatch_TestCase {
 		$this->assertSame( 0, Meaning::progress()['story']['refused'], 'Rather than marking what it couldn\'t reach as refused.' );
 
 		remove_all_filters( Meaning::FILTER ); // off: nothing fills the slot
-		$this->assertSame( Meaning::WORDS_ONLY, $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car' ) )['by'] );
+		$this->assertSame( Meaning::WORDS_ONLY, $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'car' ) )['by'] );
 		$this->assertSame( 0, Meaning::work() );
 	}
 
 	public function test_a_text_the_server_refuses_is_kept_without_a_vector_until_it_changes() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls' );
-		Stories::add( $this->lead, 'MW3', 'POISON in the body' );
-		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls' );
+		Stories::add( $this->lead, 'SHOP', 'POISON in the body' );
+		Stories::add( $this->lead, 'SHOP', 'Car door rattles' );
 		Meaning::work();
-		$p = Meaning::progress( (int) Projects::row( $this->lead, 'MW3' )['id'] )['story'];
+		$p = Meaning::progress( (int) Projects::row( $this->lead, 'SHOP' )['id'] )['story'];
 		$this->assertSame( 1, $p['refused'] );
 		$this->assertSame( $p['total'] - 1, $p['embedded'] );
 		$asked = count( $this->asked );
 		Meaning::work();
 		$this->assertSame( $asked, count( $this->asked ), 'Not asked again while the text is the same.' );
-		Stories::edit( $this->lead, 'MW3-2', 'Fixed text', 'Now fine.', 'Reworded.' );
+		Stories::edit( $this->lead, 'SHOP-2', 'Fixed text', 'Now fine.', 'Reworded.' );
 		$this->assertSame( 1, Meaning::work() );
 	}
 
 	public function test_thirty_thousand_rank_in_well_under_a_second() {
 		global $wpdb;
-		$pid   = (int) Projects::row( $this->lead, 'MW3' )['id'];
+		$pid   = (int) Projects::row( $this->lead, 'SHOP' )['id'];
 		$table = Schema::table( 'embeddings' );
 		$vec   = bin2hex( pack( 'g*', ...array_fill( 0, Meaning::DIMS, 0.036 ) ) );
 		for ( $chunk = 0; $chunk < 30; $chunk++ ) {
@@ -279,7 +279,7 @@ class Test_Meaning extends Dispatch_TestCase {
 	}
 
 	public function test_a_filler_that_fails_or_answers_wrongly_leaves_search_by_words() {
-		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
+		Stories::add( $this->lead, 'SHOP', 'Car door rattles' );
 		remove_all_filters( Meaning::FILTER );
 		foreach ( array(
 			'wrong dims'  => fn( $r, $texts ) => array( 'model' => 'x', 'dims' => 100, 'vectors' => array() ),
@@ -293,7 +293,7 @@ class Test_Meaning extends Dispatch_TestCase {
 		}
 		add_filter( Meaning::FILTER, fn( $r, $texts ) => array( 'model' => 'x', 'dims' => 8, 'vectors' => $texts ? array( array_fill( 0, 7, 1.0 ) ) : array() ), 10, 2 );
 		$this->assertTrue( Meaning::on() );
-		$this->assertSame( Meaning::WORDS_ONLY, $this->call( 'search', array( 'project' => 'MW3', 'query' => 'auto' ) )['by'], 'A vector of the wrong length: by words.' );
+		$this->assertSame( Meaning::WORDS_ONLY, $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'auto' ) )['by'], 'A vector of the wrong length: by words.' );
 		remove_all_filters( Meaning::FILTER );
 		add_filter( Meaning::FILTER, fn() => array( 'model' => 'x', 'dims' => 8, 'vectors' => array() ) );
 		$this->expectExceptionMessage( 'gave 0 vectors for 1 texts' );
@@ -301,8 +301,8 @@ class Test_Meaning extends Dispatch_TestCase {
 	}
 
 	public function test_a_new_model_embeds_everything_again() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls on the hill' );
-		Stories::add( $this->lead, 'MW3', 'Melody for the menu screen' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls on the hill' );
+		Stories::add( $this->lead, 'SHOP', 'Melody for the menu screen' );
 		Meaning::work();
 		$stories = Meaning::progress()['story']['total'];
 		$this->assertSame( $stories, Meaning::progress()['story']['embedded'] );
@@ -313,12 +313,12 @@ class Test_Meaning extends Dispatch_TestCase {
 		$this->assertSame( 0, Meaning::progress()['story']['embedded'], 'What the old model embedded does not count for the new one.' );
 		Meaning::work();
 		$this->assertSame( $stories, Meaning::progress()['story']['embedded'], 'All again, with the new model.' );
-		$this->assertSame( array( 'MW3-1' ), $this->refs( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car broken', 'kinds' => array( 'story' ) ) )['results'] ), 'Ranked with 256 numbers.' );
+		$this->assertSame( array( 'SHOP-1' ), $this->refs( $this->call( 'search', array( 'project' => 'SHOP', 'query' => 'car broken', 'kinds' => array( 'story' ) ) )['results'] ), 'Ranked with 256 numbers.' );
 	}
 
 	public function test_the_settings_page_says_whether_it_is_on_and_where_to_get_it() {
-		Stories::add( $this->lead, 'MW3', 'Automobile stalls' );
-		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
+		Stories::add( $this->lead, 'SHOP', 'Automobile stalls' );
+		Stories::add( $this->lead, 'SHOP', 'Car door rattles' );
 		Meaning::work();
 		$on = Meaning::status_line();
 		$this->assertMatchesRegularExpression( '/On, with ' . preg_quote( Meaning::MODEL, '/' ) . ': (\d+) of \1 stories, docs, notes and ideas embedded/', $on );

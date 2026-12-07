@@ -3,16 +3,19 @@
 
     bin/check-public            checks every file git would commit (tracked, and new files not ignored)
 
-Three checks:
-- Words from one owner's own setup: their names, domain, servers, machines and plan data (WORDS, kept hashed), and
-  any listed one a line in .check-public-words, a file that stays on the owner's machine (git must ignore it).
-- Email addresses outside the example domains (RFC 2606), git's own ssh user, and the few generic names in WORD_OK.
+The checks:
+- The owner's own words, one a line in .check-public-words: their names, domain, servers, machines and projects. That
+  file stays on the owner's machine, and git must ignore it. The repository keeps no list of its own, not even a
+  hashed one, since a hash of a short word is easily guessed back.
+- Home folders with a name in them (/Users/<name>/, /home/<name>/, C:\\Users\\<name>\\), other than the placeholders
+  in HOME_OK.
+- Email addresses outside the example domains (RFC 2606), other than git's own ssh user and the generic names in
+  EMAIL_USER_OK; and IP addresses other than loopback and the documentation ranges, private ones included.
 - gitleaks, over the same files, for keys and tokens. It must be installed (https://github.com/gitleaks/gitleaks).
 
 Third-party license texts and lock files (package metadata) are left out (SKIP). Exits 1 on any finding, naming the
 file, line and what was found; bin/test runs it first.
 """
-import hashlib
 import os
 import re
 import subprocess
@@ -21,49 +24,56 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# One owner's own words: their names, domain, servers, machines and plan data. Kept as the first 16 hex digits of each
-# word's SHA-256, lowercase, so the list doesn't itself publish them. A line's words are its runs of letters and
-# digits, alone and joined by hyphens up to four at a time (a host name like a-b-c, a date-named file).
-WORDS = {
-    "b8746e3fc5eb4f3d", "b7b7c8bdb4136a4c", "d2a1ba788399c8d1", "8549884043865ec1", "ab1cb712f2dca756",
-    "c1d35cc3471fe509", "5642db2f0051f0cc", "6d596182b201c083", "b7933ed6180d9e28", "40a7e9acb06295d6",
-    "b2eb8398853615ed", "04d52bfb8ce8b5a3", "5667ef73dac709ef", "dbdd60556bd5ca31", "e6087d180636883d",
-    "18b0c8790d3e2722", "b3acaf56d1eabd82", "d84edaff33d68b7e", "d48e339ba84cde85",
-}
+# A line's words are its runs of letters and digits, alone and joined by hyphens up to four at a time (a host name like
+# a-b-c, a date-named file).
 TOKEN_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*", re.I)
 
-
-# More words, in plain text: comma-separated in CHECK_PUBLIC_EXTRA_WORDS (the tests plant theirs there), and one a
-# line in LOCAL_WORDS, a file kept only on the owner's machine, which git must ignore. A note line starting with # is
-# harmless: no word holds a #.
+# The owner's words: one a line in LOCAL_WORDS (a line starting with # is a note), and comma-separated in
+# CHECK_PUBLIC_EXTRA_WORDS, where the tests plant theirs.
 LOCAL_WORDS = ".check-public-words"
 
 
-def extra_words():
-    words = {w.strip().lower() for w in os.environ.get("CHECK_PUBLIC_EXTRA_WORDS", "").split(",") if w.strip()}
+def local_words():
+    """(words, problems): the file's words, and a problem for each line that could never match."""
+    words, problems = set(), []
     try:
         with open(os.path.join(ROOT, LOCAL_WORDS), encoding="utf-8") as fh:
-            words |= {w.strip().lower() for w in fh if w.strip()}
+            lines = fh.read().splitlines()
     except FileNotFoundError:
-        pass
-    return words
+        return words, problems
+    for n, line in enumerate(lines, 1):
+        w = line.strip()
+        if not w or w.startswith("#"):
+            continue
+        if TOKEN_RE.fullmatch(w):
+            words.add(w.lower())
+        else:
+            problems.append(f"{LOCAL_WORDS}:{n}: \"{w}\" can never match: one word a line, of letters, digits and hyphens")
+    return words, problems
 
 
-EXTRA = extra_words()
+LOCAL, LOCAL_PROBLEMS = local_words()
+EXTRA = LOCAL | {w.strip().lower() for w in os.environ.get("CHECK_PUBLIC_EXTRA_WORDS", "").split(",") if w.strip()}
 
 
 def words_in(line):
-    """Each word of the line that is in WORDS or EXTRA."""
+    """Each word of the line that is one of the owner's."""
     hits = []
     for run in TOKEN_RE.findall(line):
         parts = run.lower().split("-")
         for i in range(len(parts)):
             for j in range(i + 1, min(i + 4, len(parts)) + 1):
                 w = "-".join(parts[i:j])
-                if w in EXTRA or hashlib.sha256(w.encode()).hexdigest()[:16] in WORDS:
+                if w in EXTRA:
                     hits.append(w)
     return hits
 
+
+# A home folder and the name in it: /Users/ (a Mac, and C:/Users/ on Windows), /home/, and C:\Users\ with its
+# backslashes single or doubled. The names in HOME_OK are placeholders.
+HOME_RE = re.compile(r"(?:/Users/|/home/|\b[A-Za-z]:\\+Users\\+)([A-Za-z0-9._-]+)")
+HOME_OK = {"x", "someone", "tester", "site", "user", "username", "name", "example", "runner", "you", "me", "public",
+           "shared", "default"}
 
 EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}", re.I)
 EMAIL_DOMAIN_OK = re.compile(r"(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$", re.I)
@@ -94,6 +104,9 @@ def scan(paths):
         for n, line in enumerate(lines, 1):
             for w in words_in(line):
                 found.append(f"{rel}:{n}: the word \"{w}\"")
+            for m in HOME_RE.finditer(line):
+                if m.group(1).lower() not in HOME_OK:
+                    found.append(f"{rel}:{n}: the home folder of \"{m.group(1)}\"")
             for m in EMAIL_RE.finditer(line):
                 user, domain = m.group(0).rsplit("@", 1)
                 if not EMAIL_DOMAIN_OK.search(domain) and user.lower() not in EMAIL_USER_OK \
@@ -135,7 +148,7 @@ def local_words_ignored():
 
 def main():
     paths = files()
-    found = local_words_ignored() + scan(paths) + gitleaks(paths)
+    found = local_words_ignored() + LOCAL_PROBLEMS + scan(paths) + gitleaks(paths)
     for f in found:
         print(f)
     if found:

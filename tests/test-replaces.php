@@ -19,8 +19,8 @@ class Test_Replaces extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'bt lead' );
-		Projects::create( $this->lead, 'MW3', 'MechWarrior 3' );
+		$this->lead = $this->owner( 'app lead' );
+		Projects::create( $this->lead, 'SHOP', 'Web Shop' );
 		Projects::create( $this->lead, 'SITE', 'The site' );
 	}
 
@@ -34,7 +34,7 @@ class Test_Replaces extends Dispatch_TestCase {
 	}
 
 	private function decide( string $title, string $body, ?int $replaces = null ): array {
-		$out = Notes::add( $this->lead, 'MW3', $title, $body, array( Notes::DECISION ), null, $replaces );
+		$out = Notes::add( $this->lead, 'SHOP', $title, $body, array( Notes::DECISION ), null, $replaces );
 		global $wpdb;
 		$wpdb->query( 'COMMIT' );
 		return $out;
@@ -49,11 +49,11 @@ class Test_Replaces extends Dispatch_TestCase {
 		$this->assertSame( $new['id'], $again['replaced_by'], 'Linked both ways.' );
 		$this->assertSame( 'Every deploy runs the whole suite first.', $again['body'], 'The old one is kept as written.' );
 
-		$b = Briefing::get( $this->lead, 'MW3', true );
+		$b = Briefing::get( $this->lead, 'SHOP', true );
 		$this->assertSame( array( $new['id'] ), array_column( $b['decisions'], 'id' ), 'Only the current decision is in the briefing.' );
 		$this->assertStringNotContainsString( "#{$old['id']} ", Briefing::session_text( $b ), 'Nor in the session briefing.' );
 
-		$hits = Search::run( $this->lead, 'MW3', 'whole suite deploy' );
+		$hits = Search::run( $this->lead, 'SHOP', 'whole suite deploy' );
 		$by   = array_column( $hits, 'replaced_by', 'ref' );
 		$this->assertArrayHasKey( $old['id'], $by, 'Search still finds the old one.' );
 		$this->assertSame( $new['id'], $by[ $old['id'] ], 'and says what replaced it.' );
@@ -78,7 +78,7 @@ class Test_Replaces extends Dispatch_TestCase {
 		$weekly = $this->decide( 'GitHub tokens are rotated every week', 'The ledger token is rotated weekly by the lead.' );
 		$tokens = $this->decide( 'GitHub tokens are rotated every quarter', 'The ledger token is rotated each quarter by the lead.', $weekly['id'] );
 		$this->decide( 'Deploys run from the Mac only', 'Only the Mac deploys to devbox.' );
-		Notes::add( $this->lead, 'MW3', 'Where the GitHub token lives', 'In wp-config as GITHUB_LEDGER_TOKEN.', 'github' );
+		Notes::add( $this->lead, 'SHOP', 'Where the GitHub token lives', 'In wp-config as GITHUB_LEDGER_TOKEN.', 'github' );
 		global $wpdb;
 		$wpdb->query( 'COMMIT' );
 
@@ -99,8 +99,8 @@ class Test_Replaces extends Dispatch_TestCase {
 		$old = $this->decide( 'Old rule', 'The old rule.' );
 		wp_set_current_user( $this->lead->user_id );
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = $this->lead->agent;
-		$out = wp_get_ability( Abilities::ability_name( 'record_decision' ) )->execute( array( 'project' => 'MW3', 'title' => 'New rule', 'body' => 'The new rule.', 'replaces' => $old['id'] ) );
-		$note = wp_get_ability( Abilities::ability_name( 'add_note' ) )->execute( array( 'project' => 'MW3', 'title' => 'A note', 'body' => 'Replacing the new rule with a note.', 'replaces' => $out['id'] ) );
+		$out = wp_get_ability( Abilities::ability_name( 'record_decision' ) )->execute( array( 'project' => 'SHOP', 'title' => 'New rule', 'body' => 'The new rule.', 'replaces' => $old['id'] ) );
+		$note = wp_get_ability( Abilities::ability_name( 'add_note' ) )->execute( array( 'project' => 'SHOP', 'title' => 'A note', 'body' => 'Replacing the new rule with a note.', 'replaces' => $out['id'] ) );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
 		$this->assertSame( $old['id'], $out['replaces'] );
 		$this->assertSame( $out['id'], $note['replaces'] );

@@ -25,10 +25,10 @@ class Test_Stream extends Dispatch_TestCase {
 		parent::set_up();
 		add_filter( 'dispatch_updates_settle_seconds', '__return_zero' );
 		$this->omar = $this->owner( 'web' );
-		$this->lead = $this->member( 'battletech lead' );
-		$this->dev  = $this->member( 'bt dev 1' );
-		Projects::create( $this->omar, 'BT', 'BattleTech Rebuilds' );
-		Projects::create( $this->omar, 'PM', "Pirate's Moon" );
+		$this->lead = $this->member( 'example app lead' );
+		$this->dev  = $this->member( 'app dev 1' );
+		Projects::create( $this->omar, 'APP', 'Example App Rebuilds' );
+		Projects::create( $this->omar, 'PM', "Price Monitor" );
 	}
 
 	public function tear_down() {
@@ -37,7 +37,7 @@ class Test_Stream extends Dispatch_TestCase {
 		parent::tear_down();
 	}
 
-	private function story( string $title, string $project = 'BT' ): string {
+	private function story( string $title, string $project = 'APP' ): string {
 		$s = Stories::add( $this->lead, $project, $title );
 		Estimates::triage( $this->lead, $s['key'], 'task', 'Done when it works.', '3', 'high', 'Small.', "$project-0" );
 		return $s['key'];
@@ -50,7 +50,7 @@ class Test_Stream extends Dispatch_TestCase {
 		$this->frames = array();
 		return Stream::run(
 			$this->lead,
-			$q + array( 'project' => 'BT' ),
+			$q + array( 'project' => 'APP' ),
 			$cursor,
 			function ( $f ) {
 				$this->frames[] = $f;
@@ -100,7 +100,7 @@ class Test_Stream extends Dispatch_TestCase {
 
 	public function test_a_request_holds_about_25_seconds_reading_the_feed_every_2_then_ends_with_the_cursor() {
 		$key   = $this->story( 'Fix the save screen' );
-		$start = Updates::get( $this->lead, 'BT' )['cursor'];
+		$start = Updates::get( $this->lead, 'APP' )['cursor'];
 		$end   = $this->run_stream( array(), $start, function ( $n ) use ( $key ) {
 			if ( 3 === $n ) {
 				Entries::comment( $this->omar, $key, 'Check the autosave too.' );
@@ -114,15 +114,15 @@ class Test_Stream extends Dispatch_TestCase {
 		$this->assertLessThanOrEqual( 2.0, max( $this->slept ), 'The feed is read at least every 2 seconds.' );
 		$this->assertGreaterThanOrEqual( 12, count( $this->slept ) );
 		$this->assertSame( "retry: 3000\n\n", $this->frames[0] );
-		$this->assertSame( array( 'comment BT-1', 'checked_out BT-1' ), $this->kinds() );
+		$this->assertSame( array( 'comment APP-1', 'checked_out APP-1' ), $this->kinds() );
 		$this->assertSame( 'Check the autosave too.', $this->events()[0]['text'] );
 		$this->assertSame( "id: $end\nevent: cursor\ndata: $end\n\n", $this->last_frame() );
-		$this->assertSame( Updates::get( $this->lead, 'BT', $start )['cursor'], $end );
+		$this->assertSame( Updates::get( $this->lead, 'APP', $start )['cursor'], $end );
 	}
 
 	public function test_a_read_that_found_events_is_padded_past_apache_s_buffer_and_a_quiet_one_sends_nothing() {
 		$key   = $this->story( 'Fix the save screen' );
-		$start = Updates::get( $this->lead, 'BT' )['cursor'];
+		$start = Updates::get( $this->lead, 'APP' )['cursor'];
 		$this->run_stream( array(), $start, function ( $n ) use ( $key ) {
 			if ( 3 === $n ) {
 				Entries::comment( $this->omar, $key, 'Check the autosave too.' );
@@ -141,7 +141,7 @@ class Test_Stream extends Dispatch_TestCase {
 
 	public function test_reconnecting_from_the_last_id_misses_nothing_and_repeats_nothing() {
 		$key   = $this->story( 'Fix the save screen' );
-		$start = Updates::get( $this->lead, 'BT' )['cursor'];
+		$start = Updates::get( $this->lead, 'APP' )['cursor'];
 		Entries::comment( $this->omar, $key, 'One.' );
 		Entries::comment( $this->omar, $key, 'Two.' );
 		$this->run_stream( array(), $start );
@@ -160,7 +160,7 @@ class Test_Stream extends Dispatch_TestCase {
 
 	public function test_a_burst_bigger_than_one_page_comes_through_whole() {
 		$key   = $this->story( 'Fix the save screen' );
-		$start = Updates::get( $this->lead, 'BT' )['cursor'];
+		$start = Updates::get( $this->lead, 'APP' )['cursor'];
 		for ( $i = 1; $i <= Updates::MAX_LIMIT + 5; $i++ ) {
 			Entries::comment( $this->dev, $key, "Comment $i." );
 		}
@@ -174,29 +174,29 @@ class Test_Stream extends Dispatch_TestCase {
 
 	public function test_people_keeps_the_website_and_answers_only() {
 		$key   = $this->story( 'Fix the save screen' );
-		$start = Updates::get( $this->lead, 'BT' )['cursor'];
+		$start = Updates::get( $this->lead, 'APP' )['cursor'];
 		Workflow::check_out( $this->dev, $key );
 		Entries::comment( $this->dev, $key, 'Starting.' );
 		$q = Questions::ask( $this->dev, $key, 'Keep old saves?', 'Yes.' );
 		Entries::comment( $this->omar, $key, 'Looks right so far.' );
 		Questions::answer( $this->owner( 'omar in a terminal' ), $q['id'], 'Yes, keep them.' ); // an answer counts whoever gives it
 		$this->run_stream( array( 'people' => true ), $start );
-		$this->assertSame( array( 'comment BT-1', 'question_answered BT-1' ), $this->kinds() );
+		$this->assertSame( array( 'comment APP-1', 'question_answered APP-1' ), $this->kinds() );
 		$this->assertSame( array( 'Looks right so far.', 'Yes, keep them.' ), array_column( $this->events(), 'text' ) );
 	}
 
 	public function test_the_story_kinds_and_agent_filters_reach_the_feed() {
 		$a     = $this->story( 'Fix the save screen' );
 		$b     = $this->story( 'Fix the load screen' );
-		$start = Updates::get( $this->lead, 'BT' )['cursor'];
+		$start = Updates::get( $this->lead, 'APP' )['cursor'];
 		Entries::comment( $this->omar, $a, 'On A.' );
 		Entries::comment( $this->omar, $b, 'On B.' );
 		Workflow::check_out( $this->dev, $b );
 		Entries::comment( $this->dev, $b, 'Dev on B.' );
-		$this->run_stream( array( 'story' => 'BT-2', 'kinds' => array( 'comment' ) ), $start );
+		$this->run_stream( array( 'story' => 'APP-2', 'kinds' => array( 'comment' ) ), $start );
 		$this->assertSame( array( 'On B.', 'Dev on B.' ), array_column( $this->events(), 'text' ) );
-		$this->run_stream( array( 'agent' => 'bt dev 1' ), $start );
-		$this->assertSame( array( 'checked_out BT-2', 'comment BT-2' ), $this->kinds() );
+		$this->run_stream( array( 'agent' => 'app dev 1' ), $start );
+		$this->assertSame( array( 'checked_out APP-2', 'comment APP-2' ), $this->kinds() );
 	}
 
 	public function test_it_stops_waiting_once_the_client_has_gone() {
@@ -208,24 +208,24 @@ class Test_Stream extends Dispatch_TestCase {
 
 	public function test_the_route_needs_a_login_and_checks_its_input_before_streaming() {
 		wp_set_current_user( 0 );
-		$this->assertContains( $this->get( array( 'project' => 'BT' ) )->get_status(), array( 401, 403 ) );
+		$this->assertContains( $this->get( array( 'project' => 'APP' ) )->get_status(), array( 401, 403 ) );
 
 		wp_set_current_user( $this->lead->user_id );
 		$this->assertSame( 'dispatch_not_found', $this->get( array( 'project' => 'NOPE' ) )->get_data()['code'] );
-		$this->assertSame( 400, $this->get( array( 'project' => 'BT', 'kinds' => 'comment,nonsense' ) )->get_status() );
-		$this->assertSame( 400, $this->get( array( 'project' => 'BT' ), array( 'Last-Event-ID' => 'abc' ) )->get_status() );
+		$this->assertSame( 400, $this->get( array( 'project' => 'APP', 'kinds' => 'comment,nonsense' ) )->get_status() );
+		$this->assertSame( 400, $this->get( array( 'project' => 'APP' ), array( 'Last-Event-ID' => 'abc' ) )->get_status() );
 
 		$key = $this->story( 'Fix the save screen' );
-		$now = Updates::get( $this->lead, 'BT' )['cursor'];
-		$r   = $this->get( array( 'project' => 'bt', 'story' => $key, 'kinds' => 'comment, question_answered', 'people' => 'true' ) );
+		$now = Updates::get( $this->lead, 'APP' )['cursor'];
+		$r   = $this->get( array( 'project' => 'app', 'story' => $key, 'kinds' => 'comment, question_answered', 'people' => 'true' ) );
 		$this->assertSame( 200, $r->get_status() );
-		$this->assertSame( array( 'project' => 'BT', 'story' => $key, 'agent' => null, 'kinds' => array( 'comment', 'question_answered' ), 'people' => true, 'since' => $now ), $r->get_data()['stream'], 'With no cursor it starts from now.' );
+		$this->assertSame( array( 'project' => 'APP', 'story' => $key, 'agent' => null, 'kinds' => array( 'comment', 'question_answered' ), 'people' => true, 'since' => $now ), $r->get_data()['stream'], 'With no cursor it starts from now.' );
 		Stream::release_slot();
 
-		$r = $this->get( array( 'project' => 'BT', 'since' => 3 ), array( 'Last-Event-ID' => '7' ) );
+		$r = $this->get( array( 'project' => 'APP', 'since' => 3 ), array( 'Last-Event-ID' => '7' ) );
 		$this->assertSame( 7, $r->get_data()['stream']['since'], 'Last-Event-ID wins over since: it is the newer of the two.' );
 		Stream::release_slot();
-		$this->assertSame( 3, $this->get( array( 'project' => 'BT', 'since' => 3 ) )->get_data()['stream']['since'] );
+		$this->assertSame( 3, $this->get( array( 'project' => 'APP', 'since' => 3 ) )->get_data()['stream']['since'] );
 	}
 
 	public function test_a_watcher_past_the_limit_is_told_to_try_again() {
@@ -233,11 +233,11 @@ class Test_Stream extends Dispatch_TestCase {
 		add_filter( 'dispatch_stream_max', fn() => 1 );
 		global $wpdb;
 		$wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', Stream::slot_name( 1 ) ) ); // another watcher holds the only slot
-		$r = $this->get( array( 'project' => 'BT' ) );
+		$r = $this->get( array( 'project' => 'APP' ) );
 		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', Stream::slot_name( 1 ) ) );
 		$this->assertSame( 503, $r->get_status() );
 		$this->assertSame( '30', $r->get_headers()['Retry-After'] );
-		$this->assertSame( 200, $this->get( array( 'project' => 'BT' ) )->get_status(), 'Once the slot is free, the next one gets it.' );
+		$this->assertSame( 200, $this->get( array( 'project' => 'APP' ) )->get_status(), 'Once the slot is free, the next one gets it.' );
 		remove_all_filters( 'dispatch_stream_max' );
 	}
 

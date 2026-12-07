@@ -16,16 +16,16 @@ variables, so the config holds no secret:
   so the desktop app needs no shell variable. On Windows it is the user environment variable `DISPATCH_KEY`. To check it, test that it is
   set (`[ -n "$DISPATCH_KEY" ]`, or `[bool]$env:DISPATCH_KEY` in PowerShell). Never print it, and never copy it
   into a story, note, log, commit or message.
-- **Your agent name is the session's name.** Name the session with `/rename bt dev 2` (in the Claude app, the
+- **Your agent name is the session's name.** Name the session with `/rename app dev 2` (in the Claude app, the
   chat's name does the same); the token hook tells you that name at the session's start, and you pass it as `agent`
-  on every Dispatch call, like `whoami(agent: "bt dev 2")`, so nothing goes on the command line. A session with no
-  name yet is handed one at its start (like `BT dev 3`) and told it. Forget it, and the hook refuses the call, naming
+  on every Dispatch call, like `whoami(agent: "app dev 2")`, so nothing goes on the command line. A session with no
+  name yet is handed one at its start (like `APP dev 3`) and told it. Forget it, and the hook refuses the call, naming
   it (it never changes a call: auto mode refuses a call a hook rewrote). When the person or the lead gives you a name, pass it as `agent` on your next
   Dispatch call: it is this session's name from then on. Each agent running now needs a name no other one has, because
   claims, logs and the review rule go by it. **A fresh session for the same role reuses the old name**, and so keeps
   its claims.
 - **`DISPATCH_AGENT`**, optional, for scripts and older setups: set when the session starts, it wins over the
-  session's name (bash or zsh: `DISPATCH_AGENT="bt dev 2" claude`; PowerShell: `$env:DISPATCH_AGENT = "bt dev 2";
+  session's name (bash or zsh: `DISPATCH_AGENT="app dev 2" claude`; PowerShell: `$env:DISPATCH_AGENT = "app dev 2";
   claude`). Without the hook (no Python 3) and without it, a session goes by the key's name (the name the key was
   made with, like `Sarah's laptop`).
 
@@ -87,7 +87,7 @@ hook.
    Claude Code, or call it over REST (the guide says how). If `can_write` is false, stop and fix it before doing any
    work:
    - **It gives a `restart` line:** rare now. Your session sent no name and Dispatch found none on its key. Pass a
-     name as `agent` (`whoami(agent: "bt dev 2")`), or ask the person to `/rename` the session; that line (starting
+     name as `agent` (`whoami(agent: "app dev 2")`), or ask the person to `/rename` the session; that line (starting
      Claude Code with `DISPATCH_AGENT`) works too. Reading still works meanwhile; writing never will.
    - **No `restart` line:** the account itself can't write. `why` says so; the owner gives it the member or owner role.
    - **The call itself is refused:** with no key, see "When the tools aren't there or every call is refused" under

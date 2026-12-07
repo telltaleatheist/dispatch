@@ -12,7 +12,7 @@ use Dispatch\Service\Rows;
  */
 class Test_Briefing_Lanes extends Dispatch_TestCase {
 
-	/** How many stories each lane holds here, as on WWK. */
+	/** How many stories each lane holds here, as on WIKI. */
 	const LANES = array( 'blocked' => 256, 'review' => 100, 'paused' => 78, 'active' => 6, 'ready' => 120 );
 
 	private Actor $lead;
@@ -20,7 +20,7 @@ class Test_Briefing_Lanes extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'bt lead' );
+		$this->lead = $this->owner( 'app lead' );
 		Projects::create( $this->lead, 'WK', 'A busy project' );
 		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'WK'" );
 		global $wpdb;
@@ -47,7 +47,7 @@ class Test_Briefing_Lanes extends Dispatch_TestCase {
 
 	private function briefing( array $in ) {
 		wp_set_current_user( $this->lead->user_id );
-		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'bt lead';
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'app lead';
 		$out = wp_get_ability( Abilities::ability_name( 'get_briefing' ) )->execute( array( 'project' => 'WK' ) + $in );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
 		return $out;
@@ -121,7 +121,7 @@ class Test_Briefing_Lanes extends Dispatch_TestCase {
 		$ten = $this->briefing( array( 'only' => 'blocked' ) );
 		$this->assertArrayNotHasKey( 'most', $ten );
 		wp_set_current_user( $this->lead->user_id );
-		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'bt lead';
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'app lead';
 		$out = wp_get_ability( \Dispatch\Abilities::ability_name( 'list_stories' ) )->execute( array( 'project' => 'WK', 'limit' => 700 ) );
 		$queue = wp_get_ability( \Dispatch\Abilities::ability_name( 'list_stories' ) )->execute( array( 'project' => 'WK', 'queue' => true, 'limit' => 700 ) );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );

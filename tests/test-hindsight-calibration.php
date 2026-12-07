@@ -16,11 +16,11 @@ class Test_Hindsight_Calibration extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'bt lead' );
-		Projects::create( $this->lead, 'BT', 'BattleTech' );
-		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'BT'" );
-		$this->dev = $this->member( 'bt dev 2' );
-		Stories::add( $this->lead, 'BT', 'The radar', '', 'epic' ); // BT-1
+		$this->lead = $this->owner( 'app lead' );
+		Projects::create( $this->lead, 'APP', 'Example App' );
+		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'APP'" );
+		$this->dev = $this->member( 'app dev 2' );
+		Stories::add( $this->lead, 'APP', 'The radar', '', 'epic' ); // APP-1
 	}
 
 	/**
@@ -28,7 +28,7 @@ class Test_Hindsight_Calibration extends Dispatch_TestCase {
 	 * type, epic (a story number), rescoped, status, low_bound.
 	 */
 	private function done( int $points, int $minutes, ?int $hindsight, ?Actor $by = null, array $o = array() ): int {
-		$key = Stories::add( $this->lead, 'BT', "Took $minutes" )['key'];
+		$key = Stories::add( $this->lead, 'APP', "Took $minutes" )['key'];
 		$id  = (int) Db::value( 'SELECT id FROM {stories} WHERE project_id = %d AND number = %d', $this->pid, (int) explode( '-', $key )[1] );
 		$epic = isset( $o['epic'] ) ? (int) Db::value( 'SELECT id FROM {stories} WHERE project_id = %d AND number = %d', $this->pid, $o['epic'] ) : null;
 		Db::update(
@@ -55,32 +55,32 @@ class Test_Hindsight_Calibration extends Dispatch_TestCase {
 		$this->done( 3, 30, null, $this->dev ); // no hindsight
 		$this->done( 3, 30, 13, $this->dev, array( 'status' => 'review' ) ); // not finished
 
-		$b = Calibration::get( $this->lead, 'BT' )['bias'];
+		$b = Calibration::get( $this->lead, 'APP' )['bias'];
 		$this->assertSame( 6, $b['stories'] );
 		$this->assertSame( array( 'ratio' => round( exp( ( 3 * log( 5 / 3 ) + 2 * log( 0.5 ) ) / 6 ), 2 ), 'stories' => 6 ), $b['overall'] );
 		$this->assertSame(
 			array(
 				'Estimates were about right (6 stories)',
 				'Estimates of stories ran 1.7x low (3 stories)',
-				'Estimates in BT-1 ran 1.7x low (3 stories)',
-				'bt dev 2\'s estimates ran 1.6x high (3 stories)',
-				'bt lead\'s estimates ran 1.7x low (3 stories)',
+				'Estimates in APP-1 ran 1.7x low (3 stories)',
+				'app dev 2\'s estimates ran 1.6x high (3 stories)',
+				'app lead\'s estimates ran 1.7x low (3 stories)',
 			),
 			$b['lines'],
 			'Bugs (2) and tasks (1) are under 3: not shown; the re-sized bug is the dev\'s; the re-scoped task counts 8/8.'
 		);
-		$this->assertSame( array( 'name' => 'bt dev 2', 'ratio' => 0.63, 'stories' => 3 ), $b['by_estimator'][0] );
+		$this->assertSame( array( 'name' => 'app dev 2', 'ratio' => 0.63, 'stories' => 3 ), $b['by_estimator'][0] );
 
 		$this->done( 1, 10, 1, $this->dev, array( 'type' => 'bug' ) );
-		$this->assertContains( 'Estimates of bugs ran 1.6x high (3 stories)', Calibration::get( $this->lead, 'BT' )['bias']['lines'], 'A third bug: shown.' );
+		$this->assertContains( 'Estimates of bugs ran 1.6x high (3 stories)', Calibration::get( $this->lead, 'APP' )['bias']['lines'], 'A third bug: shown.' );
 
 		wp_set_current_user( $this->lead->user_id );
 		$this->set_permalink_structure( '/%postname%/' );
-		$this->go_to( home_url( '/p/BT/calibration/' ) );
+		$this->go_to( home_url( '/p/APP/calibration/' ) );
 		ob_start();
 		require get_template_directory() . '/templates/page.php';
 		$html = ob_get_clean();
-		$this->assertStringContainsString( '<li>Estimates in BT-1 ran 1.7x low (3 stories)</li>', $html );
+		$this->assertStringContainsString( '<li>Estimates in APP-1 ran 1.7x low (3 stories)</li>', $html );
 		$this->assertStringContainsString( 'By hindsight size', $html );
 	}
 
@@ -96,7 +96,7 @@ class Test_Hindsight_Calibration extends Dispatch_TestCase {
 		}
 		$this->done( 8, 200, 13, null, array( 'low_bound' => 1 ) ); // left out of the times
 
-		$cal = Calibration::get( $this->lead, 'BT' );
+		$cal = Calibration::get( $this->lead, 'APP' );
 		$this->assertSame( 14, $cal['by_hindsight']['stories'] );
 		$this->assertSame( 'estimate', $cal['forecast']['by'] );
 		$this->assertSame( 'Forecast from first estimates: 14 timed stories have hindsight; it goes by hindsight sizes from 15.', $cal['forecast']['note'] );
@@ -108,7 +108,7 @@ class Test_Hindsight_Calibration extends Dispatch_TestCase {
 		$this->assertSame( array( 4, null, null ), array( $h[13]['timed'], $h[13]['median_minutes'], $h[13]['fitted'] ), 'Too few, and no curve under 15.' );
 
 		$this->done( 8, 140, 13 );
-		$cal = Calibration::get( $this->lead, 'BT' );
+		$cal = Calibration::get( $this->lead, 'APP' );
 		$this->assertSame( 'hindsight', $cal['forecast']['by'] );
 		$this->assertSame( 'Forecast from hindsight sizes: 15 timed stories have hindsight, enough (15) to go by what each size really was.', $cal['forecast']['note'] );
 		$this->assertSame(
@@ -120,6 +120,6 @@ class Test_Hindsight_Calibration extends Dispatch_TestCase {
 		);
 		$this->assertSame( $cal['by_hindsight']['curve'], $cal['forecast']['curve'] );
 		$this->assertNotNull( $cal['by_hindsight']['curve'] );
-		$this->assertSame( 'hindsight', Briefing::get( $this->lead, 'BT', true )['calibration']['forecast']['by'], 'In get_briefing full.' );
+		$this->assertSame( 'hindsight', Briefing::get( $this->lead, 'APP', true )['calibration']['forecast']['by'], 'In get_briefing full.' );
 	}
 }

@@ -49,7 +49,7 @@ class Test_Whoami extends Dispatch_TestCase {
 	}
 
 	public function test_an_account_without_write_access_is_told_why_and_given_no_restart_line() {
-		$this->as( 'subscriber', 'bt dev 1' );
+		$this->as( 'subscriber', 'app dev 1' );
 		wp_get_current_user()->add_cap( Roles::READ );
 		$me = $this->whoami();
 		$this->assertFalse( $me['can_write'] );
@@ -68,17 +68,17 @@ class Test_Whoami extends Dispatch_TestCase {
 	public function test_a_session_without_the_header_names_itself_with_the_agent_input() {
 		$run = fn( string $tool, array $in ) => wp_get_ability( Abilities::ability_name( $tool ) )->execute( $in );
 		$this->as( Roles::MEMBER, null );
-		$this->assertSame( array( 'user' => 'omar', 'agent' => 'bt dev 2', 'name_from' => 'input', 'can_write' => true, 'tools_version' => 2 ), $run( 'whoami', array( 'agent' => '  bt   dev 2 ' ) ), 'Cleaned like the header.' );
-		$this->assertSame( 'bt dev 2 / dev 1', $run( 'whoami', array( 'agent' => 'bt dev 2', 'helper' => 'dev 1' ) )['agent'] );
+		$this->assertSame( array( 'user' => 'omar', 'agent' => 'app dev 2', 'name_from' => 'input', 'can_write' => true, 'tools_version' => 2 ), $run( 'whoami', array( 'agent' => '  app   dev 2 ' ) ), 'Cleaned like the header.' );
+		$this->assertSame( 'app dev 2 / dev 1', $run( 'whoami', array( 'agent' => 'app dev 2', 'helper' => 'dev 1' ) )['agent'] );
 		$this->assertStringContainsString( 'keep it to', $run( 'whoami', array( 'agent' => str_repeat( 'x', 101 ) ) )->get_error_message(), 'Same rules as the header.' );
 		$this->assertStringContainsString( Actor::RESTART, $run( 'whoami', array( 'agent' => '${DISPATCH_AGENT}' ) )->get_error_message(), 'An unexpanded name is no name.' );
 
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = '${DISPATCH_AGENT}';
-		$this->assertSame( 'input', $run( 'whoami', array( 'agent' => 'bt dev 2' ) )['name_from'], 'An unexpanded header sends no name, so the input is used.' );
+		$this->assertSame( 'input', $run( 'whoami', array( 'agent' => 'app dev 2' ) )['name_from'], 'An unexpanded header sends no name, so the input is used.' );
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'dispatch lead';
 		$me = $run( 'whoami', array( 'agent' => 'Dispatch lead' ) );
 		$this->assertSame( array( 'dispatch lead', 'sent' ), array( $me['agent'], $me['name_from'] ), 'A name sent in the header wins.' );
-		$this->assertSame( 'dispatch_helper_required', $run( 'whoami', array( 'agent' => 'bt dev 2' ) )->get_error_code(), 'Another name beside it is refused, not dropped (DSP-160).' );
+		$this->assertSame( 'dispatch_helper_required', $run( 'whoami', array( 'agent' => 'app dev 2' ) )->get_error_code(), 'Another name beside it is refused, not dropped (DSP-160).' );
 
 		foreach ( array_keys( \Dispatch\Abilities::tools() ) as $tool ) {
 			$this->assertArrayHasKey( 'agent', wp_get_ability( Abilities::ability_name( $tool ) )->get_input_schema()['properties'], "$tool doesn't take agent." );
@@ -102,17 +102,17 @@ class Test_Whoami extends Dispatch_TestCase {
 		};
 		$this->as( Roles::MEMBER, null );
 		$this->assertSame( 'agent_name_required', $this->refused_code( $run( array() ) ), 'Nothing passed yet: no name.' );
-		$this->assertSame( array( 'bt dev 2', 'input' ), $this->who( $run( array( 'agent' => 'bt  dev 2' ) ) ) );
-		$this->assertSame( array( 'bt dev 2', 'session' ), $this->who( $run( array() ) ), 'Remembered: later calls need none.' );
+		$this->assertSame( array( 'app dev 2', 'input' ), $this->who( $run( array( 'agent' => 'app  dev 2' ) ) ) );
+		$this->assertSame( array( 'app dev 2', 'session' ), $this->who( $run( array() ) ), 'Remembered: later calls need none.' );
 		$this->assertSame( array( 'starts' => 'aaaa1111', 'length' => 36, 'usable' => true, 'remembered' => true ), $run( array() )['mcp_session'], 'whoami shows the MCP session it came on.' );
-		$this->assertSame( array( 'bt dev 2 / mc 1', 'session' ), $this->who( $run( array( 'helper' => 'mc 1', 'agent' => 'mc 1' ) ) ), "A helper's agent doesn't rename its session." );
-		$this->assertSame( array( 'bt dev 2', 'session' ), $this->who( $run( array() ) ) );
+		$this->assertSame( array( 'app dev 2 / mc 1', 'session' ), $this->who( $run( array( 'helper' => 'mc 1', 'agent' => 'mc 1' ) ) ), "A helper's agent doesn't rename its session." );
+		$this->assertSame( array( 'app dev 2', 'session' ), $this->who( $run( array() ) ) );
 		$this->assertSame( 'agent_name_required', $this->refused_code( $run( array(), 'bbbb1111-2222-4333-8444-555566667777' ) ), 'Another session has its own.' );
 		$this->assertSame( array( 'renamed', 'input' ), $this->who( $run( array( 'agent' => 'renamed' ) ) ), 'A name given later renames it (DSP-101).' );
 		$this->assertSame( array( 'renamed', 'session' ), $this->who( $run( array() ) ) );
 		$this->assertSame( 'agent_name_required', $this->refused_code( $run( array(), '' ) ), 'Outside an MCP session nothing is remembered.' );
-		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'bt lead';
-		$this->assertSame( array( 'bt lead', 'sent' ), $this->who( $run( array() ) ), 'A header still wins.' );
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'app lead';
+		$this->assertSame( array( 'app lead', 'sent' ), $this->who( $run( array() ) ), 'A header still wins.' );
 	}
 
 	private function who( $out ): array {

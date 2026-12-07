@@ -17,10 +17,10 @@ class Test_Stuck extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->omar = $this->owner( 'mc1 lead' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns' );
-		Projects::update( $this->omar, 'MC', array( 'lead' => 'mc1 lead' ) );
-		$this->dev = $this->member( 'mc1 dev 1' );
+		$this->omar = $this->owner( 'app lead' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns' );
+		Projects::update( $this->omar, 'MC', array( 'lead' => 'app lead' ) );
+		$this->dev = $this->member( 'app dev 1' );
 	}
 
 	/** A story the dev worked on, left $how (paused, review or blocked), quiet for $hours. */
@@ -51,7 +51,7 @@ class Test_Stuck extends Dispatch_TestCase {
 		$this->left( 'A fresh one', 'paused', 11 );
 		$working = Stories::add( $this->omar, 'MC', 'Port the lab' )['key'];
 		Estimates::triage( $this->omar, $working, 'task', 'b', '3', 'high', 'Small.', 'MC-0' );
-		Workflow::check_out( $this->member( 'mc1 dev 2' ), $working );
+		Workflow::check_out( $this->member( 'app dev 2' ), $working );
 		$this->quiet( $working, 60 ); // checked out: its clock pauses it when quiet, not this list
 		$asked = $this->left( 'Omar tests the repair', 'review', 50 );
 		Questions::ask( $this->omar, $asked, 'Run the repair on your PC and say if it worked.', 'Run it.' );

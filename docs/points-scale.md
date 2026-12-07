@@ -52,11 +52,11 @@ releases of four products is an epic of 8s (one per release) and 3s (the checks 
 ## Each project's own anchors
 
 The general anchors start every project. Each project then keeps a doc with the slug `anchors`, where real finished
-stories replace the examples over time: "5: BT-12, find the AI timer". A project's own anchors are better than
+stories replace the examples over time: "5: APP-12, find the AI timer". A project's own anchors are better than
 general ones, because they're work everyone on it has seen.
 
 Once calibration exists (story 21 of the second slice), Dispatch can suggest them: for each points value, the finished
-stories whose measured working time sits near the middle for that value ("BT-12 was a typical 5"). The lead decides
+stories whose measured working time sits near the middle for that value ("APP-12 was a typical 5"). The lead decides
 which go in the doc.
 
 ## How it would be wired in (after we agree)

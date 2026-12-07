@@ -21,7 +21,7 @@ class Test_Memory_Review extends Dispatch_TestCase {
 		$this->omar = $this->owner( 'dispatch lead' );
 		$this->mac  = new Actor( $this->omar->user_id, 'dispatch dev 1' );
 		Projects::create( $this->omar, 'DSP', 'Dispatch' );
-		Projects::create( $this->omar, 'MW3', 'MechWarrior 3' );
+		Projects::create( $this->omar, 'SHOP', 'Web Shop' );
 	}
 
 	/** Sets a memory's times, so the order doesn't hang on the clock's second. */
@@ -52,10 +52,10 @@ class Test_Memory_Review extends Dispatch_TestCase {
 		$this->assertSame( array( 'DSP', 'Dispatch', true ), array( $r['project'], $r['name'], $r['can_review'] ) );
 		$this->assertSame( 'dispatch dev 1', $r['waiting'][0]['by'], 'Who wrote it.' );
 
-		$this->save( 'm', 'MW3 only.', 'MW3' );
+		$this->save( 'm', 'SHOP only.', 'SHOP' );
 		$this->assertNotContains( 'm', array_column( Memory::review( $this->omar, 'DSP' )['waiting'], 'name' ), 'One project: its own only.' );
-		$this->assertSame( array( 'm' ), array_column( array_merge( ...array_values( array_intersect_key( Memory::review( $this->omar, 'MW3' ), array( 'waiting' => 1, 'reviewed' => 1 ) ) ) ), 'name' ), 'Nothing of another project\'s.' );
-		$this->assertSame( array( array( 'DSP', 4, 2 ), array( 'MW3', 1, 1 ) ), array_map( fn( $p ) => array( $p['project'], $p['count'], $p['waiting'] ), Memory::projects( $this->omar ) ) );
+		$this->assertSame( array( 'm' ), array_column( array_merge( ...array_values( array_intersect_key( Memory::review( $this->omar, 'SHOP' ), array( 'waiting' => 1, 'reviewed' => 1 ) ) ) ), 'name' ), 'Nothing of another project\'s.' );
+		$this->assertSame( array( array( 'DSP', 4, 2 ), array( 'SHOP', 1, 1 ) ), array_map( fn( $p ) => array( $p['project'], $p['count'], $p['waiting'] ), Memory::projects( $this->omar ) ) );
 	}
 
 	public function test_keep_leaves_the_top_and_a_change_to_what_it_says_brings_it_back() {
@@ -96,8 +96,8 @@ class Test_Memory_Review extends Dispatch_TestCase {
 		$done = Memory::filed( $this->mac, 'DSP', 'MEMORY.md', $text . "- clutter: Something nobody needs.\n" )['done'];
 		$this->assertStringContainsString( 'so it is not kept again', $done[0], 'Nor as a new line in MEMORY.md.' );
 		$this->assertSame( array( $keep ), array_column( Memory::all( $this->mac, 'DSP' ), 'id' ) );
-		$this->assertCount( 1, Memory::filed( $this->mac, 'MW3', 'clutter.md', $topic )['done'], 'Another project\'s own clutter is its own.' );
-		$this->assertContains( 'clutter', array_column( Memory::all( $this->mac, 'MW3' ), 'name' ) );
+		$this->assertCount( 1, Memory::filed( $this->mac, 'SHOP', 'clutter.md', $topic )['done'], 'Another project\'s own clutter is its own.' );
+		$this->assertContains( 'clutter', array_column( Memory::all( $this->mac, 'SHOP' ), 'name' ) );
 
 		$r = Memory::review( $this->omar, 'DSP' );
 		$this->assertSame( array( $id, $keep ), array_column( $r['waiting'], 'id' ), 'Struck just now: still in its place, for its Undo.' );
@@ -200,9 +200,9 @@ class Test_Memory_Review extends Dispatch_TestCase {
 		$this->assertTrue( Memory::review( new Actor( $this->omar->user_id, 'web', Actor::FROM_BROWSER ), 'DSP' )['can_review'], 'The owner on the page does.' );
 		$this->assertSame( 0, Memory::waiting( $theirs, 'DSP' ) );
 
-		Projects::update( $this->omar, 'MW3', array( 'private' => true ) );
-		$hidden = $this->save( 'hidden', 'Hidden.', 'MW3' );
-		$this->refused( 'not_found', fn() => Memory::review( $theirs, 'MW3' ) );
+		Projects::update( $this->omar, 'SHOP', array( 'private' => true ) );
+		$hidden = $this->save( 'hidden', 'Hidden.', 'SHOP' );
+		$this->refused( 'not_found', fn() => Memory::review( $theirs, 'SHOP' ) );
 		$this->assertStringContainsString( "There is no memory m$hidden in a project you see.", $this->refused( 'not_found', fn() => Memory::keep( $theirs, $hidden ) )->getMessage(), 'Not even that it exists.' );
 	}
 
@@ -239,7 +239,7 @@ class Test_Memory_Review extends Dispatch_TestCase {
 		$this->assertStringContainsString( '<s>One just struck.</s>', $html );
 		$this->assertStringContainsString( 'data-tool="unstrike_memory" data-fixed="' . $fixed( $gone ) . '"', $html );
 		$this->assertStringNotContainsString( 'everywhere', $html );
-		$this->assertStringNotContainsString( 'One kept.', $page( '/memory/?project=MW3' ), 'Not another project\'s.' );
+		$this->assertStringNotContainsString( 'One kept.', $page( '/memory/?project=SHOP' ), 'Not another project\'s.' );
 
 		wp_set_current_user( $this->member()->user_id );
 		$theirs = $page( '/memory/?project=DSP' );

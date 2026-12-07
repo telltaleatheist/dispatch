@@ -258,12 +258,12 @@ class Test_Alerts extends Dispatch_TestCase {
 	}
 
 	public function test_all_after_reads_every_project_from_the_cursor() {
-		Projects::create( $this->omar, 'BT', 'BattleTech' );
+		Projects::create( $this->omar, 'APP', 'Example App' );
 		$start = (int) get_option( Alerts::CURSOR );
 		$a     = $this->story( $this->lead, 'In Dispatch' );
-		$b     = Stories::add( $this->lead, 'BT', 'In BattleTech' )['key'];
+		$b     = Stories::add( $this->lead, 'APP', 'In Example App' )['key'];
 		$feed  = Updates::all_after( $start );
-		$this->assertSame( array( 'added BT-0', 'handed_back BT-0', "added $a", "triaged $a", "added $b" ), array_map( fn( $e ) => $e['kind'] . ' ' . $e['story'], $feed['events'] ) );
+		$this->assertSame( array( 'added APP-0', 'handed_back APP-0', "added $a", "triaged $a", "added $b" ), array_map( fn( $e ) => $e['kind'] . ' ' . $e['story'], $feed['events'] ) );
 		$this->assertSame( array(), Updates::all_after( $feed['cursor'] )['events'], 'Nothing twice.' );
 		$this->assertArrayNotHasKey( 'user_id', Updates::get( $this->omar, 'DSP' )['events'][0], 'The callers\' feed stays as it was.' );
 	}

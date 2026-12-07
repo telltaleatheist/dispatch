@@ -78,12 +78,12 @@ class Test_Schema extends WP_UnitTestCase {
 
 	public function test_a_project_key_is_used_once() {
 		global $wpdb;
-		$row = array( 'pkey' => 'MW3', 'name' => 'MechWarrior 3', 'description' => '', 'created_at' => '2026-11-30 00:00:00', 'updated_at' => '2026-11-30 00:00:00' );
+		$row = array( 'pkey' => 'SHOP', 'name' => 'Web Shop', 'description' => '', 'created_at' => '2026-11-30 00:00:00', 'updated_at' => '2026-11-30 00:00:00' );
 		$this->assertSame( 1, $wpdb->insert( Schema::table( 'projects' ), $row ) );
 		$wpdb->suppress_errors( true );
 		$second = $wpdb->insert( Schema::table( 'projects' ), $row );
 		$wpdb->suppress_errors( false );
-		$this->assertFalse( $second, 'A second project with the key MW3 was allowed.' );
+		$this->assertFalse( $second, 'A second project with the key SHOP was allowed.' );
 	}
 
 	public function test_a_story_number_is_used_once_per_project() {

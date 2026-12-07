@@ -10,25 +10,25 @@ use Dispatch\Service\Projects;
 class Test_Projects extends Dispatch_TestCase {
 
 	public function test_the_owner_creates_a_project_and_the_history_says_who() {
-		$owner = $this->owner( 'battletech lead' );
-		$p     = Projects::create( $owner, 'mw3', 'MechWarrior 3', 'Rebuild of MW3.' );
+		$owner = $this->owner( 'example app lead' );
+		$p     = Projects::create( $owner, 'shop', 'Web Shop', 'Rebuild of SHOP.' );
 
-		$this->assertSame( 'MW3', $p['key'] );
-		$this->assertSame( 'MechWarrior 3', $p['name'] );
+		$this->assertSame( 'SHOP', $p['key'] );
+		$this->assertSame( 'Web Shop', $p['name'] );
 		$this->assertSame( 'active', $p['status'] );
 		$this->assertMatchesRegularExpression( '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $p['created_at'] );
 
-		$id      = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'MW3' );
+		$id      = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'SHOP' );
 		$history = History::for_object( 'project', $id );
 		$this->assertSame( array( 'created', 'name', 'description', 'private', 'member', 'standing_epic' ), array_column( $history, 'field' ) );
-		$this->assertSame( 'battletech lead', $history[0]['agent'] );
+		$this->assertSame( 'example app lead', $history[0]['agent'] );
 		$this->assertSame( (string) $owner->user_id, $history[0]['user_id'] );
 	}
 
 	public function test_a_member_creates_a_project_private_to_them() {
-		$p = Projects::create( $this->member(), 'MW3', 'MechWarrior 3' );
+		$p = Projects::create( $this->member(), 'SHOP', 'Web Shop' );
 		$this->assertTrue( $p['private'], 'A Dispatch user\'s new project is private to them (DSP-59).' );
-		$this->refused( 'forbidden', fn() => Projects::create( new \Dispatch\Actor( self::factory()->user->create( array( 'role' => 'subscriber' ) ), 'x' ), 'PM', 'Pirate\'s Moon' ) );
+		$this->refused( 'forbidden', fn() => Projects::create( new \Dispatch\Actor( self::factory()->user->create( array( 'role' => 'subscriber' ) ), 'x' ), 'PM', 'Price Monitor' ) );
 	}
 
 	public function test_project_keys_are_checked_and_used_once() {
@@ -38,67 +38,67 @@ class Test_Projects extends Dispatch_TestCase {
 		$this->refused( 'invalid', fn() => Projects::create( $owner, 'M', 'Too short' ) );
 		$this->refused( 'invalid', fn() => Projects::create( $owner, 'MW-3', 'Punctuation' ) );
 
-		Projects::create( $owner, 'MW3', 'MechWarrior 3' );
-		$e = $this->refused( 'project_exists', fn() => Projects::create( $owner, 'mw3', 'Again' ) );
+		Projects::create( $owner, 'SHOP', 'Web Shop' );
+		$e = $this->refused( 'project_exists', fn() => Projects::create( $owner, 'shop', 'Again' ) );
 		$this->assertSame( 409, $e->status );
 	}
 
 	public function test_an_unknown_project_names_the_ones_there_are() {
 		$owner = $this->owner();
-		Projects::create( $owner, 'MW3', 'MechWarrior 3' );
-		Projects::create( $owner, 'PM', "Pirate's Moon" );
-		$e = $this->refused( 'not_found', fn() => Projects::get( $owner, 'MW4' ) );
-		$this->assertSame( "There's no project MW4. Projects: MW3, PM.", $e->getMessage() );
+		Projects::create( $owner, 'SHOP', 'Web Shop' );
+		Projects::create( $owner, 'PM', "Price Monitor" );
+		$e = $this->refused( 'not_found', fn() => Projects::get( $owner, 'NOPE' ) );
+		$this->assertSame( "There's no project NOPE. Projects: PM, SHOP.", $e->getMessage() );
 		$this->assertSame( 404, $e->status );
 	}
 
 	public function test_list_gives_story_counts_by_status() {
 		global $wpdb;
 		$owner = $this->owner();
-		Projects::create( $owner, 'MW3', 'MechWarrior 3' );
-		Projects::create( $owner, 'PM', "Pirate's Moon" );
-		$mw3 = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'MW3' );
+		Projects::create( $owner, 'SHOP', 'Web Shop' );
+		Projects::create( $owner, 'PM', "Price Monitor" );
+		$shop = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'SHOP' );
 		foreach ( array( array( 1, 'inbox' ), array( 2, 'inbox' ), array( 3, 'active' ) ) as [ $n, $status ] ) {
-			$wpdb->insert( Schema::table( 'stories' ), array( 'project_id' => $mw3, 'number' => $n, 'title' => "S$n", 'body' => '', 'status' => $status, 'created_at' => Db::now(), 'updated_at' => Db::now() ) );
+			$wpdb->insert( Schema::table( 'stories' ), array( 'project_id' => $shop, 'number' => $n, 'title' => "S$n", 'body' => '', 'status' => $status, 'created_at' => Db::now(), 'updated_at' => Db::now() ) );
 		}
 		$list = Projects::list( $this->member() );
-		$this->assertSame( array( 'MW3', 'PM' ), array_column( $list, 'key' ) );
-		$this->assertSame( array( 'inbox' => 2, 'ready' => 0, 'active' => 1, 'paused' => 0, 'review' => 0, 'done' => 0, 'blocked' => 0, 'wontdo' => 0 ), $list[0]['counts'], 'Stories only, not the standing epic.' );
-		$this->assertSame( 0, array_sum( $list[1]['counts'] ), 'A new project has only its standing epic, and epics aren\'t counted.' );
-		$this->assertSame( \Dispatch\Workflow::STATUSES, array_keys( $list[1]['counts'] ) );
+		$this->assertSame( array( 'PM', 'SHOP' ), array_column( $list, 'key' ) );
+		$this->assertSame( array( 'inbox' => 2, 'ready' => 0, 'active' => 1, 'paused' => 0, 'review' => 0, 'done' => 0, 'blocked' => 0, 'wontdo' => 0 ), $list[1]['counts'], 'Stories only, not the standing epic.' );
+		$this->assertSame( 0, array_sum( $list[0]['counts'] ), 'A new project has only its standing epic, and epics aren\'t counted.' );
+		$this->assertSame( \Dispatch\Workflow::STATUSES, array_keys( $list[0]['counts'] ) );
 	}
 
 	public function test_a_member_keeps_the_description_current_but_the_name_is_the_owners() {
-		Projects::create( $this->owner(), 'MW3', 'MechWarrior 3', 'Old words.' );
-		$dev = $this->member( 'bt dev 2' );
+		Projects::create( $this->owner(), 'SHOP', 'Web Shop', 'Old words.' );
+		$dev = $this->member( 'app dev 2' );
 
-		$p = Projects::update( $dev, 'MW3', array( 'description' => 'New words.' ) );
+		$p = Projects::update( $dev, 'SHOP', array( 'description' => 'New words.' ) );
 		$this->assertSame( 'New words.', $p['description'] );
-		$id   = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'MW3' );
+		$id   = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'SHOP' );
 		$last = array_slice( History::for_object( 'project', $id ), -1 )[0];
-		$this->assertSame( array( 'description', 'Old words.', 'New words.', 'bt dev 2' ), array( $last['field'], $last['old_value'], $last['new_value'], $last['agent'] ) );
+		$this->assertSame( array( 'description', 'Old words.', 'New words.', 'app dev 2' ), array( $last['field'], $last['old_value'], $last['new_value'], $last['agent'] ) );
 
-		$this->refused( 'forbidden', fn() => Projects::update( $dev, 'MW3', array( 'name' => 'MW3 Rebuild' ) ) );
-		$this->refused( 'invalid', fn() => Projects::update( $dev, 'MW3', array( 'colour' => 'red' ) ) );
+		$this->refused( 'forbidden', fn() => Projects::update( $dev, 'SHOP', array( 'name' => 'SHOP Rebuild' ) ) );
+		$this->refused( 'invalid', fn() => Projects::update( $dev, 'SHOP', array( 'colour' => 'red' ) ) );
 	}
 
 	public function test_only_the_owner_turns_on_review_by_another_agent_and_the_history_says_so() {
-		$p = Projects::create( $this->owner(), 'MW3', 'MechWarrior 3' );
+		$p = Projects::create( $this->owner(), 'SHOP', 'Web Shop' );
 		$this->assertSame( array( false, true ), array( $p['review'], $p['one_agent'] ), 'A new project lets its agents close their own work.' );
 
-		$this->refused( 'forbidden', fn() => Projects::update( $this->member( 'bt dev 1' ), 'MW3', array( 'review' => true ) ) );
-		$this->assertFalse( Projects::get( $this->member(), 'MW3' )['review'], 'A member turned review on.' );
+		$this->refused( 'forbidden', fn() => Projects::update( $this->member( 'app dev 1' ), 'SHOP', array( 'review' => true ) ) );
+		$this->assertFalse( Projects::get( $this->member(), 'SHOP' )['review'], 'A member turned review on.' );
 
-		$lead = $this->owner( 'battletech lead' );
-		$this->assertTrue( Projects::update( $lead, 'MW3', array( 'review' => true ) )['review'] );
-		$id   = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'MW3' );
+		$lead = $this->owner( 'example app lead' );
+		$this->assertTrue( Projects::update( $lead, 'SHOP', array( 'review' => true ) )['review'] );
+		$id   = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'SHOP' );
 		$last = array_slice( History::for_object( 'project', $id ), -1 )[0];
-		$this->assertSame( array( 'one_agent', '1', '0', 'battletech lead' ), array( $last['field'], $last['old_value'], $last['new_value'], $last['agent'] ) );
+		$this->assertSame( array( 'one_agent', '1', '0', 'example app lead' ), array( $last['field'], $last['old_value'], $last['new_value'], $last['agent'] ) );
 
-		$this->assertFalse( Projects::update( $lead, 'MW3', array( 'review' => false ) )['review'] );
-		$this->assertTrue( Projects::update( $lead, 'MW3', array( 'one_agent' => false ) )['review'], 'The old name still works, reversed.' );
+		$this->assertFalse( Projects::update( $lead, 'SHOP', array( 'review' => false ) )['review'] );
+		$this->assertTrue( Projects::update( $lead, 'SHOP', array( 'one_agent' => false ) )['review'], 'The old name still works, reversed.' );
 		$this->assertTrue( Projects::list( $lead )[0]['review'] );
-		$this->assertTrue( Projects::create( $lead, 'BT', 'BattleTech', '', null, true )['review'], 'Made with review on.' );
+		$this->assertTrue( Projects::create( $lead, 'APP', 'Example App', '', null, true )['review'], 'Made with review on.' );
 	}
 
 	/** A project's own owner, its maker, turns review on or off for it, and only for it (DSP-151). */
@@ -106,10 +106,10 @@ class Test_Projects extends Dispatch_TestCase {
 		$veronica = $this->member( 'ww lead' );
 		$this->assertTrue( Projects::create( $veronica, 'WW', 'Wide world', '', false, true )['review'], 'Made with review on by its maker.' );
 		$this->assertFalse( Projects::update( $veronica, 'WW', array( 'review' => false ) )['review'] );
-		$this->assertTrue( Projects::update( $veronica, 'WW', array( 'review' => true ) )['review'], 'Its maker turns it on, as WWK\'s owner asked.' );
+		$this->assertTrue( Projects::update( $veronica, 'WW', array( 'review' => true ) )['review'], 'Its maker turns it on, as WIKI\'s owner asked.' );
 
 		$other = $this->member( 'mc lead' );
-		Projects::create( $other, 'MC', 'Mech campaigns', '', false );
+		Projects::create( $other, 'MC', 'Mail campaigns', '', false );
 		$e = $this->refused( 'forbidden', fn() => Projects::update( $veronica, 'MC', array( 'review' => true ) ) );
 		$this->assertStringContainsString( 'Only the person who made MC (or the owner) can turn review by another agent on or off', $e->getMessage() );
 		$this->refused( 'forbidden', fn() => Projects::update( $other, 'WW', array( 'one_agent' => true ) ) );
@@ -121,10 +121,10 @@ class Test_Projects extends Dispatch_TestCase {
 	}
 
 	public function test_an_update_that_changes_nothing_writes_no_history() {
-		Projects::create( $this->owner(), 'MW3', 'MechWarrior 3', 'Same.' );
-		$id     = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'MW3' );
+		Projects::create( $this->owner(), 'SHOP', 'Web Shop', 'Same.' );
+		$id     = (int) Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'SHOP' );
 		$before = count( History::for_object( 'project', $id ) );
-		Projects::update( $this->member(), 'MW3', array( 'description' => 'Same.' ) );
+		Projects::update( $this->member(), 'SHOP', array( 'description' => 'Same.' ) );
 		$this->assertCount( $before, History::for_object( 'project', $id ) );
 	}
 
@@ -137,9 +137,9 @@ class Test_Projects extends Dispatch_TestCase {
 		} );
 		global $wpdb;
 		$wpdb->suppress_errors( true );
-		$e = $this->refused( 'database', fn() => Projects::create( $this->owner(), 'MW3', 'MechWarrior 3' ) );
+		$e = $this->refused( 'database', fn() => Projects::create( $this->owner(), 'SHOP', 'Web Shop' ) );
 		$wpdb->suppress_errors( false );
 		$this->assertStringContainsString( 'Nothing was saved', $e->getMessage() );
-		$this->assertNull( Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'MW3' ), 'The project was saved without its history.' );
+		$this->assertNull( Db::value( 'SELECT id FROM {projects} WHERE pkey = %s', 'SHOP' ), 'The project was saved without its history.' );
 	}
 }

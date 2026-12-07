@@ -16,9 +16,9 @@ class Test_Epic_Close extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->omar = $this->owner( 'mc1 lead' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns' );
-		$this->dev = $this->member( 'mc1 dev 1' );
+		$this->omar = $this->owner( 'app lead' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns' );
+		$this->dev = $this->member( 'app dev 1' );
 		Stories::add( $this->omar, 'MC', 'The radar', '', 'epic' ); // MC-1
 		Estimates::triage( $this->omar, 'MC-1', 'epic', 'All of the radar.', '', '', '' );
 	}
@@ -57,7 +57,7 @@ class Test_Epic_Close extends Dispatch_TestCase {
 		$this->assertNotNull( Stories::get( $this->omar, 'MC-1' )['closed_at'] );
 		$this->assertSame( 'All its stories are done: Ready to Done.', $this->last_line( 'MC-1' ) );
 		$h = Db::row( "SELECT agent, old_value, new_value FROM {history} WHERE object_id = %d AND field = 'status' ORDER BY id DESC LIMIT 1", (int) Stories::row( $this->omar, 'MC-1' )['id'] );
-		$this->assertSame( array( 'mc1 lead', 'ready', 'done' ), array( $h['agent'], $h['old_value'], $h['new_value'] ), 'Recorded by the agent whose move finished it.' );
+		$this->assertSame( array( 'app lead', 'ready', 'done' ), array( $h['agent'], $h['old_value'], $h['new_value'] ), 'Recorded by the agent whose move finished it.' );
 	}
 
 	public function test_only_won_t_do_pieces_or_none_leave_it_open_and_the_standing_epic_never_closes() {

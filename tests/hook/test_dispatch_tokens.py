@@ -49,13 +49,13 @@ class Server(http.server.BaseHTTPRequestHandler):
     activity = {}
     core = {}  # the core_memory tool's list (DSP-168); empty: no answer to show
 
-    named = {"project": "BT", "name": "BT dev 2"}
+    named = {"project": "APP", "name": "APP dev 2"}
 
-    filed = {"project": "BT", "done": ["plain.md: kept as m3 (preference) in your Dispatch memory."], "text": "<!-- dispatch-memory: x -->\n# Memory\nm3\n"}
-    memory = {"project": "BT", "text": "<!-- dispatch-memory: x -->\n# Memory\n"}
+    filed = {"project": "APP", "done": ["plain.md: kept as m3 (preference) in your Dispatch memory."], "text": "<!-- dispatch-memory: x -->\n# Memory\nm3\n"}
+    memory = {"project": "APP", "text": "<!-- dispatch-memory: x -->\n# Memory\n"}
 
     gets = []
-    answer = {"project": "BT", "text": "Dispatch: BT (BattleTech). Next step: take BT-7."}
+    answer = {"project": "APP", "text": "Dispatch: APP (Example App). Next step: take APP-7."}
 
     brief_agents = []
 
@@ -121,61 +121,61 @@ class DispatchShare:
 
     def test_the_skill_tools_and_calls_before_the_first_check_out_count_once(self):
         self.write(self.transcript, self.session_start() + [
-            use("b", "mcp__dispatch__get_briefing", {"project": "BT"}), result("b", self.JSON),
+            use("b", "mcp__dispatch__get_briefing", {"project": "APP"}), result("b", self.JSON),
             use("o", "Bash", {"command": "ls"}), result("o", "x" * 50000),  # not Dispatch's
         ])
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, [use("r", "Read", {"file_path": "/Users/x/.claude/skills/dispatch/lead.md"}),
                                      result("r", "q" * 7600)])
-        self.run_hook("check_in", self.story("BT-7", "paused"))
+        self.run_hook("check_in", self.story("APP-7", "paused"))
         # skill 1,000 + lead.md 2,000 (prose); whoami definition ~1,000 + instructions 1,000; the briefing ~1,000 plus
         # its call (~20): about 6,000 in all, nothing from the other server or the Bash call.
         self.assertTrue(5900 <= self.sent() <= 6200, self.sent())
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        self.write(self.transcript, [use("l", "mcp__dispatch__log_work", {"key": "BT-7", "body": "y" * 2880}), result("l", "{}")])
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.write(self.transcript, [use("l", "mcp__dispatch__log_work", {"key": "APP-7", "body": "y" * 2880}), result("l", "{}")])
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertTrue(990 <= self.sent() <= 1050, f"The skill and briefing counted again: {self.sent()}")
 
     def test_a_result_written_after_the_check_in_counts_at_the_next_one(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        self.write(self.transcript, [use("c", "mcp__dispatch__check_in", {"key": "BT-7"})])
-        self.run_hook("check_in", self.story("BT-7", "paused"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.write(self.transcript, [use("c", "mcp__dispatch__check_in", {"key": "APP-7"})])
+        self.run_hook("check_in", self.story("APP-7", "paused"))
         self.write(self.transcript, [result("c", self.JSON)])
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertTrue(990 <= self.sent() <= 1030, self.sent())
 
     def test_copies_of_a_call_count_once(self):
-        call, res = use("b", "mcp__dispatch__get_briefing", {"project": "BT"}), result("b", self.JSON)
+        call, res = use("b", "mcp__dispatch__get_briefing", {"project": "APP"}), result("b", self.JSON)
         blob = json.dumps(dict(json.loads(call), type="api-request-blob"))  # the request log repeats the conversation
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, [call, call, res, blob, json.dumps(dict(json.loads(res), type="api-request-blob")), res])
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertTrue(990 <= self.sent() <= 1030, self.sent())
 
     def test_a_line_still_being_written_is_read_whole_next_time(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        line = use("w", "mcp__dispatch__log_work", {"key": "BT-7", "body": "y" * 2880})
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        line = use("w", "mcp__dispatch__log_work", {"key": "APP-7", "body": "y" * 2880})
         with open(self.transcript, "a") as f:
             f.write(line[:100])  # half written when the check-in comes
-        self.run_hook("check_in", self.story("BT-7", "paused"))
+        self.run_hook("check_in", self.story("APP-7", "paused"))
         self.assertEqual(0, self.sent())
         with open(self.transcript, "a") as f:
             f.write(line[100:] + "\n")
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertTrue(990 <= self.sent() <= 1030, self.sent())
 
     def test_subagents_count_with_the_session_and_a_helper_counts_its_own(self):
         self.subagents(a=[], b=[])
-        self.run_hook("check_out", self.story("BT-7", "active"), helper="dev 1", agent_id="a")
-        self.subagents(a=[use("h", "mcp__dispatch__get_story", {"key": "BT-7"}), result("h", self.JSON)],
-                       b=[use("g", "mcp__dispatch__get_story", {"key": "BT-8"}), result("g", self.JSON * 3)])
-        self.run_hook("check_in", self.story("BT-7", "review"), helper="dev 1", agent_id="a")
+        self.run_hook("check_out", self.story("APP-7", "active"), helper="dev 1", agent_id="a")
+        self.subagents(a=[use("h", "mcp__dispatch__get_story", {"key": "APP-7"}), result("h", self.JSON)],
+                       b=[use("g", "mcp__dispatch__get_story", {"key": "APP-8"}), result("g", self.JSON * 3)])
+        self.run_hook("check_in", self.story("APP-7", "review"), helper="dev 1", agent_id="a")
         self.assertTrue(990 <= self.sent() <= 1030, self.sent())
         self.assertEqual("s1", Server.calls[-1][3]["session"], "A helper's session is the session it runs in.")
-        self.run_hook("check_out", self.story("BT-7", "active"))  # the lead: its session and helper b, not a again
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_out", self.story("APP-7", "active"))  # the lead: its session and helper b, not a again
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertTrue(2990 <= self.sent() <= 3040, self.sent())
 
 
@@ -188,15 +188,15 @@ class HookTest(DispatchShare, unittest.TestCase):
         Server.activity = {}
         Server.core = {}
         Server.client_files, Server.client_sha, Server.client_headers, Server.client_gets = {}, {}, [], []
-        Server.answer = {"project": "BT", "text": "Dispatch: BT (BattleTech). Next step: take BT-7."}
-        Server.memory = {"project": "BT", "text": "<!-- dispatch-memory: x -->\n# Memory\n"}
+        Server.answer = {"project": "APP", "text": "Dispatch: APP (Example App). Next step: take APP-7."}
+        Server.memory = {"project": "APP", "text": "<!-- dispatch-memory: x -->\n# Memory\n"}
         self.transcript = os.path.join(self.home, "s1.jsonl")
         open(self.transcript, "w").close()
 
     def tearDown(self):
         self.srv.shutdown()
 
-    def run_hook(self, tool, response, transcript=None, agent="bt dev 1", helper=None, agent_id=None, key="a2V5", session=None, server="dispatch"):
+    def run_hook(self, tool, response, transcript=None, agent="app dev 1", helper=None, agent_id=None, key="a2V5", session=None, server="dispatch"):
         env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY=key, DISPATCH_AGENT=agent or "",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         if key is None:
@@ -204,7 +204,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         if agent is None:
             del env["DISPATCH_AGENT"]  # a session started with plain `claude`
         event = {"tool_name": f"mcp__{server}__" + tool, "transcript_path": transcript or self.transcript, "tool_response": response,
-                 "tool_input": {"key": "BT-7"} if helper is None else {"key": "BT-7", "helper": helper}}
+                 "tool_input": {"key": "APP-7"} if helper is None else {"key": "APP-7", "helper": helper}}
         if agent_id:
             event["agent_id"] = agent_id  # Claude Code adds it to the hook input of a call made inside a subagent
         if session:
@@ -226,25 +226,25 @@ class HookTest(DispatchShare, unittest.TestCase):
 
     def test_counts_each_reply_once_from_check_out_to_check_in(self):
         self.write(self.transcript, reply("m0", "2020-01-01T00:00:00Z", 999, 999, 999, 999))  # before the check-out
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 10, 100, 1000, 50, copies=3)
                    + reply("m2", "2099-01-01T00:00:01Z", 1, 20, 2000, 0, model="claude-haiku-5-5"))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         path, auth, agent, sent = Server.calls[0]
         self.assertEqual("/wp-json/wp-abilities/v1/abilities/dispatch/record-tokens/run", path)
-        self.assertEqual(("Basic a2V5", "bt dev 1"), (auth, agent))
-        self.assertEqual({"key": "BT-7", "input": 11, "output": 120, "cache_read": 3000, "cache_write": 50,
+        self.assertEqual(("Basic a2V5", "app dev 1"), (auth, agent))
+        self.assertEqual({"key": "APP-7", "input": 11, "output": 120, "cache_read": 3000, "cache_write": 50,
                           "models": "claude-opus-5-5,claude-haiku-5-5", "uncertain": False, "dispatch": 0, "session": "s1",
                           "busy_seconds": 1}, sent)
         self.assertEqual({}, self.marks())
 
     def test_tools_under_the_dsp_name_count_like_the_old_name_s(self):
-        self.run_hook("check_out", self.story("BT-7", "active"), server="dsp")
+        self.run_hook("check_out", self.story("APP-7", "active"), server="dsp")
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 10, 100, 1000, 50)
-                   + [use("d", "mcp__dsp__log_work", {"key": "BT-7", "body": "y" * 2880}), result("d", "{}")])
-        self.run_hook("check_in", self.story("BT-7", "review"), server="dsp")
+                   + [use("d", "mcp__dsp__log_work", {"key": "APP-7", "body": "y" * 2880}), result("d", "{}")])
+        self.run_hook("check_in", self.story("APP-7", "review"), server="dsp")
         sent = Server.calls[0][3]
-        self.assertEqual(("BT-7", 10, 100), (sent["key"], sent["input"], sent["output"]), "The server is dsp since DSP-145.")
+        self.assertEqual(("APP-7", 10, 100), (sent["key"], sent["input"], sent["output"]), "The server is dsp since DSP-145.")
         self.assertGreater(sent["dispatch"], 900, "A dsp call is Dispatch's share.")
         self.assertEqual({}, self.marks())
 
@@ -253,52 +253,52 @@ class HookTest(DispatchShare, unittest.TestCase):
         return [{"type": "text", "text": json.dumps(dict({"key": key, "status": status}, **extra))}]
 
     def test_a_review_is_its_own_stretch_counted_up_to_when_dispatch_closed_it(self):
-        self.run_hook("check_out", self.answer("BT-7", "active", reviewing="open"))  # held by another agent
-        self.assertEqual({"bt dev 1|review"}, set(self.marks()), "A review mark, not a check-out of the story.")
+        self.run_hook("check_out", self.answer("APP-7", "active", reviewing="open"))  # held by another agent
+        self.assertEqual({"app dev 1|review"}, set(self.marks()), "A review mark, not a check-out of the story.")
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 10, 100, 1000, 50)
                    + reply("m2", "2099-01-02T00:00:00Z", 999, 999, 999, 999))  # after Dispatch closed it
-        closed = [{"key": "BT-7", "since": "2026-01-01T00:00:00Z", "until": "2099-01-01T12:00:00Z"}]
-        self.run_hook("check_in", self.answer("BT-7", "active", reviewing="closed", reviews_closed=closed))
+        closed = [{"key": "APP-7", "since": "2026-01-01T00:00:00Z", "until": "2099-01-01T12:00:00Z"}]
+        self.run_hook("check_in", self.answer("APP-7", "active", reviewing="closed", reviews_closed=closed))
         self.assertEqual(1, len(Server.calls))
         sent = Server.calls[0][3]
         self.assertEqual((True, 10, 100, 1000, 50), (sent["review"], sent["input"], sent["output"], sent["cache_read"], sent["cache_write"]))
         self.assertEqual({}, self.marks(), "The review is sent; the story's own check-in isn't touched.")
 
     def test_a_review_closed_by_the_next_check_out_is_sent_and_the_check_out_marked(self):
-        self.run_hook("check_out", self.answer("BT-7", "review", reviewing="open"))
+        self.run_hook("check_out", self.answer("APP-7", "review", reviewing="open"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 5, 5, 5, 5))
-        closed = [{"key": "BT-7", "since": "2026-01-01T00:00:00Z", "until": "2099-01-01T12:00:00Z"}]
-        self.run_hook("check_out", self.answer("BT-9", "active", reviews_closed=closed))
-        self.assertEqual((True, "BT-7", 5), (Server.calls[0][3]["review"], Server.calls[0][3]["key"], Server.calls[0][3]["input"]))
-        self.assertEqual({"bt dev 1|BT-9"}, set(self.marks()), "The new story's stretch starts.")
-        self.run_hook("check_in", self.story("BT-9", "review"))
+        closed = [{"key": "APP-7", "since": "2026-01-01T00:00:00Z", "until": "2099-01-01T12:00:00Z"}]
+        self.run_hook("check_out", self.answer("APP-9", "active", reviews_closed=closed))
+        self.assertEqual((True, "APP-7", 5), (Server.calls[0][3]["review"], Server.calls[0][3]["key"], Server.calls[0][3]["input"]))
+        self.assertEqual({"app dev 1|APP-9"}, set(self.marks()), "The new story's stretch starts.")
+        self.run_hook("check_in", self.story("APP-9", "review"))
         self.assertNotIn("review", Server.calls[1][3], "The story's own stretch is the dev's.")
 
-    def read_story(self, key, agent="bt dev 1"):
+    def read_story(self, key, agent="app dev 1"):
         self.event({"hook_event_name": "PreToolUse", "tool_name": "mcp__dispatch__get_story", "tool_input": {"key": key}}, agent=agent)
 
     def test_a_review_opened_by_reading_is_measured_from_the_read_to_when_dispatch_closed_it(self):
         self.write(self.transcript, reply("m0", "2099-01-01T01:00:00Z", 7, 7, 7, 7))  # before the read
-        self.read_story("bt-8")
+        self.read_story("app-8")
         self.assertFalse(os.path.exists(os.path.join(self.home, ".config", "dispatch", "token-marks.json")), "A read is no stretch of its own: most open nothing.")
         self.write(self.transcript, reply("m1", "2099-01-01T01:00:00Z", 10, 100, 1000, 50)
                    + reply("m2", "2099-01-02T00:00:00Z", 999, 999, 999, 999))  # after Dispatch closed it
-        self.read_story("BT-8")  # read again later: measured from the first read
-        closed = [{"key": "BT-8", "since": "2099-01-01T00:30:00Z", "until": "2099-01-01T12:00:00Z", "auto": True}]
-        self.run_hook("check_out", self.answer("BT-9", "active", reviews_closed=closed))
+        self.read_story("APP-8")  # read again later: measured from the first read
+        closed = [{"key": "APP-8", "since": "2099-01-01T00:30:00Z", "until": "2099-01-01T12:00:00Z", "auto": True}]
+        self.run_hook("check_out", self.answer("APP-9", "active", reviews_closed=closed))
         sent = [c[3] for c in Server.calls if c[0].endswith("/record-tokens/run")]
-        self.assertEqual([(True, "BT-8", 10, 100, 1000, 50)], [(x["review"], x["key"], x["input"], x["output"], x["cache_read"], x["cache_write"]) for x in sent])
-        self.assertEqual({"bt dev 1|BT-9"}, set(self.marks()), "The check-out's own stretch starts as usual.")
-        self.run_hook("check_in", self.answer("BT-9", "paused", reviews_closed=closed))
+        self.assertEqual([(True, "APP-8", 10, 100, 1000, 50)], [(x["review"], x["key"], x["input"], x["output"], x["cache_read"], x["cache_write"]) for x in sent])
+        self.assertEqual({"app dev 1|APP-9"}, set(self.marks()), "The check-out's own stretch starts as usual.")
+        self.run_hook("check_in", self.answer("APP-9", "paused", reviews_closed=closed))
         self.assertEqual(1, len([c for c in Server.calls if c[0].endswith("/record-tokens/run") and c[3].get("review")]), "Sent once.")
 
     def test_a_review_opened_by_reading_never_takes_the_check_out_review_s_mark(self):
-        self.run_hook("check_out", self.answer("BT-7", "active", reviewing="open"))
+        self.run_hook("check_out", self.answer("APP-7", "active", reviewing="open"))
         self.write(self.transcript, reply("m1", "2099-01-01T01:00:00Z", 5, 5, 5, 5))
-        closed = [{"key": "BT-7", "since": "2099-01-01T00:30:00Z", "until": "2099-01-01T12:00:00Z", "auto": True}]
-        self.run_hook("check_in", self.answer("BT-5", "paused", reviews_closed=closed))
+        closed = [{"key": "APP-7", "since": "2099-01-01T00:30:00Z", "until": "2099-01-01T12:00:00Z", "auto": True}]
+        self.run_hook("check_in", self.answer("APP-5", "paused", reviews_closed=closed))
         self.assertEqual([], Server.calls, "No read noted for it: nothing to send, never a guess.")
-        self.assertEqual({"bt dev 1|review"}, set(self.marks()), "The review opened with check_out goes on.")
+        self.assertEqual({"app dev 1|review"}, set(self.marks()), "The review opened with check_out goes on.")
 
     # Test runs (DSP-120): the Bash calls that ran a test command, timed from the call to its result.
 
@@ -313,7 +313,7 @@ class HookTest(DispatchShare, unittest.TestCase):
 
     def test_the_stretch_s_test_runs_are_timed_and_sent_with_it(self):
         self.write(self.transcript, [self.bash("t0", "2020-01-01T00:00:00Z", "bin/test"), self.bash_result("t0", "2020-01-01T00:09:00Z")])  # before the check-out
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, [
             self.bash("t1", "2099-01-01T00:00:00Z", "cd src && SECRET=x bin/test --filter Test_Area"),
             self.bash_result("t1", "2099-01-01T00:00:42Z", "Exit code 1\nFAILURES!", failed=True),
@@ -333,7 +333,7 @@ class HookTest(DispatchShare, unittest.TestCase):
             self.bash_result("t9", "2099-01-01T00:38:00Z"),
             self.bash("t7", "2099-01-01T00:40:00Z", "bin/test"),  # still running at the check-in: no result yet
         ])
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertEqual([
             {"command": "bin/test --filter Test_Area", "seconds": 42, "whole": False, "passed": False, "at": "2099-01-01T00:00:00Z"},
             {"command": "bin/test", "seconds": 600, "whole": True, "passed": None, "at": "2099-01-01T00:02:00Z"},
@@ -353,7 +353,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         return [c[3] for c in Server.calls if c[0].endswith("/report-test-run/run")]
 
     def test_a_background_run_is_timed_to_its_completion_notice_and_reported_on_its_own(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, [
             self.bash("toolu_b1", "2099-01-01T00:00:00Z", "bin/test", background=True),
             self.bash_result("toolu_b1", "2099-01-01T00:00:01Z", "Command running in background with ID: bx1. Output is being written to: /tmp/x"),
@@ -363,29 +363,29 @@ class HookTest(DispatchShare, unittest.TestCase):
             self.bash_result("toolu_b3", "2099-01-01T00:02:01Z", "Command running in background with ID: bx3."),
         ] + self.notice("toolu_b1", "2099-01-01T00:48:00Z", code=1) + self.notice("toolu_b2", "2099-01-01T00:05:00Z", code=0)
           + self.notice("toolu_b3", "2099-01-01T00:06:00Z"))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertNotIn("tests", [c for c in Server.calls if c[0].endswith("/record-tokens/run")][0][3], "Not with the stretch's own runs.")
         self.assertEqual([
-            {"key": "BT-7", "source": "background", "id": "toolu_b1", "command": "bin/test", "whole": True,
+            {"key": "APP-7", "source": "background", "id": "toolu_b1", "command": "bin/test", "whole": True,
              "started_at": "2099-01-01T00:00:00Z", "ended_at": "2099-01-01T00:48:00Z", "passed": False},
-            {"key": "BT-7", "source": "background", "id": "toolu_b2", "command": "bin/test --filter Test_Area", "whole": False,
+            {"key": "APP-7", "source": "background", "id": "toolu_b2", "command": "bin/test --filter Test_Area", "whole": False,
              "started_at": "2099-01-01T00:01:00Z", "ended_at": "2099-01-01T00:05:00Z", "passed": True},
         ], sorted(self.reported(), key=lambda r: r["id"]))
-        self.assertEqual("bt dev 1", Server.calls[-1][2])
+        self.assertEqual("app dev 1", Server.calls[-1][2])
 
     def test_a_background_run_still_going_at_the_check_in_is_sent_when_its_notice_comes(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, [
             self.bash("toolu_s1", "2099-01-01T00:00:00Z", "cd x && python3 -m pytest", background=True),
             self.bash_result("toolu_s1", "2099-01-01T00:00:01Z", "Command running in background with ID: bs1."),
         ])
-        self.run_hook("check_in", self.story("BT-7", "paused"))
+        self.run_hook("check_in", self.story("APP-7", "paused"))
         self.assertEqual([], self.reported())
-        self.run_hook("check_out", self.story("BT-9", "active"))
+        self.run_hook("check_out", self.story("APP-9", "active"))
         self.assertEqual([], self.reported(), "Not finished yet: still kept.")
         self.write(self.transcript, self.notice("toolu_s1", "2099-01-01T04:48:00Z", code=0))
-        self.run_hook("check_in", self.story("BT-9", "review"))
-        self.assertEqual([{"key": "BT-7", "source": "background", "id": "toolu_s1", "command": "python3 -m pytest", "whole": True,
+        self.run_hook("check_in", self.story("APP-9", "review"))
+        self.assertEqual([{"key": "APP-7", "source": "background", "id": "toolu_s1", "command": "python3 -m pytest", "whole": True,
                            "started_at": "2099-01-01T00:00:00Z", "ended_at": "2099-01-01T04:48:00Z", "passed": True}], self.reported(),
                          "Sent for the story it ran for, at the next check-in that sees it end.")
         with open(os.path.join(self.home, ".config", "dispatch", "pending-test-runs.json")) as f:
@@ -394,7 +394,7 @@ class HookTest(DispatchShare, unittest.TestCase):
     # The clock survives restarts (DSP-132).
 
     def hook_event(self, name, transcript, session, cwd=None, **extra):
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         event = dict({"hook_event_name": name, "session_id": session, "transcript_path": transcript, "cwd": cwd or self.home}, **extra)
         r = subprocess.run([sys.executable, SCRIPT], input=json.dumps(event), text=True, env=env, capture_output=True, timeout=30)
@@ -405,30 +405,30 @@ class HookTest(DispatchShare, unittest.TestCase):
         return [c[3] for c in Server.calls if c[0].endswith("/activity/run")]
 
     def test_a_new_session_resumes_the_held_story_says_so_and_its_tokens_count_without_being_uncertain(self):
-        Server.answer = {"project": "BT", "text": "Dispatch: BT."}
-        Server.activity = {"resumed": ["BT-7"], "paused": [], "lines": ["You still hold BT-7; clock resumed."]}
-        repo = self.repo(dispatch_file="BT\n")
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        Server.answer = {"project": "APP", "text": "Dispatch: APP."}
+        Server.activity = {"resumed": ["APP-7"], "paused": [], "lines": ["You still hold APP-7; clock resumed."]}
+        repo = self.repo(dispatch_file="APP\n")
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
         new = os.path.join(self.home, "s2.jsonl")
         self.write(new, reply("n0", "2099-01-01T00:30:00Z", 50, 50, 50, 50))  # before the hook saw this session start
         out = self.hook_event("SessionStart", new, "s2", cwd=repo, source="startup")
-        self.assertIn("Dispatch: BT.\nYou still hold BT-7; clock resumed.\nA subagent you start", out)
-        self.assertEqual([{"project": "BT", "start": True}], self.activity_calls())
+        self.assertIn("Dispatch: APP.\nYou still hold APP-7; clock resumed.\nA subagent you start", out)
+        self.assertEqual([{"project": "APP", "start": True}], self.activity_calls())
         self.write(new, reply("n1", "2099-01-01T01:00:00Z", 2, 2, 2, 2))
-        self.run_hook("check_in", self.story("BT-7", "review"), transcript=new)
+        self.run_hook("check_in", self.story("APP-7", "review"), transcript=new)
         sent = [c[3] for c in Server.calls if c[0].endswith("/record-tokens/run")][0]
         self.assertEqual((3, False), (sent["input"], sent["uncertain"]), "Both sessions' work from where each joined, and known, not uncertain.")
 
     def test_a_compaction_says_the_session_is_working_but_never_resumes_so_a_quiet_stretch_before_it_stays_counted(self):
-        Server.answer = {"project": "BT", "text": "Dispatch: BT."}
-        Server.activity = {"resumed": ["BT-7"], "paused": [], "lines": ["You still hold BT-7; clock resumed."]}
-        repo = self.repo(dispatch_file="BT\n")
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        Server.answer = {"project": "APP", "text": "Dispatch: APP."}
+        Server.activity = {"resumed": ["APP-7"], "paused": [], "lines": ["You still hold APP-7; clock resumed."]}
+        repo = self.repo(dispatch_file="APP\n")
+        self.run_hook("check_out", self.story("APP-7", "active"))
         Server.calls.clear()
         out = self.hook_event("SessionStart", self.transcript, "s1", cwd=repo, source="compact")
-        self.assertEqual([{"project": "BT"}], self.activity_calls(), "The same session going on: no start, so no gap is cut.")
-        self.assertNotIn("You still hold BT-7", out)
+        self.assertEqual([{"project": "APP"}], self.activity_calls(), "The same session going on: no start, so no gap is cut.")
+        self.assertNotIn("You still hold APP-7", out)
         with open(os.path.join(self.home, ".config", "dispatch", "token-marks.json")) as f:
             marks = json.load(f)
         self.assertEqual([], [m for m in marks.values() if m.get("joined")], "Its own transcript, not a new one to join.")
@@ -438,8 +438,8 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.assertEqual([], self.activity_calls(), "Remembered as working: the next edit within ten minutes says nothing.")
 
     def test_edits_say_the_session_is_working_at_most_every_ten_minutes_and_its_end_says_so_too(self):
-        Server.answer = {"project": "BT", "text": "Dispatch: BT."}
-        repo = self.repo(dispatch_file="BT\n")
+        Server.answer = {"project": "APP", "text": "Dispatch: APP."}
+        repo = self.repo(dispatch_file="APP\n")
         edit = lambda session="s1": self.hook_event("PostToolUse", self.transcript, session, cwd=repo, tool_name="Edit",
                                                tool_input={"file_path": os.path.join(repo, "x.py")}, tool_response={})
         edit()
@@ -456,32 +456,32 @@ class HookTest(DispatchShare, unittest.TestCase):
             json.dump(seen, f)
         edit()
         edit()
-        self.assertEqual([{"project": "BT"}], self.activity_calls(), "Once in ten minutes.")
+        self.assertEqual([{"project": "APP"}], self.activity_calls(), "Once in ten minutes.")
         self.hook_event("SessionEnd", self.transcript, "s1", cwd=repo, reason="exit")
-        self.assertEqual([{"project": "BT"}, {"project": "BT"}], self.activity_calls(), "And at its end, whenever that is.")
+        self.assertEqual([{"project": "APP"}, {"project": "APP"}], self.activity_calls(), "And at its end, whenever that is.")
 
     def test_a_stretch_without_test_runs_sends_none(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertNotIn("tests", Server.calls[0][3])
 
     def test_a_review_s_test_runs_go_with_the_review(self):
-        self.run_hook("check_out", self.answer("BT-7", "review", reviewing="open"))
+        self.run_hook("check_out", self.answer("APP-7", "review", reviewing="open"))
         self.write(self.transcript, [self.bash("t1", "2099-01-01T00:00:00Z", "bin/test"), self.bash_result("t1", "2099-01-01T00:05:00Z"),
                                      self.bash("t2", "2099-01-01T13:00:00Z", "bin/test"), self.bash_result("t2", "2099-01-01T13:01:00Z")])  # after it closed
-        closed = [{"key": "BT-7", "since": "2026-01-01T00:00:00Z", "until": "2099-01-01T12:00:00Z"}]
-        self.run_hook("check_in", self.answer("BT-7", "active", reviewing="closed", reviews_closed=closed))
+        closed = [{"key": "APP-7", "since": "2026-01-01T00:00:00Z", "until": "2099-01-01T12:00:00Z"}]
+        self.run_hook("check_in", self.answer("APP-7", "active", reviewing="closed", reviews_closed=closed))
         sent = Server.calls[0][3]
         self.assertEqual((True, [300]), (sent["review"], [r["seconds"] for r in json.loads(sent["tests"])]))
 
     def test_the_project_s_own_test_commands_come_from_its_session_briefing(self):
-        Server.answer = {"project": "BT", "text": "Dispatch: BT.", "test_commands": ["make check"]}
-        self.compaction("SessionStart", source="startup", cwd=self.repo(dispatch_file="BT\n"))
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        Server.answer = {"project": "APP", "text": "Dispatch: APP.", "test_commands": ["make check"]}
+        self.compaction("SessionStart", source="startup", cwd=self.repo(dispatch_file="APP\n"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, [self.bash("t1", "2099-01-01T00:00:00Z", "make check"), self.bash_result("t1", "2099-01-01T00:00:30Z"),
                                      self.bash("t2", "2099-01-01T00:01:00Z", "bin/test"), self.bash_result("t2", "2099-01-01T00:02:00Z")])
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         sent = [c[3] for c in Server.calls if c[0].endswith("/record-tokens/run")][0]
         self.assertEqual(["make check"], [r["command"] for r in json.loads(sent["tests"])], "Its own commands, not the usual ones.")
 
@@ -505,33 +505,33 @@ class HookTest(DispatchShare, unittest.TestCase):
             self.assertEqual(want, h.test_segment(command, c), command)
 
     def test_cache_writes_to_the_1_hour_cache_are_sent_apart(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 50, hour=40)
                    + reply("m2", "2099-01-01T00:00:01Z", 1, 1, 1, 30, hour=0) + reply("m3", "2099-01-01T00:00:02Z", 1, 1, 1, 0))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertEqual((80, 40), (Server.calls[0][3]["cache_write"], Server.calls[0][3]["cache_write_1h"]))
 
     def test_without_the_kinds_the_1_hour_part_is_not_sent(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 50, hour=40) + reply("m2", "2099-01-01T00:00:01Z", 1, 1, 1, 30))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertEqual(80, Server.calls[0][3]["cache_write"])
         self.assertNotIn("cache_write_1h", Server.calls[0][3], "A guess would look measured.")
 
     def test_subagent_transcripts_count(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         sub = os.path.join(self.home, "s1", "subagents")
         os.makedirs(sub)
         self.write(os.path.join(sub, "agent-a.jsonl"), reply("x1", "2099-01-01T00:00:00Z", 5, 5, 5, 5))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
-        self.run_hook("check_in", self.story("BT-7", "paused"))
+        self.run_hook("check_in", self.story("APP-7", "paused"))
         self.assertEqual((6, 6), (Server.calls[0][3]["input"], Server.calls[0][3]["output"]))
 
     def test_busy_time_is_the_short_gaps_between_entries_of_every_transcript(self):
         user = lambda at: json.dumps({"type": "user", "timestamp": at, "message": {"role": "user", "content": "go on"}})
         self.write(self.transcript, [user("2020-01-01T00:00:00Z")])  # before the check-out: not this stretch
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        since = dt.datetime.fromisoformat(self.marks()["bt dev 1|BT-7"]["since"].replace("Z", "+00:00"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        since = dt.datetime.fromisoformat(self.marks()["app dev 1|APP-7"]["since"].replace("Z", "+00:00"))
         at = lambda s: (since + dt.timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%SZ")
         self.write(self.transcript, [user(at(-120)), user(at(1))])  # written after, dated before the check-out: only 0 s count
         self.write(self.transcript, [user("2099-01-01T00:00:00Z")] + reply("m1", "2099-01-01T00:01:00Z", 1, 1, 1, 1)
@@ -540,14 +540,14 @@ class HookTest(DispatchShare, unittest.TestCase):
                    + reply("m2", "2099-01-01T02:16:59Z", 1, 1, 1, 1)  # 14 min 59 s: busy
                    + [user("2099-01-01T02:31:59Z")])  # exactly 15 minutes: a wait
         self.subagents(a=reply("x1", "2099-01-01T00:01:30Z", 1, 1, 1, 1))  # alongside the lead: counted once
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertEqual(120 + 899, Server.calls[0][3]["busy_seconds"])
 
     URL = "https://dispatch.example/wp-json/wp-abilities/v1/abilities/dispatch"
 
     def run_bash(self, command, stdout):
         """A Bash call, as Claude Code hands it to the hook (DSP-47)."""
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         event = {"hook_event_name": "PostToolUse", "tool_name": "Bash", "transcript_path": self.transcript,
                  "tool_input": {"command": command, "description": "x"},
@@ -556,28 +556,28 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.assertEqual(0, r.returncode, r.stderr)
 
     def curl(self, ability, key=None):
-        body = json.dumps({"input": {"key": key, "how": "done", "note": "Fixed."} if key else {"project": "BT"}})
+        body = json.dumps({"input": {"key": key, "how": "done", "note": "Fixed."} if key else {"project": "APP"}})
         return f"curl -s -X POST -H 'Content-Type: application/json' -d '{body}' {self.URL}/{ability}/run"
 
     def test_a_check_out_and_check_in_over_rest_are_measured_like_the_tools(self):
-        self.run_bash(self.curl("check-out", "BT-7"), json.dumps({"key": "BT-7", "status": "active", "title": "x"}))
-        self.assertEqual(["bt dev 1|BT-7"], list(self.marks()))
+        self.run_bash(self.curl("check-out", "APP-7"), json.dumps({"key": "APP-7", "status": "active", "title": "x"}))
+        self.assertEqual(["app dev 1|APP-7"], list(self.marks()))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 3, 4, 5, 6))
-        self.run_bash(self.curl("check-in", "bt-7") + " | python3 -m json.tool", json.dumps({"key": "BT-7", "status": "review"}, indent=2))
+        self.run_bash(self.curl("check-in", "app-7") + " | python3 -m json.tool", json.dumps({"key": "APP-7", "status": "review"}, indent=2))
         path, auth, agent, sent = Server.calls[0]
-        self.assertEqual(("record-tokens", "BT-7", 3, 4), (path.split("/")[-2], sent["key"], sent["input"], sent["output"]))
+        self.assertEqual(("record-tokens", "APP-7", 3, 4), (path.split("/")[-2], sent["key"], sent["input"], sent["output"]))
         self.assertEqual({}, self.marks())
 
     def test_check_out_next_over_rest_takes_its_story_from_the_reply(self):
-        self.run_bash(self.curl("check-out-next"), json.dumps({"key": "BT-9", "status": "active"}))
-        self.assertEqual(["bt dev 1|BT-9"], list(self.marks()))
+        self.run_bash(self.curl("check-out-next"), json.dumps({"key": "APP-9", "status": "active"}))
+        self.assertEqual(["app dev 1|APP-9"], list(self.marks()))
 
     def test_other_bash_calls_and_refusals_change_nothing(self):
-        self.run_bash("ls -la", json.dumps({"key": "BT-7", "status": "active"}))  # not a Dispatch call
-        self.run_bash(self.curl("get-story", "BT-7"), json.dumps({"key": "BT-7", "status": "active"}))  # reads only
-        self.run_bash(self.curl("check-out", "BT-7"), json.dumps({"code": "dispatch_claimed", "message": "BT-7 is held by bt dev 2."}))
-        self.run_bash(self.curl("check-out", "BT-7"), json.dumps({"key": "BT-8", "status": "active"}))  # not the story asked for
-        self.run_bash(self.curl("check-out", "BT-7") + " | jq -r .status", "active")  # the reply piped away
+        self.run_bash("ls -la", json.dumps({"key": "APP-7", "status": "active"}))  # not a Dispatch call
+        self.run_bash(self.curl("get-story", "APP-7"), json.dumps({"key": "APP-7", "status": "active"}))  # reads only
+        self.run_bash(self.curl("check-out", "APP-7"), json.dumps({"code": "dispatch_claimed", "message": "APP-7 is held by app dev 2."}))
+        self.run_bash(self.curl("check-out", "APP-7"), json.dumps({"key": "APP-8", "status": "active"}))  # not the story asked for
+        self.run_bash(self.curl("check-out", "APP-7") + " | jq -r .status", "active")  # the reply piped away
         self.assertFalse(os.path.exists(os.path.join(self.home, ".config", "dispatch", "token-marks.json")) and self.marks())
         self.assertEqual([], Server.calls)
 
@@ -589,88 +589,88 @@ class HookTest(DispatchShare, unittest.TestCase):
 
     def test_a_helper_counts_only_its_own_transcript_and_sends_its_name(self):
         self.subagents(a=[], b=[])
-        self.run_hook("check_out", self.story("BT-7", "active"), helper=" dev   1", agent_id="a")
-        self.assertEqual(["bt dev 1 / dev 1|BT-7"], list(self.marks()))
+        self.run_hook("check_out", self.story("APP-7", "active"), helper=" dev   1", agent_id="a")
+        self.assertEqual(["app dev 1 / dev 1|APP-7"], list(self.marks()))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 100, 100, 100, 100))  # the lead
         self.subagents(a=reply("x1", "2099-01-01T00:00:00Z", 5, 6, 7, 8, copies=2),
                        b=reply("y1", "2099-01-01T00:00:00Z", 1000, 1000, 1000, 1000))  # another helper
-        self.run_hook("check_in", self.story("BT-7", "review"), helper="dev 1", agent_id="a")
+        self.run_hook("check_in", self.story("APP-7", "review"), helper="dev 1", agent_id="a")
         path, auth, agent, sent = Server.calls[0]
-        self.assertEqual("bt dev 1", agent, "The header stays the session's name; Dispatch adds the helper.")
-        self.assertEqual({"key": "BT-7", "helper": "dev 1", "input": 5, "output": 6, "cache_read": 7, "cache_write": 8,
+        self.assertEqual("app dev 1", agent, "The header stays the session's name; Dispatch adds the helper.")
+        self.assertEqual({"key": "APP-7", "helper": "dev 1", "input": 5, "output": 6, "cache_read": 7, "cache_write": 8,
                           "models": "claude-opus-5-5", "uncertain": False, "dispatch": 0, "session": "s1", "busy_seconds": 0,
                           "subagent": True}, sent, "Read from the subagent's own transcript, and marked so (DSP-160).")
         self.assertEqual({}, self.marks())
 
     def test_a_helper_s_mark_is_its_own(self):
         self.subagents(a=[])
-        self.run_hook("check_out", self.story("BT-7", "active"), helper="dev 1", agent_id="a")
-        self.run_hook("check_in", self.story("BT-7", "review"))  # the lead, under its own name
+        self.run_hook("check_out", self.story("APP-7", "active"), helper="dev 1", agent_id="a")
+        self.run_hook("check_in", self.story("APP-7", "review"))  # the lead, under its own name
         self.assertEqual([], Server.calls)
-        self.assertEqual(["bt dev 1 / dev 1|BT-7"], list(self.marks()))
+        self.assertEqual(["app dev 1 / dev 1|APP-7"], list(self.marks()))
 
     def test_a_helper_outside_a_subagent_counts_the_whole_session(self):
-        self.run_hook("check_out", self.story("BT-7", "active"), helper="dev 1")
+        self.run_hook("check_out", self.story("APP-7", "active"), helper="dev 1")
         self.subagents(a=reply("x1", "2099-01-01T00:00:00Z", 5, 5, 5, 5))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
-        self.run_hook("check_in", self.story("BT-7", "paused"), helper="dev 1")
+        self.run_hook("check_in", self.story("APP-7", "paused"), helper="dev 1")
         self.assertEqual((6, "dev 1"), (Server.calls[0][3]["input"], Server.calls[0][3]["helper"]))
         self.assertNotIn("subagent", Server.calls[0][3], "A helper name alone, from the session's transcript: not marked (DSP-160).")
 
     def test_a_refusal_or_no_mark_sends_nothing(self):
-        self.run_hook("check_out", [{"type": "text", "text": "BT-7 is held by bt dev 2."}])
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_out", [{"type": "text", "text": "APP-7 is held by app dev 2."}])
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertEqual([], Server.calls)
 
     def test_a_still_active_check_in_keeps_the_mark(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        self.run_hook("check_in", self.story("BT-7", "active"))  # e.g. refused: the story is still checked out
-        self.assertIn("bt dev 1|BT-7", self.marks())
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.run_hook("check_in", self.story("APP-7", "active"))  # e.g. refused: the story is still checked out
+        self.assertIn("app dev 1|APP-7", self.marks())
         self.assertEqual([], Server.calls)
 
     def test_two_sessions_are_summed_and_uncertain(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
         other = os.path.join(self.home, "s2.jsonl")
         self.write(other, reply("n1", "2099-01-01T00:00:00Z", 2, 2, 2, 2))
-        self.run_hook("check_in", self.story("BT-7", "review"), transcript=other)
+        self.run_hook("check_in", self.story("APP-7", "review"), transcript=other)
         self.assertEqual((3, True), (Server.calls[0][3]["input"], Server.calls[0][3]["uncertain"]))
 
     def test_a_session_without_a_name_sends_none_so_dispatch_uses_the_key_s(self):
-        self.run_hook("check_out", self.story("BT-7", "active"), agent=None)
+        self.run_hook("check_out", self.story("APP-7", "active"), agent=None)
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 2, 3, 4))
-        self.run_hook("check_in", self.story("BT-7", "review"), agent=None)
+        self.run_hook("check_in", self.story("APP-7", "review"), agent=None)
         self.assertEqual(1, len(Server.calls), "Nothing was sent: the hook still wants DISPATCH_AGENT.")
         path, auth, agent, sent = Server.calls[0]
         self.assertEqual(("Basic a2V5", None), (auth, agent), "No name header, so Dispatch goes by the key's name.")
         self.assertEqual((1, 2), (sent["input"], sent["output"]))
 
     def test_without_dispatch_key_the_key_file_is_used(self):
-        self.run_hook("check_out", self.story("BT-7", "active"), key=None)
+        self.run_hook("check_out", self.story("APP-7", "active"), key=None)
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 2, 3, 4))
-        self.run_hook("check_in", self.story("BT-7", "review"), key=None)
+        self.run_hook("check_in", self.story("APP-7", "review"), key=None)
         self.assertEqual([], Server.calls, "Sent with no key at all.")
         os.makedirs(os.path.join(self.home, ".config", "dispatch"), exist_ok=True)
         with open(os.path.join(self.home, ".config", "dispatch", "key"), "w") as f:
             f.write("ZmlsZQ==\n")
-        self.run_hook("check_out", self.story("BT-7", "active"), key=None)
+        self.run_hook("check_out", self.story("APP-7", "active"), key=None)
         self.write(self.transcript, reply("m2", "2099-01-01T00:01:00Z", 1, 2, 3, 4))
-        self.run_hook("check_in", self.story("BT-7", "review"), key=None)
+        self.run_hook("check_in", self.story("APP-7", "review"), key=None)
         self.assertEqual("Basic ZmlsZQ==", Server.calls[0][1], "The key file the Linux setup saves wasn't used.")
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m3", "2099-01-01T00:02:00Z", 1, 2, 3, 4))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertEqual("Basic a2V5", Server.calls[1][1], "DISPATCH_KEY, when set, comes first.")
 
     def test_other_tools_and_other_agents_are_ignored(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
-        self.run_hook("check_in", self.story("BT-7", "review"), agent="bt dev 2")
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.run_hook("check_in", self.story("APP-7", "review"), agent="app dev 2")
         self.assertEqual([], Server.calls)
-        self.run_hook("log_work", self.story("BT-7", "active"))
-        self.assertEqual(["bt dev 1|BT-7"], list(self.marks()))
+        self.run_hook("log_work", self.story("APP-7", "active"))
+        self.assertEqual(["app dev 1|APP-7"], list(self.marks()))
 
     def compaction(self, name, source=None, cwd=None):
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         event = {"hook_event_name": name, "transcript_path": self.transcript, "trigger": "auto", "cwd": cwd or self.home}
         if source:
@@ -724,7 +724,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.install({"SKILL.md": b"skill", "dispatch-tokens.py": old})
         Server.client_files = {"SKILL.md": b"skill", "dispatch-tokens.py": new}
         installed = os.path.join(self.home, ".claude", "hooks", "dispatch-tokens.py")
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         env.pop("DISPATCH_HOOK_RERUN", None)
         event = {"hook_event_name": "SessionStart", "source": "startup", "transcript_path": self.transcript, "cwd": self.home}
@@ -744,9 +744,9 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.assertEqual([], Server.client_gets, "A run marked as the rerun never checks for updates, even when one is due.")
 
     def checked_in(self):
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
 
     def test_only_a_session_start_checks_for_updates_never_the_session_s_other_calls(self):
         self.install({"SKILL.md": b"old skill", "dispatch-tokens.py": b"# old hook"})
@@ -810,11 +810,11 @@ class HookTest(DispatchShare, unittest.TestCase):
     def test_around_compaction_a_dispatch_session_keeps_and_is_reminded_of_what_isn_t_filed(self):
         self.assertEqual("", self.compaction("PreCompact"), "A session that never used Dispatch hears nothing.")
         self.assertEqual("", self.compaction("SessionStart", "compact"))
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.assertIn("not yet filed in Dispatch", self.compaction("PreCompact"), "The summary should keep what is unfiled.")
         self.assertIn("isn't in Dispatch yet? File it now.", self.compaction("SessionStart", "compact"))
         self.assertEqual("", self.compaction("SessionStart", "startup"), "Only after compaction.")
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertIn("File it now.", self.compaction("SessionStart", "compact"), "Still a Dispatch session after the check-in.")
         self.assertEqual([], Server.calls[1:], "Nothing is sent around compaction.")
 
@@ -835,7 +835,7 @@ class HookTest(DispatchShare, unittest.TestCase):
     def edit(self, path, tool="Edit", inp=None, cwd=None):
         """What PreToolUse says to an agent's Write or Edit of path: None when it says nothing, else (decision, reason)."""
         tool_input = dict({"file_path": path}, **(inp or ({"old_string": "Run  bin/test.", "new_string": "Run bin/test\nalways."} if tool == "Edit" else {"content": "x"})))
-        out = self.event({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": cwd or self.home}, agent="bt dev 1")
+        out = self.event({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": cwd or self.home}, agent="app dev 1")
         if not out:
             return None
         said = json.loads(out)["hookSpecificOutput"]
@@ -846,13 +846,13 @@ class HookTest(DispatchShare, unittest.TestCase):
         return [g for g in Server.gets if "repo-project" in g[0]]
 
     def test_an_agents_edit_of_a_dispatch_projects_claude_md_asks_the_person(self):
-        sub = self.repo(dispatch_file="BT\n")
+        sub = self.repo(dispatch_file="APP\n")
         root = os.path.dirname(os.path.dirname(sub))
         claude_md = os.path.join(root, "CLAUDE.md")
         open(claude_md, "w").close()
         decision, reason = self.edit(claude_md, cwd=sub)
         self.assertEqual("ask", decision, "The person says yes or no, even in auto mode.")
-        self.assertIn(f"this changes {claude_md}, the instructions every agent on BT follows", reason)
+        self.assertIn(f"this changes {claude_md}, the instructions every agent on APP follows", reason)
         self.assertIn('it replaces "Run bin/test." with "Run bin/test always."', reason, "What changes, on one line.")
         self.assertIn("The project's owner controls its instructions, so say yes only if you asked for this change.", reason)
         self.assertIn("A lesson an agent wants kept goes to Dispatch instead", reason)
@@ -864,11 +864,11 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.assertEqual([], self.repo_gets(), "A .dispatch file names the project: nothing asked of Dispatch.")
 
     def test_a_repo_found_by_its_remote_asks_dispatch_once(self):
-        sub = self.repo(remote="git@github.com:o/bt.git")
+        sub = self.repo(remote="git@github.com:o/app.git")
         decision, reason = self.edit(os.path.join(sub, "CLAUDE.md"))
         self.assertEqual("ask", decision)
-        self.assertIn("every agent on BT follows", reason)
-        self.assertEqual(["git@github.com:o/bt.git"], [urllib.parse.unquote(g[0].split("remote%5D=")[1]) for g in self.repo_gets()])
+        self.assertIn("every agent on APP follows", reason)
+        self.assertEqual(["git@github.com:o/app.git"], [urllib.parse.unquote(g[0].split("remote%5D=")[1]) for g in self.repo_gets()])
         self.assertEqual("ask", self.edit(os.path.join(sub, "CLAUDE.md"))[0])
         self.assertEqual(1, len(self.repo_gets()), "Remembered.")
         self.assertIn("creates it", self.edit(os.path.join(sub, "new", "CLAUDE.md"), tool="Write")[1], "A folder not made yet: git is asked from the nearest one there is.")
@@ -880,18 +880,18 @@ class HookTest(DispatchShare, unittest.TestCase):
 
     def test_a_repo_the_session_briefing_found_is_known_without_asking(self):
         sub = self.repo(remote="git@github.com:o/r.git")
-        self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub}, agent="bt dev 1")
+        self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub}, agent="app dev 1")
         self.assertEqual("ask", self.edit(os.path.join(sub, "CLAUDE.md"))[0])
         self.assertEqual([], self.repo_gets())
 
     def test_other_files_and_claude_md_outside_dispatch_repos_are_left_alone(self):
-        sub = self.repo(dispatch_file="BT\n")
+        sub = self.repo(dispatch_file="APP\n")
         for name in ("README.md", "CLAUDE.md.bak", "NOTCLAUDE.md"):
             self.assertIsNone(self.edit(os.path.join(sub, name)), name)
         self.assertIsNone(self.edit(os.path.join(sub, "CLAUDE.md"), tool="Read"))
         self.assertIsNone(self.edit(os.path.join(tempfile.mkdtemp(), "CLAUDE.md")), "In no repo.")
         with open(os.path.join(self.home, ".dispatch"), "w") as f:
-            f.write("BT\n")  # even under a folder that is a Dispatch project's
+            f.write("APP\n")  # even under a folder that is a Dispatch project's
         self.assertIsNone(self.edit(os.path.join(self.home, ".claude", "CLAUDE.md")), "Claude Code's own memory for the person.")
         self.assertIsNone(self.edit(os.path.join(self.home, ".claude", "projects", "x", "memory", "CLAUDE.md")))
         self.assertEqual([], self.repo_gets())
@@ -910,7 +910,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         return d
 
     def wrote(self, path, cwd, tool="Write"):
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         event = {"hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": {"file_path": path}, "cwd": cwd,
                  "transcript_path": self.transcript}
@@ -926,7 +926,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         sub = self.repo(remote="git@github.com:o/r.git")
         self.compaction("SessionStart", "startup", cwd=sub)
         self.assertEqual(Server.memory["text"], self.read(os.path.join(self.home, "memory", "MEMORY.md")), "A folder with no MEMORY.md gets Dispatch's.")
-        Server.memory = {"project": "BT", "text": "<!-- dispatch-memory: x -->\n# Memory\nnewer\n"}
+        Server.memory = {"project": "APP", "text": "<!-- dispatch-memory: x -->\n# Memory\nnewer\n"}
         self.compaction("SessionStart", "resume", cwd=sub)
         self.assertIn("newer", self.read(os.path.join(self.home, "memory", "MEMORY.md")), "Kept current from Dispatch.")
 
@@ -987,12 +987,12 @@ class HookTest(DispatchShare, unittest.TestCase):
     def test_an_agent_deleting_a_memory_s_line_gets_it_written_back_while_the_owner_decides(self):  # DSP-175
         sub = self.repo(remote="git@github.com:o/r.git")
         self.compaction("SessionStart", "startup", cwd=sub)
-        kept = "<!-- dispatch-memory: x -->\n# Memory\n\n## How work is done on BT\n- m3 · tabs: Tabs in PHP.\n"
-        asked = "m3 tabs: the owner is asked to remove it; it stays in MEMORY.md until they strike it on BT's Memories page."
+        kept = "<!-- dispatch-memory: x -->\n# Memory\n\n## How work is done on APP\n- m3 · tabs: Tabs in PHP.\n"
+        asked = "m3 tabs: the owner is asked to remove it; it stays in MEMORY.md until they strike it on APP's Memories page."
         old = Server.filed
         self.addCleanup(setattr, Server, "filed", old)
-        Server.filed = {"project": "BT", "done": [asked], "text": kept}
-        d = self.memory_folder("<!-- dispatch-memory: x -->\n# Memory\n\n## How work is done on BT\n")
+        Server.filed = {"project": "APP", "done": [asked], "text": kept}
+        d = self.memory_folder("<!-- dispatch-memory: x -->\n# Memory\n\n## How work is done on APP\n")
         out = json.loads(self.wrote(os.path.join(d, "MEMORY.md"), sub, tool="Edit"))
         sent = [c for c in Server.calls if "memory-filed" in c[0]][-1][3]
         self.assertNotIn("m3", sent["content"], "Dispatch is sent the file as the agent left it.")
@@ -1000,7 +1000,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.assertIn(asked, out["hookSpecificOutput"]["additionalContext"], "The agent is told the owner decides.")
 
     def import_memory(self, *args, cwd=None):
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         r = subprocess.run([sys.executable, SCRIPT, "import-memory", *args], text=True, env=env, capture_output=True, timeout=30, cwd=cwd)
         return r.returncode, r.stdout
@@ -1015,12 +1015,12 @@ class HookTest(DispatchShare, unittest.TestCase):
         sub = self.repo(remote="git@github.com:o/r.git")
         code, out = self.import_memory(d, "--cwd", sub)
         self.assertEqual(0, code, out)
-        self.assertIn("mac-shell.md: a preference for BT\n", out, "The project by its key, as Dispatch names it (DSP-113).")
-        self.assertIn("omar.md: a preference for BT\n", out, "Type user too: every memory is the project's (DSP-173).")
+        self.assertIn("mac-shell.md: a preference for APP\n", out, "The project by its key, as Dispatch names it (DSP-113).")
+        self.assertIn("omar.md: a preference for APP\n", out, "Type user too: every memory is the project's (DSP-173).")
         self.assertNotIn("everywhere", out)
-        self.assertIn("Dry run for BT: nothing was changed.", out)
+        self.assertIn("Dry run for APP: nothing was changed.", out)
         self.assertIn("release.md: a note in the project\n", out)
-        self.assertIn("These look like they are about you or your machines rather than BT: mac-shell.md, omar.md. ", out,
+        self.assertIn("These look like they are about you or your machines rather than APP: mac-shell.md, omar.md. ", out,
                       "Those that look person-wide are asked about before --apply (decision #266).")
         self.assertIn("belongs in your own ~/.claude/CLAUDE.md instead: put it there yourself, then leave it out with --skip.", out)
         self.assertEqual(own, self.read(os.path.join(d, "MEMORY.md")), "A dry run changes nothing.")
@@ -1032,7 +1032,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         backups = tempfile.mkdtemp()
         out = self.import_memory(d, "--cwd", sub, "--skip", "omar.md")[1]
         self.assertIn("omar.md: skipped, left where it is.", out)
-        self.assertIn("rather than BT: mac-shell.md. ", out)
+        self.assertIn("rather than APP: mac-shell.md. ", out)
         code, out = self.import_memory(d, "--cwd", sub, "--skip", "omar.md", "--apply", "--backup-to", backups)
         self.assertEqual(0, code, out)
         copy = os.path.join(backups, os.listdir(backups)[0])
@@ -1064,7 +1064,7 @@ class HookTest(DispatchShare, unittest.TestCase):
     def test_import_stops_when_dispatch_does_not_answer(self):
         d = self.memory_folder("- a line\n", [("tabs.md", "---\nname: tabs\ntype: feedback\n---\nTabs in PHP.\n")])
         sub = self.repo(remote="git@github.com:o/r.git")
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY="a2V5", DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL="http://127.0.0.1:9/wp-json/mcp/dispatch")  # nothing listens there
         r = subprocess.run([sys.executable, SCRIPT, "import-memory", d, "--cwd", sub], text=True, env=env, capture_output=True, timeout=30)
         self.assertEqual(1, r.returncode, r.stdout)
@@ -1075,7 +1075,7 @@ class HookTest(DispatchShare, unittest.TestCase):
     KEY = base64.b64encode(b"omar:abcd EFGH ijkl MNOP qrst UVWX").decode()  # a made-up app password
 
     def session_end(self, cwd, session="sess-1"):
-        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY=self.KEY, DISPATCH_AGENT="bt dev 1",
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, DISPATCH_KEY=self.KEY, DISPATCH_AGENT="app dev 1",
                    DISPATCH_URL=f"http://127.0.0.1:{self.srv.server_port}/wp-json/mcp/dispatch")
         event = {"hook_event_name": "SessionEnd", "session_id": session, "transcript_path": self.transcript, "cwd": cwd, "reason": "exit"}
         r = subprocess.run([sys.executable, SCRIPT], input=json.dumps(event), text=True, env=env, capture_output=True, timeout=30)
@@ -1084,8 +1084,8 @@ class HookTest(DispatchShare, unittest.TestCase):
 
     def said(self, *extra):
         self.write(self.transcript, [
-            json.dumps({"type": "user", "timestamp": "2026-12-01T10:00:00Z", "message": {"content": "Take BT-7. My key is " + self.KEY}}),
-            use("c", "mcp__dispatch__check_out", {"key": "bt-7"}),
+            json.dumps({"type": "user", "timestamp": "2026-12-01T10:00:00Z", "message": {"content": "Take APP-7. My key is " + self.KEY}}),
+            use("c", "mcp__dispatch__check_out", {"key": "app-7"}),
             result("c", "{}"),
             use("b", "Bash", {"command": "curl -H 'Authorization: Basic " + "Zm9vOmJhcmJhemJhcXV4" + "' https://example.org"}),
             json.dumps({"type": "assistant", "timestamp": "2026-12-01T10:05:00Z", "message": {"content": [
@@ -1118,9 +1118,9 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.assertEqual(1, len(calls))
         path, auth, agent, sent = calls[0]
         text = gzip.decompress(base64.b64decode(sent["gzip"])).decode()
-        self.assertEqual(("sess-1", "git@github.com:o/r.git", ["BT-7"], "2026-12-01T10:00:00Z", "2026-12-01T10:05:00Z", False),
+        self.assertEqual(("sess-1", "git@github.com:o/r.git", ["APP-7"], "2026-12-01T10:00:00Z", "2026-12-01T10:05:00Z", False),
                          (sent["session"], sent["remote"], sent["stories"], sent["started_at"], sent["ended_at"], sent["cut"]))
-        self.assertIn("user: Take BT-7. My key is [secret]", text)
+        self.assertIn("user: Take APP-7. My key is [secret]", text)
         for secret in (self.KEY, "Zm9vOmJhcmJhemJhcXV4", "abcdEFGHijklMNOPqrstUVWX", "abcd EFGH"):
             self.assertNotIn(secret, text, "This machine's key in any form, and an Authorization header, never leave it.")
         self.assertIn("tool Bash:", text)
@@ -1172,35 +1172,35 @@ class HookTest(DispatchShare, unittest.TestCase):
     def test_a_session_with_no_name_is_handed_one_and_passes_it_on_every_call(self):
         sub = self.repo(remote="git@github.com:o/r.git")
         out = self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub})
-        self.assertIn('Your agent name in Dispatch is "BT dev 2" (handed out by Dispatch as a start)', out)
-        self.assertIn('Pass agent: "BT dev 2" on every Dispatch call.', out)
+        self.assertIn('Your agent name in Dispatch is "APP dev 2" (handed out by Dispatch as a start)', out)
+        self.assertIn('Pass agent: "APP dev 2" on every Dispatch call.', out)
         self.assertIn("pass that as agent instead", out, "The briefing says how to change it.")
         self.assertIn('A subagent you start for Dispatch work passes helper', out, "And how a lead's subagents work (DSP-163).")
         named = [c for c in Server.calls if "agent-name" in c[0]]
         self.assertEqual([("git@github.com:o/r.git", "dispatch hook")], [(c[3]["remote"], c[2]) for c in named])
-        self.assertEqual("BT dev 2", Server.brief_agents[-1], "The briefing is asked for under the new name.")
-        self.assertIn('pass agent: "BT dev 2"', self.call({"key": "BT-7"}), "A call without the name is refused, naming it.")
-        self.assertIsNone(self.call({"key": "BT-7", "agent": "BT dev 2"}), "Sent again with it, it goes through unchanged.")
-        self.assertIn('pass agent: "BT dev 2"', self.call({"key": "BT-8"}),
+        self.assertEqual("APP dev 2", Server.brief_agents[-1], "The briefing is asked for under the new name.")
+        self.assertIn('pass agent: "APP dev 2"', self.call({"key": "APP-7"}), "A call without the name is refused, naming it.")
+        self.assertIsNone(self.call({"key": "APP-7", "agent": "APP dev 2"}), "Sent again with it, it goes through unchanged.")
+        self.assertIn('pass agent: "APP dev 2"', self.call({"key": "APP-8"}),
                       "Claude Code's MCP calls are stateless, so Dispatch can't remember it: every call carries it.")
-        self.assertIn('pass agent: "BT dev 2"', self.call({"key": "BT-8", "helper": "dev 1"}))
+        self.assertIn('pass agent: "APP dev 2"', self.call({"key": "APP-8", "helper": "dev 1"}))
         for source in ("compact", "resume"):
-            self.assertIn('"BT dev 2"', self.event({"hook_event_name": "SessionStart", "source": source, "cwd": sub}))
+            self.assertIn('"APP dev 2"', self.event({"hook_event_name": "SessionStart", "source": source, "cwd": sub}))
         self.assertEqual(1, len([c for c in Server.calls if "agent-name" in c[0]]), "Compaction and resume keep it: none handed out again.")
-        self.assertIsNone(self.call({"key": "BT-7"}, session="another"), "A session with no name the hook knows goes as it is.")
+        self.assertIsNone(self.call({"key": "APP-7"}, session="another"), "A session with no name the hook knows goes as it is.")
         self.assertEqual("", self.event({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}}), "Only Dispatch calls.")
 
     def test_a_name_given_wins_from_then_on_and_a_rename_after_it(self):
         sub = self.repo(remote="git@github.com:o/r.git")
         self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub})
-        self.assertIsNone(self.call({"key": "BT-7", "agent": "dispatch dev 1"}), "The call's own name goes as it is.")
-        self.assertIsNone(self.call({"key": "BT-7", "agent": "y" * 101}), "Even one Dispatch would refuse: Dispatch says why.")
-        self.assertIn('pass agent: "dispatch dev 1"', self.call({"key": "BT-8"}), "and is the session's from then on.")
+        self.assertIsNone(self.call({"key": "APP-7", "agent": "dispatch dev 1"}), "The call's own name goes as it is.")
+        self.assertIsNone(self.call({"key": "APP-7", "agent": "y" * 101}), "Even one Dispatch would refuse: Dispatch says why.")
+        self.assertIn('pass agent: "dispatch dev 1"', self.call({"key": "APP-8"}), "and is the session's from then on.")
         self.assertIn('"dispatch dev 1" (the name you were given)', self.event({"hook_event_name": "SessionStart", "source": "compact", "cwd": sub}))
         self.write(self.transcript, [json.dumps({"type": "custom-title", "customTitle": "the  renamed one", "sessionId": "sess-1"})])
-        self.assertIn('pass agent: "the renamed one"', self.call({"key": "BT-7"}), "/rename after it wins.")
-        self.assertIsNone(self.call({"key": "BT-7", "agent": "told again"}))
-        self.assertIn('pass agent: "told again"', self.call({"key": "BT-7"}), "A name given after the rename wins.")
+        self.assertIn('pass agent: "the renamed one"', self.call({"key": "APP-7"}), "/rename after it wins.")
+        self.assertIsNone(self.call({"key": "APP-7", "agent": "told again"}))
+        self.assertIn('pass agent: "told again"', self.call({"key": "APP-7"}), "A name given after the rename wins.")
 
     def test_a_session_s_own_name_comes_before_a_handed_out_one(self):
         sub = self.repo(remote="git@github.com:o/r.git")
@@ -1210,63 +1210,63 @@ class HookTest(DispatchShare, unittest.TestCase):
 
     def test_a_subagent_s_call_without_helper_is_refused_once_naming_one(self):  # DSP-160, DSP-163
         sub = self.repo(remote="git@github.com:o/r.git")
-        self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub})  # the session is "BT dev 2"
-        self.call({"key": "BT-1", "agent": "BT dev 2"})
+        self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub})  # the session is "APP dev 2"
+        self.call({"key": "APP-1", "agent": "APP dev 2"})
         sub_call = lambda tool_input, agent=None: self.call(tool_input, agent, agent_id="add52c9e75fd9eb17")
-        said = sub_call({"key": "BT-7"})
-        self.assertIn('you are a subagent of BT dev 2, so pass helper: "sub add52c9e"', said, "No name: one from its agent_id.")
+        said = sub_call({"key": "APP-7"})
+        self.assertIn('you are a subagent of APP dev 2, so pass helper: "sub add52c9e"', said, "No name: one from its agent_id.")
         self.assertIn("leave agent out", said)
-        self.assertIn('pass helper: "mc subagent 1"', sub_call({"key": "BT-7", "agent": "mc subagent 1"}), "The name it passed, as its helper name.")
-        self.assertIn('pass helper: "mc sub 1"', sub_call({"key": "BT-7", "agent": "mc_sub.1"}), "Tidied to what Dispatch takes.")
-        self.assertIn('pass helper: "sub add52c9e"', sub_call({"key": "BT-7", "agent": "bt DEV 2"}), "The session's own name isn't a helper's.")
-        self.assertIsNone(sub_call({"key": "BT-7", "helper": "dev 1"}), "With helper it goes through unchanged.")
-        self.assertIsNone(sub_call({"key": "BT-7", "helper": "dev 1", "agent": "x"}))
-        self.assertIn('pass agent: "BT dev 2"', self.call({"key": "BT-8"}), "Nothing a subagent passed renamed the session.")
-        self.assertIn('subagent of bt lead, so pass helper: "mc 1"', sub_call({"key": "BT-7", "agent": "mc 1"}, agent="bt lead"), "With DISPATCH_AGENT too.")
-        self.assertIsNone(sub_call({"key": "BT-7", "helper": "mc 1"}, agent="bt lead"))
+        self.assertIn('pass helper: "mc subagent 1"', sub_call({"key": "APP-7", "agent": "mc subagent 1"}), "The name it passed, as its helper name.")
+        self.assertIn('pass helper: "mc sub 1"', sub_call({"key": "APP-7", "agent": "mc_sub.1"}), "Tidied to what Dispatch takes.")
+        self.assertIn('pass helper: "sub add52c9e"', sub_call({"key": "APP-7", "agent": "app DEV 2"}), "The session's own name isn't a helper's.")
+        self.assertIsNone(sub_call({"key": "APP-7", "helper": "dev 1"}), "With helper it goes through unchanged.")
+        self.assertIsNone(sub_call({"key": "APP-7", "helper": "dev 1", "agent": "x"}))
+        self.assertIn('pass agent: "APP dev 2"', self.call({"key": "APP-8"}), "Nothing a subagent passed renamed the session.")
+        self.assertIn('subagent of app lead, so pass helper: "mc 1"', sub_call({"key": "APP-7", "agent": "mc 1"}, agent="app lead"), "With DISPATCH_AGENT too.")
+        self.assertIsNone(sub_call({"key": "APP-7", "helper": "mc 1"}, agent="app lead"))
 
-    CORE = "Dispatch core memory for BT (the rules every agent here keeps; item 1 binds you; only the owner, or the lead at the owner's word, changes it with core_memory):\n1. Only edit the Dispatch core memories or presets with the user's explicit permission\n2. Tests run headless."
+    CORE = "Dispatch core memory for APP (the rules every agent here keeps; item 1 binds you; only the owner, or the lead at the owner's word, changes it with core_memory):\n1. Only edit the Dispatch core memories or presets with the user's explicit permission\n2. Tests run headless."
 
     def test_the_start_line_leads_with_the_core_memory_whole_at_every_start(self):  # DSP-168
-        Server.answer = {"project": "BT", "text": self.CORE + "\nDispatch: BT (BattleTech). Next step: take BT-7."}
-        sub = self.repo(dispatch_file="BT\n")
+        Server.answer = {"project": "APP", "text": self.CORE + "\nDispatch: APP (Example App). Next step: take APP-7."}
+        sub = self.repo(dispatch_file="APP\n")
         for source in ("startup", "resume", "clear", "compact"):
-            out = self.event({"hook_event_name": "SessionStart", "source": source, "cwd": sub}, agent="bt dev 1")
-            self.assertTrue(out.startswith(self.CORE + "\nDispatch: BT (BattleTech)."), f"{source}: the core memory first, whole, then the rest.")
+            out = self.event({"hook_event_name": "SessionStart", "source": source, "cwd": sub}, agent="app dev 1")
+            self.assertTrue(out.startswith(self.CORE + "\nDispatch: APP (Example App)."), f"{source}: the core memory first, whole, then the rest.")
 
     def test_a_subagent_s_first_dispatch_call_carries_the_core_memory_once(self):  # DSP-168
-        sub = self.repo(dispatch_file="BT\n")
-        self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub}, agent="bt lead")
+        sub = self.repo(dispatch_file="APP\n")
+        self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub}, agent="app lead")
         helper_call = lambda agent_id, inp=None, session="sess-1": self.event(
             {"hook_event_name": "PreToolUse", "tool_name": "mcp__dsp__get_story", "tool_input": inp or {"key": "MC-3", "helper": "dev 1"},
-             "agent_id": agent_id, "session_id": session}, agent="bt lead")
+             "agent_id": agent_id, "session_id": session}, agent="app lead")
         self.assertEqual("", helper_call("a1"), "Dispatch gave no list: nothing, and it is asked again next time.")
-        Server.core = {"project": "BT", "count": 2, "core_memory": [
+        Server.core = {"project": "APP", "count": 2, "core_memory": [
             {"n": 1, "text": "Only edit the Dispatch core memories or presets with the user's explicit permission", "fixed": True, "by": {"agent": "Dispatch"}, "at": "x"},
-            {"n": 2, "text": "Tests run headless.", "by": {"agent": "bt lead"}, "at": "x"}]}
+            {"n": 2, "text": "Tests run headless.", "by": {"agent": "app lead"}, "at": "x"}]}
         said = json.loads(helper_call("a1"))["hookSpecificOutput"]
         self.assertEqual({"hookEventName": "PreToolUse", "additionalContext": self.CORE}, said, "Beside the call's answer; the call goes as it is.")
         asked = [c for c in Server.calls if "/core-memory/" in c[0]]
-        self.assertEqual([{"project": "BT"}] * 2, [c[3] for c in asked], "The session's project, not the call's.")
-        self.assertEqual("bt lead", asked[-1][2])
+        self.assertEqual([{"project": "APP"}] * 2, [c[3] for c in asked], "The session's project, not the call's.")
+        self.assertEqual("app lead", asked[-1][2])
         self.assertEqual("", helper_call("a1"), "Once per subagent.")
-        self.assertEqual("", helper_call("a1", {"key": "BT-8", "helper": "dev 1"}))
+        self.assertEqual("", helper_call("a1", {"key": "APP-8", "helper": "dev 1"}))
         self.assertIn(self.CORE.split("\n")[1], helper_call("a2"), "Another subagent gets it on its first call.")
-        self.assertIn("Dispatch core memory for BT", helper_call("a1", session="sess-2"), "In another session, again; that session's project is the call's.")
+        self.assertIn("Dispatch core memory for APP", helper_call("a1", session="sess-2"), "In another session, again; that session's project is the call's.")
         self.assertEqual({"project": "MC"}, [c for c in Server.calls if "/core-memory/" in c[0]][-1][3])
-        self.assertEqual("", self.event({"hook_event_name": "PreToolUse", "tool_name": "mcp__dsp__get_story", "tool_input": {"key": "BT-7"}}, agent="bt lead"),
+        self.assertEqual("", self.event({"hook_event_name": "PreToolUse", "tool_name": "mcp__dsp__get_story", "tool_input": {"key": "APP-7"}}, agent="app lead"),
                          "The session itself: the start line has it.")
-        self.assertIn("pass helper", helper_call("a3", {"key": "BT-7"}), "A subagent without helper is refused, and gets it once it passes one.")
+        self.assertIn("pass helper", helper_call("a3", {"key": "APP-7"}), "A subagent without helper is refused, and gets it once it passes one.")
         self.assertIn("Dispatch core memory", helper_call("a3"))
 
     def test_dispatch_agent_and_a_call_s_own_name_are_never_overridden(self):
         sub = self.repo(remote="git@github.com:o/r.git")
-        out = self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub}, agent="bt dev 1")
+        out = self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub}, agent="app dev 1")
         self.assertNotIn("Your agent name", out, "With DISPATCH_AGENT nothing changes.")
         self.assertIn("A subagent you start for Dispatch work passes helper", out, "But a lead still learns how its subagents work.")
         self.assertEqual([], [c for c in Server.calls if "agent-name" in c[0]])
-        for inp in ({"key": "BT-7"}, {"key": "BT-7", "helper": "dev 1"}, {"key": "BT-7", "agent": "x"}):
-            out = self.event({"hook_event_name": "PreToolUse", "tool_name": "mcp__dispatch__check_out", "tool_input": inp}, agent="bt dev 1")
+        for inp in ({"key": "APP-7"}, {"key": "APP-7", "helper": "dev 1"}, {"key": "APP-7", "agent": "x"}):
+            out = self.event({"hook_event_name": "PreToolUse", "tool_name": "mcp__dispatch__check_out", "tool_input": inp}, agent="app dev 1")
             self.assertEqual("", out, f"DISPATCH_AGENT set: {inp} goes as it is.")
         self.assertEqual("", self.event({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}}))
 
@@ -1274,7 +1274,7 @@ class HookTest(DispatchShare, unittest.TestCase):
         os.makedirs(os.path.join(self.home, ".config", "dispatch"), exist_ok=True)
         with open(os.path.join(self.home, ".config", "dispatch", "agent-names.json"), "w") as f:
             f.write('{"sess-1": "not what it expects"')
-        self.assertIsNone(self.call({"key": "BT-7"}), "A broken state file: the call goes as it is.")
+        self.assertIsNone(self.call({"key": "APP-7"}), "A broken state file: the call goes as it is.")
         self.assertEqual("", self.event({"hook_event_name": "PreToolUse", "tool_name": "mcp__dispatch__whoami", "tool_input": "not a dict"}))
         self.assertIsNone(self.call({}, session=""))
 
@@ -1282,27 +1282,27 @@ class HookTest(DispatchShare, unittest.TestCase):
         sub = self.repo(remote="git@github.com:o/r.git")
         self.event({"hook_event_name": "SessionStart", "source": "startup", "cwd": sub})
         Server.calls = []
-        self.run_hook("check_out", self.story("BT-7", "active"), agent=None, session="sess-1")
+        self.run_hook("check_out", self.story("APP-7", "active"), agent=None, session="sess-1")
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 1, 2, 3, 4))
-        self.run_hook("check_in", self.story("BT-7", "review"), agent=None, session="sess-1")
+        self.run_hook("check_in", self.story("APP-7", "review"), agent=None, session="sess-1")
         path, auth, agent, sent = Server.calls[0]
-        self.assertEqual(("record-tokens", "BT dev 2"), (path.split("/")[-2], agent))
+        self.assertEqual(("record-tokens", "APP dev 2"), (path.split("/")[-2], agent))
 
     def test_a_session_in_a_project_s_repo_gets_its_briefing(self):
-        sub = self.repo(remote="git@github.com:o/r.git", dispatch_file="# the Dispatch project\nproject: BT\n")
+        sub = self.repo(remote="git@github.com:o/r.git", dispatch_file="# the Dispatch project\nproject: APP\n")
         out = self.compaction("SessionStart", "startup", cwd=sub)
-        self.assertEqual("Dispatch: BT (BattleTech). Next step: take BT-7.\n" + hook_module().SUBAGENTS + "\n" + hook_module().LESSONS, out)
+        self.assertEqual("Dispatch: APP (Example App). Next step: take APP-7.\n" + hook_module().SUBAGENTS + "\n" + hook_module().LESSONS, out)
         self.assertIn("The project's CLAUDE.md and core memory change only when the owner asks.", out, "Lessons go to Dispatch (DSP-171).")
         path, auth = Server.gets[0]
-        self.assertIn("/wp-json/wp-abilities/v1/abilities/dispatch/session-briefing/run?input%5Bproject%5D=BT", path,
+        self.assertIn("/wp-json/wp-abilities/v1/abilities/dispatch/session-briefing/run?input%5Bproject%5D=APP", path,
                       "The .dispatch file comes before the git remote.")
         self.assertEqual("Basic a2V5", auth)
         out = self.compaction("SessionStart", "compact", cwd=sub)
-        self.assertTrue(out.startswith("Dispatch: BT") and out.endswith("File it now."), out)
+        self.assertTrue(out.startswith("Dispatch: APP") and out.endswith("File it now."), out)
 
     def test_the_git_remote_names_the_project_when_there_is_no_dispatch_file(self):
         sub = self.repo(remote="git@github.com:o/r.git")
-        self.assertIn("Dispatch: BT", self.compaction("SessionStart", "resume", cwd=sub))
+        self.assertIn("Dispatch: APP", self.compaction("SessionStart", "resume", cwd=sub))
         self.assertIn("input%5Bremote%5D=git%40github.com%3Ao%2Fr.git", Server.gets[0][0])
 
     def test_outside_a_dispatch_project_nothing_is_added(self):
@@ -1318,9 +1318,9 @@ class HookTest(DispatchShare, unittest.TestCase):
         # Dated in the future, so only the byte offset taken at check-out keeps it out (the hook never rereads the
         # whole transcript; DSP-100).
         self.write(self.transcript, reply("m0", "2099-01-01T00:00:00Z", 999, 999, 999, 999))
-        self.run_hook("check_out", self.story("BT-7", "active"))
+        self.run_hook("check_out", self.story("APP-7", "active"))
         self.write(self.transcript, reply("m1", "2099-01-01T00:00:01Z", 1, 2, 3, 4))
-        self.run_hook("check_in", self.story("BT-7", "review"))
+        self.run_hook("check_in", self.story("APP-7", "review"))
         self.assertEqual((1, 2), (Server.calls[0][3]["input"], Server.calls[0][3]["output"]))
 
 

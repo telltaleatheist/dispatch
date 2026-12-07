@@ -24,7 +24,7 @@ final class Stories {
 	const LIST_CAP = 1000;
 
 	/**
-	 * Adds a story to a project's Inbox and returns it. The key (MW3-142) comes from the project's counter. With
+	 * Adds a story to a project's Inbox and returns it. The key (APP-142) comes from the project's counter. With
 	 * $parent (an epic's key), the story is one of that epic's pieces.
 	 */
 	public static function add( Actor $actor, string $project_key, string $title, string $body = '', string $type = 'story', ?string $parent = null ): array {
@@ -740,7 +740,7 @@ final class Stories {
 	public static function row( Actor $actor, string $key, bool $lock = false ): array {
 		$clean = strtoupper( trim( $key ) );
 		if ( ! preg_match( '/^([A-Z][A-Z0-9]{1,9})-(\d+)$/', $clean, $m ) ) {
-			throw new Error( 'invalid', "\"$key\" isn't a story key: they look like MW3-142.", 400 );
+			throw new Error( 'invalid', "\"$key\" isn't a story key: they look like APP-142.", 400 );
 		}
 		$row = Db::row(
 			'SELECT s.*, p.pkey FROM {stories} s JOIN {projects} p ON p.id = s.project_id WHERE p.pkey = %s AND s.number = %d' . ( $lock ? ' FOR UPDATE' : '' ),

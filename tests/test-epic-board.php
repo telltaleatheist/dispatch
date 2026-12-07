@@ -20,21 +20,21 @@ class Test_Epic_Board extends Dispatch_TestCase {
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->omar = self::factory()->user->create( array( 'role' => 'dispatch_owner', 'display_name' => 'Omar' ) );
 		wp_set_current_user( $this->omar );
-		$this->lead = new Actor( $this->omar, 'battletech lead' );
-		Projects::create( $this->lead, 'MW3', 'MechWarrior 3', 'The rebuild.' );           // MW3-0, the standing epic
-		Stories::add( $this->lead, 'MW3', 'The campaign', "What: the whole campaign plays.\n\nAbout this\nOmar wants to play it end to end. Every mission loads. Saves too.\n\nMore later.", 'epic' ); // MW3-1
-		Stories::add( $this->lead, 'MW3', 'Save <games>', 'What: saves load.', 'epic', 'MW3-1' ); // MW3-2, inside MW3-1
-		Stories::add( $this->lead, 'MW3', 'Load a save', '', 'story', 'MW3-2' );              // MW3-3
-		Stories::add( $this->lead, 'MW3', 'Mission 1 loads', '', 'story', 'MW3-1' );          // MW3-4
-		Stories::add( $this->lead, 'MW3', 'Radar', '', 'epic' );                              // MW3-5, empty
-		Stories::add( $this->lead, 'MW3', 'Old loose story' );                                // MW3-6, no epic
-		Stories::add( $this->lead, 'MW3', 'Just reported' );                                  // MW3-7, no epic, Inbox
-		foreach ( array( 'MW3-1', 'MW3-2', 'MW3-5' ) as $epic ) {
+		$this->lead = new Actor( $this->omar, 'example app lead' );
+		Projects::create( $this->lead, 'SHOP', 'Web Shop', 'The rebuild.' );           // SHOP-0, the standing epic
+		Stories::add( $this->lead, 'SHOP', 'The campaign', "What: the whole campaign plays.\n\nAbout this\nOmar wants to play it end to end. Every mission loads. Saves too.\n\nMore later.", 'epic' ); // SHOP-1
+		Stories::add( $this->lead, 'SHOP', 'Save <games>', 'What: saves load.', 'epic', 'SHOP-1' ); // SHOP-2, inside SHOP-1
+		Stories::add( $this->lead, 'SHOP', 'Load a save', '', 'story', 'SHOP-2' );              // SHOP-3
+		Stories::add( $this->lead, 'SHOP', 'Mission 1 loads', '', 'story', 'SHOP-1' );          // SHOP-4
+		Stories::add( $this->lead, 'SHOP', 'Radar', '', 'epic' );                              // SHOP-5, empty
+		Stories::add( $this->lead, 'SHOP', 'Old loose story' );                                // SHOP-6, no epic
+		Stories::add( $this->lead, 'SHOP', 'Just reported' );                                  // SHOP-7, no epic, Inbox
+		foreach ( array( 'SHOP-1', 'SHOP-2', 'SHOP-5' ) as $epic ) {
 			$this->put( $epic, 'ready' );
 		}
-		$this->put( 'MW3-3', 'ready', 5 );
-		$this->put( 'MW3-4', 'ready', 3 );
-		$this->put( 'MW3-6', 'ready', 2 );
+		$this->put( 'SHOP-3', 'ready', 5 );
+		$this->put( 'SHOP-4', 'ready', 3 );
+		$this->put( 'SHOP-6', 'ready', 2 );
 	}
 
 	public function tear_down() {
@@ -121,14 +121,14 @@ class Test_Epic_Board extends Dispatch_TestCase {
 		$this->assertSame( '2 finished cards have no points', DispatchTheme\unsized_note( $t ) );
 		$this->assertSame( '', DispatchTheme\unsized_note( DispatchTheme\epic_tally( array( $this->story( 'done', 3 ), $this->story( 'ready', null ) ) ) ), 'Only finished cards count.' );
 
-		$this->put( 'MW3-4', 'done' ); // MW3-1's own story, finished with no points; its sub-epic's 5-point story is still Ready
-		$this->assertMatchesRegularExpression( '#data-epx="1".*?<b>50%</b> · 1 of 2 stories done · 0 of 5 points · 1 finished card has no points</span>#s', $this->group( $this->page( '/p/MW3/' ), 'In progress' ) );
-		$this->assertStringContainsString( '1 of 2 cards done · 0 of 5 points · 1 finished card has no points', $this->page( '/p/MW3/e/1/' ) );
+		$this->put( 'SHOP-4', 'done' ); // SHOP-1's own story, finished with no points; its sub-epic's 5-point story is still Ready
+		$this->assertMatchesRegularExpression( '#data-epx="1".*?<b>50%</b> · 1 of 2 stories done · 0 of 5 points · 1 finished card has no points</span>#s', $this->group( $this->page( '/p/SHOP/' ), 'In progress' ) );
+		$this->assertStringContainsString( '1 of 2 cards done · 0 of 5 points · 1 finished card has no points', $this->page( '/p/SHOP/e/1/' ) );
 	}
 
 	public function test_the_main_board_puts_epics_in_columns_counting_sub_epics() {
-		$this->put( 'MW3-3', 'active', 5, 'battletech lead / dev 2' ); // in MW3-2, inside MW3-1
-		$html = $this->page( '/p/MW3/' );
+		$this->put( 'SHOP-3', 'active', 5, 'example app lead / dev 2' ); // in SHOP-2, inside SHOP-1
+		$html = $this->page( '/p/SHOP/' );
 		$this->assertStringContainsString( 'id="versions"', $html );
 		$progress = $this->group( $html, 'In progress' );
 		$this->assertStringStartsWith( '>In progress · 1</div>', $progress );
@@ -142,170 +142,170 @@ class Test_Epic_Board extends Dispatch_TestCase {
 		$this->assertStringStartsWith( '>Up next · 3 · nothing started yet</div>', $next, 'Radar, the standing epic and the loose stories.' );
 		$this->assertMatchesRegularExpression( '#data-epx="5".*?<span class="chip none">No stories yet</span>#s', $next, 'An empty epic is not Up next, saying so.' );
 		$this->assertMatchesRegularExpression( '#data-epx="0".*?ongoing#s', $next, 'The standing epic is not marked ongoing.' );
-		$this->assertStringContainsString( '<a class="ep" href="' . home_url( '/p/MW3/e/1/' ) . '" data-epx="1"', $html, 'Without the script, a row opens its board.' );
+		$this->assertStringContainsString( '<a class="ep" href="' . home_url( '/p/SHOP/e/1/' ) . '" data-epx="1"', $html, 'Without the script, a row opens its board.' );
 
-		$this->put( 'MW3-3', 'done', 5 );
-		$this->put( 'MW3-4', 'done', 3 );
-		$done = $this->group( $this->page( '/p/MW3/' ), 'Done' );
+		$this->put( 'SHOP-3', 'done', 5 );
+		$this->put( 'SHOP-4', 'done', 3 );
+		$done = $this->group( $this->page( '/p/SHOP/' ), 'Done' );
 		$this->assertStringContainsString( 'data-epx="1"', $done, 'Every story done, but the epic is not Done.' );
 		$this->assertStringContainsString( '<b>100%</b> · 2 of 2 stories done · 8 of 8 points', $done );
 		$this->assertStringNotContainsString( 'no points', $done, 'Every finished card is sized: no note.' );
 	}
 
 	public function test_an_epic_has_its_own_board_at_its_own_address() {
-		$this->go_to( home_url( '/p/mw3/e/1/' ) );
-		$this->assertSame( array( 'epic', 'MW3', '1' ), array( DispatchTheme\route()[0], DispatchTheme\route()[1]['project'], DispatchTheme\route()[1]['slug'] ) );
+		$this->go_to( home_url( '/p/shop/e/1/' ) );
+		$this->assertSame( array( 'epic', 'SHOP', '1' ), array( DispatchTheme\route()[0], DispatchTheme\route()[1]['project'], DispatchTheme\route()[1]['slug'] ) );
 
-		Stories::add( $this->lead, 'MW3', 'Not triaged yet', '', 'story', 'MW3-1' );   // MW3-8, in the Inbox
-		$html = $this->page( '/p/MW3/e/1/' );
+		Stories::add( $this->lead, 'SHOP', 'Not triaged yet', '', 'story', 'SHOP-1' );   // SHOP-8, in the Inbox
+		$html = $this->page( '/p/SHOP/e/1/' );
 		$this->assertStringContainsString( 'class="epicframe"', $html );
 		$this->assertStringContainsString( 'Epic board', $html );
 		$this->assertStringContainsString( 'on the main board: Up next', $html );
 		$this->assertStringContainsString( '<p class="about">Omar wants to play it end to end. Every mission loads.</p>', $html, 'The About text is not the "About this" part, trimmed.' );
-		$this->assertStringContainsString( 'class="columns sboard" data-project="MW3"', $html, 'The epic board is not ready for drag and drop.' );
+		$this->assertStringContainsString( 'class="columns sboard" data-project="SHOP"', $html, 'The epic board is not ready for drag and drop.' );
 		$this->assertStringContainsString( '<dialog id="move-dialog">', $html );
 		$ready = $this->column( $html, 's-ready' );
-		$place = array_search( 'MW3-4', array_column( Queue::queue( $this->lead, 'MW3' ), 'key' ), true ) + 1;
-		$this->assertStringContainsString( 'data-key="MW3-4" data-status="ready" data-place="' . $place . '"', $ready, 'A Ready card lacks its place in the whole queue.' );
-		$this->assertStringContainsString( 'data-epic="MW3-2"', $ready, 'The sub-epic is not an epic card in Ready.' );
-		$this->assertMatchesRegularExpression( '#data-key="MW3-8" data-status="inbox".*?not triaged yet#s', $ready );
-		$this->assertStringNotContainsString( 'data-key="MW3-6"', $html, 'A story from outside the epic is on its board.' );
+		$place = array_search( 'SHOP-4', array_column( Queue::queue( $this->lead, 'SHOP' ), 'key' ), true ) + 1;
+		$this->assertStringContainsString( 'data-key="SHOP-4" data-status="ready" data-place="' . $place . '"', $ready, 'A Ready card lacks its place in the whole queue.' );
+		$this->assertStringContainsString( 'data-epic="SHOP-2"', $ready, 'The sub-epic is not an epic card in Ready.' );
+		$this->assertMatchesRegularExpression( '#data-key="SHOP-8" data-status="inbox".*?not triaged yet#s', $ready );
+		$this->assertStringNotContainsString( 'data-key="SHOP-6"', $html, 'A story from outside the epic is on its board.' );
 		$this->assertStringNotContainsString( 'Part of:', $html, 'Every card on an epic board says the same "Part of".' );
 
-		$this->put( 'MW3-3', 'review', 5 );
-		$this->assertStringContainsString( 'data-epic="MW3-2"', $this->column( $this->page( '/p/MW3/e/1/' ), 's-active' ), 'A started sub-epic is not in Active.' );
+		$this->put( 'SHOP-3', 'review', 5 );
+		$this->assertStringContainsString( 'data-epic="SHOP-2"', $this->column( $this->page( '/p/SHOP/e/1/' ), 's-active' ), 'A started sub-epic is not in Active.' );
 	}
 
 	public function test_an_address_that_is_not_an_epic_of_the_project_is_not_here() {
-		$missing = DispatchTheme\screen( 'epic', array( 'project' => 'MW3', 'slug' => '99' ) );
+		$missing = DispatchTheme\screen( 'epic', array( 'project' => 'SHOP', 'slug' => '99' ) );
 		$this->assertSame( array( 'error', 404 ), array( $missing['view'], $missing['status'] ) );
 
-		$story = DispatchTheme\screen( 'epic', array( 'project' => 'MW3', 'slug' => '4' ) );
+		$story = DispatchTheme\screen( 'epic', array( 'project' => 'SHOP', 'slug' => '4' ) );
 		$this->assertSame( array( 'error', 404 ), array( $story['view'], $story['status'] ), 'A story that is not an epic got a board.' );
 		$this->assertStringContainsString( 'not an epic', $story['message'] );
 
-		Projects::create( $this->lead, 'HCA', 'Heavy Gear' );
-		$theirs = Stories::add( $this->lead, 'HCA', 'Their epic', '', 'epic' );
+		Projects::create( $this->lead, 'WIKI', 'Team Wiki' );
+		$theirs = Stories::add( $this->lead, 'WIKI', 'Their epic', '', 'epic' );
 		Db::update( 'stories', array( 'number' => 50 ), array( 'id' => Stories::row( self::sees_all(), $theirs['key'] )['id'] ) );
-		$this->assertSame( 'epic', DispatchTheme\screen( 'epic', array( 'project' => 'HCA', 'slug' => '50' ) )['view'] );
-		$other = DispatchTheme\screen( 'epic', array( 'project' => 'MW3', 'slug' => '50' ) );
+		$this->assertSame( 'epic', DispatchTheme\screen( 'epic', array( 'project' => 'WIKI', 'slug' => '50' ) )['view'] );
+		$other = DispatchTheme\screen( 'epic', array( 'project' => 'SHOP', 'slug' => '50' ) );
 		$this->assertSame( array( 'error', 404 ), array( $other['view'], $other['status'] ), "Another project's epic opened on this one." );
-		$this->assertStringContainsString( 'There&#039;s no story MW3-50', $this->page( '/p/MW3/e/50/' ) );
+		$this->assertStringContainsString( 'There&#039;s no story SHOP-50', $this->page( '/p/SHOP/e/50/' ) );
 	}
 
 	public function test_breadcrumbs_lead_back_up_to_the_project() {
-		$html = $this->page( '/p/MW3/e/2/' );
+		$html = $this->page( '/p/SHOP/e/2/' );
 		$this->assertMatchesRegularExpression(
-			'#<nav class="crumbs"[^>]*>\s*<a href="' . preg_quote( home_url( '/' ), '#' ) . '">Projects</a>.*?<a href="' . preg_quote( home_url( '/p/MW3/' ), '#' ) . '">MW3 MechWarrior 3</a>.*?<a href="' . preg_quote( home_url( '/p/MW3/e/1/' ), '#' ) . '">The campaign</a>.*?<span class="here">Save &lt;games&gt;</span>\s*</nav>#s',
+			'#<nav class="crumbs"[^>]*>\s*<a href="' . preg_quote( home_url( '/' ), '#' ) . '">Projects</a>.*?<a href="' . preg_quote( home_url( '/p/SHOP/' ), '#' ) . '">SHOP Web Shop</a>.*?<a href="' . preg_quote( home_url( '/p/SHOP/e/1/' ), '#' ) . '">The campaign</a>.*?<span class="here">Save &lt;games&gt;</span>\s*</nav>#s',
 			$html,
 			'The breadcrumbs do not go Projects, the project, the parent epic, this epic.'
 		);
-		$this->assertStringContainsString( 'in MW3-1: Up next', $html );
-		$this->assertStringContainsString( 'class="back" href="' . home_url( '/p/MW3/e/1/' ) . '"', $html, 'A sub-epic goes back to its parent.' );
+		$this->assertStringContainsString( 'in SHOP-1: Up next', $html );
+		$this->assertStringContainsString( 'class="back" href="' . home_url( '/p/SHOP/e/1/' ) . '"', $html, 'A sub-epic goes back to its parent.' );
 
-		$top = $this->page( '/p/MW3/e/1/' );
-		$this->assertMatchesRegularExpression( '#MW3 MechWarrior 3</a><span class="sep">›</span>\s*<span class="here">The campaign</span>#', $top );
-		$this->assertStringContainsString( 'class="back" href="' . home_url( '/p/MW3/' ) . '">&larr; Main board', $top );
+		$top = $this->page( '/p/SHOP/e/1/' );
+		$this->assertMatchesRegularExpression( '#SHOP Web Shop</a><span class="sep">›</span>\s*<span class="here">The campaign</span>#', $top );
+		$this->assertStringContainsString( 'class="back" href="' . home_url( '/p/SHOP/' ) . '">&larr; Main board', $top );
 	}
 
 	public function test_the_list_is_the_default_and_the_switch_to_each_board_is_remembered() {
 		$nav = function ( string $html, string $current ): void {
 			foreach ( array( 'list' => 'List', 'epics' => 'Epics board', 'all' => 'All stories' ) as $view => $label ) {
-				$this->assertStringContainsString( '<a href="' . esc_url( home_url( "/p/MW3/?view=$view" ) ) . '"' . ( $view === $current ? ' aria-current="page"' : '' ) . ">$label</a>", $html );
+				$this->assertStringContainsString( '<a href="' . esc_url( home_url( "/p/SHOP/?view=$view" ) ) . '"' . ( $view === $current ? ' aria-current="page"' : '' ) . ">$label</a>", $html );
 			}
 		};
 		update_user_meta( $this->omar, 'dispatch_board_view', 'epics' ); // chosen before the list existed
-		$list = $this->page( '/p/MW3/' );
+		$list = $this->page( '/p/SHOP/' );
 		$this->assertStringContainsString( 'id="versions"', $list, 'The board does not open on the list, whatever was chosen before it.' );
 		$this->assertStringNotContainsString( 'class="eboard"', $list );
 		$this->assertStringNotContainsString( 'class="columns"', $list );
 		$nav( $list, 'list' );
 		$this->assertStringContainsString( 'name="_wpnonce"', $list, 'The quick add is on the list too.' );
 
-		$epics = $this->page( '/p/MW3/?view=epics' );
+		$epics = $this->page( '/p/SHOP/?view=epics' );
 		$this->assertStringContainsString( 'class="eboard"', $epics, 'The kanban board of epics is back behind the switch.' );
-		$this->assertStringContainsString( 'data-epic="MW3-1"', $this->column( $epics, 'c-next' ) );
+		$this->assertStringContainsString( 'data-epic="SHOP-1"', $this->column( $epics, 'c-next' ) );
 		$this->assertStringNotContainsString( 'id="versions"', $epics );
 		$nav( $epics, 'epics' );
-		$this->assertStringContainsString( 'class="eboard"', $this->page( '/p/MW3/' ), 'The board of epics was not remembered.' );
+		$this->assertStringContainsString( 'class="eboard"', $this->page( '/p/SHOP/' ), 'The board of epics was not remembered.' );
 
-		$all = $this->page( '/p/MW3/?view=all' );
-		$this->assertStringContainsString( 'class="columns" data-project="MW3"', $all, 'All stories is not the flat board.' );
-		$this->assertStringContainsString( 'draggable="true" data-key="MW3-7" data-status="inbox"', $all );
+		$all = $this->page( '/p/SHOP/?view=all' );
+		$this->assertStringContainsString( 'class="columns" data-project="SHOP"', $all, 'All stories is not the flat board.' );
+		$this->assertStringContainsString( 'draggable="true" data-key="SHOP-7" data-status="inbox"', $all );
 		$this->assertStringContainsString( 'class="statustabs"', $all );
 		$this->assertStringContainsString( '<dialog id="move-dialog">', $all );
 		$this->assertStringNotContainsString( 'id="versions"', $all );
 		$nav( $all, 'all' );
-		$this->assertStringContainsString( 'class="columns" data-project="MW3"', $this->page( '/p/MW3/' ), 'The choice of All stories was not remembered.' );
+		$this->assertStringContainsString( 'class="columns" data-project="SHOP"', $this->page( '/p/SHOP/' ), 'The choice of All stories was not remembered.' );
 
-		$this->page( '/p/MW3/?view=list' );
-		$this->assertStringContainsString( 'id="versions"', $this->page( '/p/MW3/' ), 'The list was not remembered.' );
+		$this->page( '/p/SHOP/?view=list' );
+		$this->assertStringContainsString( 'id="versions"', $this->page( '/p/SHOP/' ), 'The list was not remembered.' );
 	}
 
 	public function test_the_inbox_count_links_to_the_inbox() {
-		$html = $this->page( '/p/MW3/' );
-		$this->assertStringContainsString( 'class="inboxlink" href="' . esc_url( home_url( '/p/MW3/?view=all' ) ) . '#inbox">Inbox <b>1</b>', $html );
-		$this->assertStringContainsString( 'data-status="inbox" id="inbox"', $this->page( '/p/MW3/?view=all' ), 'The link has nowhere to land.' );
+		$html = $this->page( '/p/SHOP/' );
+		$this->assertStringContainsString( 'class="inboxlink" href="' . esc_url( home_url( '/p/SHOP/?view=all' ) ) . '#inbox">Inbox <b>1</b>', $html );
+		$this->assertStringContainsString( 'data-status="inbox" id="inbox"', $this->page( '/p/SHOP/?view=all' ), 'The link has nowhere to land.' );
 	}
 
 	public function test_stories_in_no_epic_share_one_card_and_board() {
-		$next = $this->group( $this->page( '/p/MW3/' ), 'Up next' );
-		$this->assertMatchesRegularExpression( '#href="' . preg_quote( home_url( '/p/MW3/e/none/' ), '#' ) . '" data-epx="none".*?Not in an epic yet.*?<b>0%</b> · 0 of 1 story done#s', $next, 'No row for the stories in no epic, in Up next.' );
+		$next = $this->group( $this->page( '/p/SHOP/' ), 'Up next' );
+		$this->assertMatchesRegularExpression( '#href="' . preg_quote( home_url( '/p/SHOP/e/none/' ), '#' ) . '" data-epx="none".*?Not in an epic yet.*?<b>0%</b> · 0 of 1 story done#s', $next, 'No row for the stories in no epic, in Up next.' );
 
-		$this->put( 'MW3-6', 'active', 2, 'battletech lead' );
-		$this->assertStringContainsString( 'Not in an epic yet', $this->group( $this->page( '/p/MW3/' ), 'In progress' ), 'The loose row does not follow its stories.' );
+		$this->put( 'SHOP-6', 'active', 2, 'example app lead' );
+		$this->assertStringContainsString( 'Not in an epic yet', $this->group( $this->page( '/p/SHOP/' ), 'In progress' ), 'The loose row does not follow its stories.' );
 
-		$board = $this->page( '/p/MW3/e/none/' );
+		$board = $this->page( '/p/SHOP/e/none/' );
 		$this->assertStringContainsString( 'class="epicframe"', $board );
-		$this->assertStringContainsString( 'data-key="MW3-6"', $this->column( $board, 's-active' ) );
-		$this->assertStringNotContainsString( 'data-key="MW3-7"', $board, 'An Inbox story is on the loose board; it belongs to the Inbox.' );
-		$this->assertStringNotContainsString( 'data-key="MW3-4"', $board, "An epic's story is on the loose board." );
+		$this->assertStringContainsString( 'data-key="SHOP-6"', $this->column( $board, 's-active' ) );
+		$this->assertStringNotContainsString( 'data-key="SHOP-7"', $board, 'An Inbox story is on the loose board; it belongs to the Inbox.' );
+		$this->assertStringNotContainsString( 'data-key="SHOP-4"', $board, "An epic's story is on the loose board." );
 
-		Stories::set_parent( $this->lead, 'MW3-6', 'MW3-5' );
-		$this->assertStringNotContainsString( 'Not in an epic yet', $this->page( '/p/MW3/' ), 'A loose card with nothing in it.' );
+		Stories::set_parent( $this->lead, 'SHOP-6', 'SHOP-5' );
+		$this->assertStringNotContainsString( 'Not in an epic yet', $this->page( '/p/SHOP/' ), 'A loose card with nothing in it.' );
 	}
 
 	public function test_a_row_opens_in_place_to_its_lanes_and_its_board() {
-		$this->put( 'MW3-3', 'active', 5, 'battletech lead / dev 2' ); // in MW3-2, inside MW3-1
-		for ( $i = 8; $i <= 18; $i++ ) { // 11 more in MW3-1, 9 left Ready: Next up has 10 and shows LANE_CARDS
-			Stories::add( $this->lead, 'MW3', "Mission $i", '', 'story', 'MW3-1' );
-			$this->put( "MW3-$i", 'ready', 1 );
+		$this->put( 'SHOP-3', 'active', 5, 'example app lead / dev 2' ); // in SHOP-2, inside SHOP-1
+		for ( $i = 8; $i <= 18; $i++ ) { // 11 more in SHOP-1, 9 left Ready: Next up has 10 and shows LANE_CARDS
+			Stories::add( $this->lead, 'SHOP', "Mission $i", '', 'story', 'SHOP-1' );
+			$this->put( "SHOP-$i", 'ready', 1 );
 		}
-		$this->put( 'MW3-8', 'review', 1 );
-		$this->put( 'MW3-9', 'done', 1 );
-		$html = $this->page( '/p/MW3/' );
+		$this->put( 'SHOP-8', 'review', 1 );
+		$this->put( 'SHOP-9', 'done', 1 );
+		$html = $this->page( '/p/SHOP/' );
 		$this->assertStringContainsString( 'data-epx="1" aria-expanded="false" aria-controls="epx-1"', $html );
-		$this->assertStringContainsString( '<div class="epx" id="epx-1" data-epx-load="/p/MW3/?epic_part=1" hidden></div>', $html, 'Read when it opens, not with the page; the address keeps the board\'s filters.' );
+		$this->assertStringContainsString( '<div class="epx" id="epx-1" data-epx-load="/p/SHOP/?epic_part=1" hidden></div>', $html, 'Read when it opens, not with the page; the address keeps the board\'s filters.' );
 		$this->assertStringNotContainsString( 'class="lanes"', $html );
 
-		$lanes = $this->page( '/p/MW3/?epic_part=1' );
+		$lanes = $this->page( '/p/SHOP/?epic_part=1' );
 		$this->assertStringNotContainsString( '<html', $lanes, 'Only the lanes.' );
 		preg_match_all( '#<h4>([^<]*)</h4>#', $lanes, $m );
 		$this->assertSame( array( 'Being worked on · 1', 'To check · 1', 'Blocked · 0', 'Next up · 10' ), $m[1], 'Through its sub-epic; done stories left out.' );
-		$this->assertStringContainsString( '<a class="lcard" href="' . esc_url( home_url( '/s/MW3-3/' ) ) . '"><span class="key">MW3-3</span>Load a save</a>', $lanes );
+		$this->assertStringContainsString( '<a class="lcard" href="' . esc_url( home_url( '/s/SHOP-3/' ) ) . '"><span class="key">SHOP-3</span>Load a save</a>', $lanes );
 		$this->assertSame( 1 + 1 + DispatchTheme\LANE_CARDS, substr_count( $lanes, 'class="lcard"' ) );
 		$this->assertStringContainsString( 'and 2 more', $lanes );
 		$this->assertStringContainsString( '<p class="muted small">None</p>', $lanes );
-		$this->assertStringContainsString( 'href="' . esc_url( home_url( '/p/MW3/e/1/' ) ) . '">Open this version&#039;s board</a>', $lanes );
+		$this->assertStringContainsString( 'href="' . esc_url( home_url( '/p/SHOP/e/1/' ) ) . '">Open this version&#039;s board</a>', $lanes );
 
-		$loose = $this->page( '/p/MW3/?epic_part=none' );
+		$loose = $this->page( '/p/SHOP/?epic_part=none' );
 		$this->assertStringContainsString( '<h4>Next up · 1</h4>', $loose );
-		$this->assertStringContainsString( '>MW3-6</span>Old loose story', $loose );
-		$this->assertStringContainsString( 'href="' . esc_url( home_url( '/p/MW3/e/none/' ) ) . '"', $loose );
+		$this->assertStringContainsString( '>SHOP-6</span>Old loose story', $loose );
+		$this->assertStringContainsString( 'href="' . esc_url( home_url( '/p/SHOP/e/none/' ) ) . '"', $loose );
 
 		$this->expectException( Dispatch\Error::class );
-		DispatchTheme\epic_lanes( $this->lead, 'MW3', '4' ); // a story, not an epic
+		DispatchTheme\epic_lanes( $this->lead, 'SHOP', '4' ); // a story, not an epic
 	}
 
 	public function test_twelve_rows_show_at_first_and_the_rest_on_ask() {
 		for ( $i = 1; $i <= 12; $i++ ) {
-			Stories::add( $this->lead, 'MW3', "Version $i", '', 'epic' ); // 12 more Up next: 16 rows with MW3-1, MW3-5, MW3-0 and the loose one
+			Stories::add( $this->lead, 'SHOP', "Version $i", '', 'epic' ); // 12 more Up next: 16 rows with SHOP-1, SHOP-5, SHOP-0 and the loose one
 		}
-		$html = $this->page( '/p/MW3/' );
+		$html = $this->page( '/p/SHOP/' );
 		$this->assertSame( 16, preg_match_all( '#class="ep( dim)?"#', $html ) );
 		$this->assertSame( 4, substr_count( $html, ' hidden data-later>' ), 'The rows after the first 12.' );
-		$this->assertStringContainsString( '<span>12 of 16 versions</span><a class="button small" href="/p/MW3/?epics=all#versions">Show the other 4</a>', $html );
-		$all = $this->page( '/p/MW3/?epics=all' );
+		$this->assertStringContainsString( '<span>12 of 16 versions</span><a class="button small" href="/p/SHOP/?epics=all#versions">Show the other 4</a>', $html );
+		$all = $this->page( '/p/SHOP/?epics=all' );
 		$this->assertStringNotContainsString( 'data-later', $all, 'Without the script, every row.' );
 		$this->assertStringNotContainsString( 'Show the other', $all );
 	}

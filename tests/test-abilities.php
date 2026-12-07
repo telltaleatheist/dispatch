@@ -11,7 +11,7 @@ class Test_Abilities extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		Projects::create( $this->owner(), 'MW3', 'MechWarrior 3' );
+		Projects::create( $this->owner(), 'SHOP', 'Web Shop' );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
 	}
 
@@ -50,38 +50,38 @@ class Test_Abilities extends Dispatch_TestCase {
 	}
 
 	public function test_an_ability_acts_as_the_named_agent() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
-		$story = $this->run_ability( 'add_story', array( 'project' => 'MW3', 'title' => 'Lancemate AI stalls' ) );
-		$this->assertSame( 'MW3-1', $story['key'] );
-		$this->assertSame( 'bt dev 1', Stories::get( new Actor( get_current_user_id(), 'x' ), 'MW3-1' )['created_by']['agent'] );
-		$this->assertSame( 3, $this->run_ability( 'triage', array( 'key' => 'MW3-1', 'type' => 'bug', 'body' => 'Done when it moves.', 'points' => 3, 'confidence' => 'medium', 'reason' => 'One timer.' ) )['points'] + 0, 'Points may come as a number.' );
+		$this->as( 'dispatch_member', 'app dev 1' );
+		$story = $this->run_ability( 'add_story', array( 'project' => 'SHOP', 'title' => 'Lancemate AI stalls' ) );
+		$this->assertSame( 'SHOP-1', $story['key'] );
+		$this->assertSame( 'app dev 1', Stories::get( new Actor( get_current_user_id(), 'x' ), 'SHOP-1' )['created_by']['agent'] );
+		$this->assertSame( 3, $this->run_ability( 'triage', array( 'key' => 'SHOP-1', 'type' => 'bug', 'body' => 'Done when it moves.', 'points' => 3, 'confidence' => 'medium', 'reason' => 'One timer.' ) )['points'] + 0, 'Points may come as a number.' );
 	}
 
 	public function test_a_refusal_comes_back_as_a_wp_error_with_the_plain_message() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
-		$e = $this->run_ability( 'get_story', array( 'key' => 'MW3-9' ) );
+		$this->as( 'dispatch_member', 'app dev 1' );
+		$e = $this->run_ability( 'get_story', array( 'key' => 'SHOP-9' ) );
 		$this->assertWPError( $e );
 		$this->assertSame( 'dispatch_not_found', $e->get_error_code() );
-		$this->assertStringContainsString( 'MW3-9', $e->get_error_message() );
+		$this->assertStringContainsString( 'SHOP-9', $e->get_error_message() );
 		$this->assertSame( 404, $e->get_error_data()['status'] );
 	}
 
 	public function test_update_project_sets_one_agent_for_the_owner_only() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
-		$this->assertSame( 'dispatch_forbidden', $this->run_ability( 'update_project', array( 'project' => 'MW3', 'one_agent' => true ) )->get_error_code() );
-		$this->assertSame( 'New words.', $this->run_ability( 'update_project', array( 'project' => 'MW3', 'description' => 'New words.' ) )['description'] );
+		$this->as( 'dispatch_member', 'app dev 1' );
+		$this->assertSame( 'dispatch_forbidden', $this->run_ability( 'update_project', array( 'project' => 'SHOP', 'one_agent' => true ) )->get_error_code() );
+		$this->assertSame( 'New words.', $this->run_ability( 'update_project', array( 'project' => 'SHOP', 'description' => 'New words.' ) )['description'] );
 		$this->as( 'dispatch_owner', 'dispatch lead' );
-		$this->assertTrue( $this->run_ability( 'update_project', array( 'project' => 'MW3', 'one_agent' => true ) )['one_agent'] );
-		$this->assertFalse( $this->run_ability( 'update_project', array( 'project' => 'MW3', 'one_agent' => false ) )['one_agent'] );
-		$this->assertFalse( $this->run_ability( 'update_project', array( 'project' => 'MW3', 'review' => false ) )['review'] );
+		$this->assertTrue( $this->run_ability( 'update_project', array( 'project' => 'SHOP', 'one_agent' => true ) )['one_agent'] );
+		$this->assertFalse( $this->run_ability( 'update_project', array( 'project' => 'SHOP', 'one_agent' => false ) )['one_agent'] );
+		$this->assertFalse( $this->run_ability( 'update_project', array( 'project' => 'SHOP', 'review' => false ) )['review'] );
 		$this->assertTrue( $this->run_ability( 'update_project', array( 'project' => 'NEW', 'create' => true, 'name' => 'New', 'review' => true ) )['review'] );
 		$this->assertFalse( $this->run_ability( 'update_project', array( 'project' => 'NEW2', 'create' => true, 'name' => 'New 2' ) )['review'] );
 	}
 
 	public function test_input_is_checked_against_the_schema() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
-		$this->assertWPError( $this->run_ability( 'add_story', array( 'project' => 'MW3' ) ), 'A missing title was let through.' );
-		$this->assertWPError( $this->run_ability( 'add_story', array( 'project' => 'MW3', 'title' => 'x', 'colour' => 'red' ) ), 'An unknown field was let through.' );
+		$this->as( 'dispatch_member', 'app dev 1' );
+		$this->assertWPError( $this->run_ability( 'add_story', array( 'project' => 'SHOP' ) ), 'A missing title was let through.' );
+		$this->assertWPError( $this->run_ability( 'add_story', array( 'project' => 'SHOP', 'title' => 'x', 'colour' => 'red' ) ), 'An unknown field was let through.' );
 	}
 
 	public function test_without_a_dispatch_role_it_is_refused_and_a_bad_agent_name_is_explained() {
@@ -98,19 +98,19 @@ class Test_Abilities extends Dispatch_TestCase {
 
 	/** add_ideas over MCP (DSP-153): a list of ideas as objects, in one call. */
 	public function test_add_ideas_takes_a_list_over_mcp() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
+		$this->as( 'dispatch_member', 'app dev 1' );
 		do_action( 'rest_api_init', rest_get_server() );
 		$ideas = array( array( 'title' => 'A darts league', 'body' => 'Tuesdays.', 'group' => 'The bar', 'source' => 'The ideas doc' ), array( 'title' => 'Quiz night' ) );
-		$out   = $this->body( $this->mcp( 'tools/call', array( 'name' => 'add_ideas', 'arguments' => array( 'project' => 'MW3', 'ideas' => $ideas ) ), $this->session() ) )['result'];
+		$out   = $this->body( $this->mcp( 'tools/call', array( 'name' => 'add_ideas', 'arguments' => array( 'project' => 'SHOP', 'ideas' => $ideas ) ), $this->session() ) )['result'];
 		$this->assertFalse( $out['isError'], wp_json_encode( $out ) );
 		$this->assertSame( array( 2, array( 'first' => 1, 'last' => 2 ) ), array( $out['structuredContent']['added'], $out['structuredContent']['numbers'] ) );
-		$this->assertSame( 'The bar', \Dispatch\Service\Ideas::get( new Actor( get_current_user_id(), 'x' ), 'MW3', 1 )['group'] );
+		$this->assertSame( 'The bar', \Dispatch\Service\Ideas::get( new Actor( get_current_user_id(), 'x' ), 'SHOP', 1 )['group'] );
 	}
 
 	public function test_lists_come_back_inside_an_object() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
+		$this->as( 'dispatch_member', 'app dev 1' );
 		$this->assertSame( array( 'projects' ), array_keys( $this->run_ability( 'list_projects' ) ) );
-		$this->assertSame( array( 'stories', 'total' ), array_keys( $this->run_ability( 'list_stories', array( 'project' => 'MW3' ) ) ), 'With how many there are (DSP-149).' );
+		$this->assertSame( array( 'stories', 'total' ), array_keys( $this->run_ability( 'list_stories', array( 'project' => 'SHOP' ) ) ), 'With how many there are (DSP-149).' );
 	}
 
 	/** The most bytes the MCP tool list may take (DSP-98; 58,367 before). */
@@ -144,7 +144,7 @@ class Test_Abilities extends Dispatch_TestCase {
 	}
 
 	public function test_the_mcp_server_lists_the_tools_by_their_short_names() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
+		$this->as( 'dispatch_member', 'app dev 1' );
 		do_action( 'rest_api_init', rest_get_server() );
 		$tools = $this->body( $this->mcp( 'tools/list', array(), $this->session() ) )['result']['tools'];
 		$names = array_column( $tools, 'name' );
@@ -160,7 +160,7 @@ class Test_Abilities extends Dispatch_TestCase {
 	 * putting the reasons and fine print in the guide (Guide::MORE) instead.
 	 */
 	public function test_the_tool_list_stays_within_its_size_budget() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
+		$this->as( 'dispatch_member', 'app dev 1' );
 		do_action( 'rest_api_init', rest_get_server() );
 		$tools = $this->body( $this->mcp( 'tools/list', array(), $this->session() ) )['result']['tools'];
 		$bytes = strlen( wp_json_encode( $tools, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
@@ -178,7 +178,7 @@ class Test_Abilities extends Dispatch_TestCase {
 	 * by name, out of the list, a retired one answering with the call that replaced it.
 	 */
 	public function test_the_retired_tools_are_out_of_the_list_but_answer_with_their_replacement() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
+		$this->as( 'dispatch_member', 'app dev 1' );
 		do_action( 'rest_api_init', rest_get_server() );
 		$session = $this->session();
 		$listed  = array_column( $this->body( $this->mcp( 'tools/list', array(), $session ) )['result']['tools'], 'name' );
@@ -186,12 +186,12 @@ class Test_Abilities extends Dispatch_TestCase {
 		$this->assertCount( 28, $listed );
 		foreach ( Abilities::RETIRED as $old => $new ) {
 			$this->assertNotContains( $old, $listed );
-			$out = $this->body( $this->mcp( 'tools/call', array( 'name' => $old, 'arguments' => array( 'key' => 'MW3-1', 'project' => 'MW3' ) ), $session ) )['result'];
+			$out = $this->body( $this->mcp( 'tools/call', array( 'name' => $old, 'arguments' => array( 'key' => 'SHOP-1', 'project' => 'SHOP' ) ), $session ) )['result'];
 			$this->assertTrue( $out['isError'], $old );
 			$this->assertStringContainsString( "$old is retired (tools_version 2): use $new.", $out['content'][0]['text'] );
 		}
 		$this->assertNotContains( 'get_updates', $listed );
-		$updates = $this->body( $this->mcp( 'tools/call', array( 'name' => 'get_updates', 'arguments' => array( 'project' => 'MW3' ) ), $session ) )['result'];
+		$updates = $this->body( $this->mcp( 'tools/call', array( 'name' => 'get_updates', 'arguments' => array( 'project' => 'SHOP' ) ), $session ) )['result'];
 		$this->assertFalse( $updates['isError'], 'get_updates still works by name.' );
 		$this->assertArrayHasKey( 'events', $updates['structuredContent'] );
 		$me = $this->body( $this->mcp( 'tools/call', array( 'name' => 'whoami', 'arguments' => new stdClass() ), $session ) )['result']['structuredContent'];
@@ -199,14 +199,14 @@ class Test_Abilities extends Dispatch_TestCase {
 	}
 
 	public function test_a_tool_call_returns_the_result_and_a_refusal_is_an_error_result() {
-		$this->as( 'dispatch_member', 'bt dev 1' );
+		$this->as( 'dispatch_member', 'app dev 1' );
 		do_action( 'rest_api_init', rest_get_server() );
 		$session = $this->session();
-		$ok      = $this->body( $this->mcp( 'tools/call', array( 'name' => 'add_story', 'arguments' => array( 'project' => 'MW3', 'title' => 'From MCP' ) ), $session ) )['result'];
+		$ok      = $this->body( $this->mcp( 'tools/call', array( 'name' => 'add_story', 'arguments' => array( 'project' => 'SHOP', 'title' => 'From MCP' ) ), $session ) )['result'];
 		$this->assertFalse( $ok['isError'] );
-		$this->assertSame( 'MW3-1', $ok['structuredContent']['key'] );
+		$this->assertSame( 'SHOP-1', $ok['structuredContent']['key'] );
 
-		$bad = $this->body( $this->mcp( 'tools/call', array( 'name' => 'check_out', 'arguments' => array( 'key' => 'MW3-1' ) ), $session ) )['result'];
+		$bad = $this->body( $this->mcp( 'tools/call', array( 'name' => 'check_out', 'arguments' => array( 'key' => 'SHOP-1' ) ), $session ) )['result'];
 		$this->assertTrue( $bad['isError'] );
 		$this->assertStringContainsString( 'triage it first', $bad['content'][0]['text'] );
 	}

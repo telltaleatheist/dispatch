@@ -50,8 +50,8 @@ class Test_Wall_Clock extends Dispatch_TestCase {
 
 	/** A 3-point story worked by the dev and closed by the lead, its moves then dated: $build hours of work from $t0, then $wait hours in Review. */
 	private function finished( Actor $dev, Actor $lead, string $title, int $t0, int $build, int $wait ): string {
-		$key = Stories::add( $lead, 'HCA', $title )['key'];
-		Estimates::triage( $lead, $key, 'task', 'Done when it works.', '3', 'high', 'Small.', 'HCA-0' );
+		$key = Stories::add( $lead, 'WIKI', $title )['key'];
+		Estimates::triage( $lead, $key, 'task', 'Done when it works.', '3', 'high', 'Small.', 'WIKI-0' );
 		Workflow::check_out( $dev, $key );
 		Entries::log_work( $dev, $key, 'Fixed.' );
 		Workflow::check_in( $dev, $key, 'done', 'Fixed and tested.' );
@@ -68,16 +68,16 @@ class Test_Wall_Clock extends Dispatch_TestCase {
 
 	public function test_the_story_page_and_calibration_read_the_work_with_the_wait_apart() {
 		$omar = $this->owner( 'web' );
-		$dev  = new Actor( $omar->user_id, 'hca dev 1' );
-		$lead = new Actor( $omar->user_id, 'hca lead' );
-		Projects::create( $omar, 'HCA', 'Hot car accessories', '', null, true );
+		$dev  = new Actor( $omar->user_id, 'wiki dev 1' );
+		$lead = new Actor( $omar->user_id, 'wiki lead' );
+		Projects::create( $omar, 'WIKI', 'Team Wiki', '', null, true );
 		$t0  = strtotime( '2026-12-01 09:00:00 UTC' );
 		$key = $this->finished( $dev, $lead, 'Fix the cart', $t0, 2, 24 );     // 2h of work, then a day in Review
 		$this->finished( $dev, $lead, 'Fix the menu', $t0, 4, 0 );              // 4h, reviewed at once
 		$this->finished( $dev, $lead, 'Fix the footer', $t0, 12, 0 );           // 12h
-		$this->assertNull( Stories::get( $omar, Stories::add( $lead, 'HCA', 'Open' )['key'] )['wall_clock'], 'Not closed: no wall clock.' );
-		$old = Stories::add( $lead, 'HCA', 'Done by hand' )['key'];
-		Estimates::triage( $lead, $old, 'task', 'Done when it works.', '3', 'high', 'Small.', 'HCA-0' );
+		$this->assertNull( Stories::get( $omar, Stories::add( $lead, 'WIKI', 'Open' )['key'] )['wall_clock'], 'Not closed: no wall clock.' );
+		$old = Stories::add( $lead, 'WIKI', 'Done by hand' )['key'];
+		Estimates::triage( $lead, $old, 'task', 'Done when it works.', '3', 'high', 'Small.', 'WIKI-0' );
 		Workflow::check_out( $dev, $old );
 		Workflow::check_in( $dev, $old, 'pause', 'Finished it by hand.' );
 		Workflow::complete_untimed( $lead, $old, 'Shipped outside Dispatch.' );
@@ -86,7 +86,7 @@ class Test_Wall_Clock extends Dispatch_TestCase {
 		$this->assertSame( array( 'minutes' => 120, 'build_minutes' => 120, 'review_minutes' => 0, 'waiting_on_tests_minutes' => 0, 'waiting_for_review_minutes' => 24 * 60, 'blocked_minutes' => 0 ), Stories::get( $omar, $key )['wall_clock'] );
 		$this->assertSame( '2h, plus 24h waiting for review', \DispatchTheme\wall_line( Stories::get( $omar, $key )['wall_clock'] ) );
 
-		$cal  = Calibration::get( $omar, 'HCA' );
+		$cal  = Calibration::get( $omar, 'WIKI' );
 		$size = array_values( array_filter( $cal['sizes'], fn( $z ) => 3 === $z['points'] ) )[0];
 		$this->assertSame( array( 'stories' => 3, 'median_minutes' => 240, 'average_minutes' => 360 ), $size['wall'], 'The day in Review is left out.' );
 		$mine = array_values( array_filter( $cal['stories'], fn( $c ) => $key === $c['key'] ) )[0];
@@ -96,7 +96,7 @@ class Test_Wall_Clock extends Dispatch_TestCase {
 		wp_set_current_user( $omar->user_id );
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->assertStringContainsString( '<th>Start to finish</th><td>2h, plus 24h waiting for review</td>', $this->page( "/s/$key/" ) );
-		$page = $this->page( '/p/HCA/calibration/' );
+		$page = $this->page( '/p/WIKI/calibration/' );
 		$this->assertMatchesRegularExpression( '#<table class="panel wallclock">.*<tr><td>3</td><td>3</td>\s*<td>4h</td><td>6h</td></tr>#s', $page );
 		$this->assertStringContainsString( 'Reviews wait 8h on average before someone moves the story on (3 finished waits).', $page );
 	}

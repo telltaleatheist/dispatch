@@ -43,7 +43,7 @@ pending-test-runs.json and sent at the first check-out, check-in or session end 
 
 The clock survives restarts (DSP-132): at session start in a Dispatch project it tells Dispatch the session has begun
 (activity with start), which resumes the clock of each Active story the agent holds and answers a line for each, added
-to the briefing ("You still hold MC1-50; clock resumed"); the new session's transcript joins that story's stretch, so
+to the briefing ("You still hold APP-50; clock resumed"); the new session's transcript joins that story's stretch, so
 its tokens count, without marking the stretch uncertain. While the session works it tells Dispatch so after an edit, at
 most every PING_EVERY seconds, and once more at its end, so a held story isn't paused as quiet while the work goes on.
 

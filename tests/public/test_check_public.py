@@ -40,7 +40,7 @@ class CheckPublicTest(unittest.TestCase):
         self.assertIn("files clean", out)
 
     def test_a_planted_word_fails_wherever_it_is(self):
-        for text in ("Ask Plantedname first.", "ssh plantedname-root", "/home/plantedname/web", "plantedname.com"):
+        for text in ("Ask Plantedname first.", "ssh plantedname-root", "/srv/plantedname/web", "plantedname.com"):
             self.write("docs/x.md", text + "\n")
             code, out = self.run_check()
             self.assertEqual(1, code, text)
@@ -48,16 +48,23 @@ class CheckPublicTest(unittest.TestCase):
         self.write("docs/x.md", "plantednames and unplantedname are other words.\n")
         self.assertEqual(0, self.run_check()[0], "Only the whole word.")
 
-    def test_a_windows_user_folder_from_the_owners_setup_fails(self):
-        # DSP-220: put together here, so this file holds neither word.
-        user, project = "tel" + "lt", "Call" + "Box"
-        self.write("tests/s.ps1", f"'C:\\\\Users\\\\{user}\\\\Projects\\\\{project}'\n")
+    def test_a_home_folder_with_a_name_fails_and_placeholders_pass(self):
+        for shape in (r"C:\Users\{}\Projects\App", r"'C:\\Users\\{}\\Projects'", "C:/Users/{}/AppData",
+                      "/Users/{}/.claude/skills", "/home/{}/web"):
+            text = shape.format("pat")  # filled in here, so this file holds no home folder
+            self.write("tests/s.ps1", text + "\n")
+            code, out = self.run_check()
+            self.assertEqual(1, code, text)
+            self.assertIn('tests/s.ps1:1: the home folder of "pat"', out)
+        self.write("tests/s.ps1", "C:\\\\Users\\\\someone\\\\Projects\\\\App, C:\\Users\\x\\AppData, /Users/x/.claude, /home/tester/.cache\n")
         code, out = self.run_check()
-        self.assertEqual(1, code, out)
-        self.assertIn(f'tests/s.ps1:1: the word "{user}"', out)
-        self.assertIn(f'tests/s.ps1:1: the word "{project.lower()}"', out)
-        self.write("tests/s.ps1", "'C:\\\\Users\\\\someone\\\\Projects\\\\App'\n")
-        self.assertEqual(0, self.run_check()[0])
+        self.assertEqual(0, code, out)
+
+    def test_the_repository_keeps_no_list_of_words(self):
+        with open(SCRIPT) as fh:
+            source = fh.read()
+        self.assertNotIn("hashlib", source)
+        self.assertNotRegex(source, r'"[0-9a-f]{16}"', "No hashed words, which a guess can turn back into the words.")
 
     def test_words_from_the_local_file_fail_and_the_file_must_be_ignored(self):
         self.write(".gitignore", "/.check-public-words\n")
@@ -74,6 +81,15 @@ class CheckPublicTest(unittest.TestCase):
         code, out = self.run_check()
         self.assertEqual(1, code, out)
         self.assertIn(".check-public-words isn't ignored by git", out)
+
+    def test_a_local_line_that_could_never_match_is_reported(self):
+        self.write(".gitignore", "/.check-public-words\n")
+        self.write(".check-public-words", "# a note\nfine-word\ntwo words\n")
+        code, out = self.run_check()
+        self.assertEqual(1, code, out)
+        self.assertIn('.check-public-words:3: "two words" can never match', out)
+        self.assertNotIn("a note", out)
+        self.assertEqual(1, out.count("can never match"))
 
     def test_a_word_made_of_hyphened_parts_is_found_inside_a_longer_name(self):
         self.write("docs/h.md", "Saved as data/planted-host-2026.json, and planted alone or host-2026 is fine.\n")

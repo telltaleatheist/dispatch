@@ -64,7 +64,7 @@
 		}
 	}
 
-	// Forms: <form data-tool="comment" data-fixed='{"key":"MW3-1"}'>.
+	// Forms: <form data-tool="comment" data-fixed='{"key":"APP-1"}'>.
 	document.addEventListener('submit', function (e) {
 		var form = e.target.closest('form[data-tool]');
 		if (!form) { return; }

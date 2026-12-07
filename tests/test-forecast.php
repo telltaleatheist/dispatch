@@ -17,14 +17,14 @@ class Test_Forecast extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'bt lead' );
-		Projects::create( $this->lead, 'BT', 'BattleTech' );
-		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'BT'" );
+		$this->lead = $this->owner( 'app lead' );
+		Projects::create( $this->lead, 'APP', 'Example App' );
+		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'APP'" );
 	}
 
 	/** A Done story of $points taking $minutes; returns its id. */
 	private function done( int $points, int $minutes, string $type = 'story' ): int {
-		$key = Stories::add( $this->lead, 'BT', "Took $minutes", '', $type )['key'];
+		$key = Stories::add( $this->lead, 'APP', "Took $minutes", '', $type )['key'];
 		$id  = (int) Db::value( 'SELECT id FROM {stories} WHERE project_id = %d AND number = %d', $this->pid, (int) explode( '-', $key )[1] );
 		Db::update( 'stories', array( 'status' => 'done', 'points' => $points, 'first_claimed_at' => '2026-12-01 10:00:00', 'closed_at' => '2026-12-01 12:00:00', 'active_seconds' => $minutes * 60 ), array( 'id' => $id ) );
 		return $id;
@@ -49,7 +49,7 @@ class Test_Forecast extends Dispatch_TestCase {
 			$this->done( 2, $m );
 		}
 		$this->done( 8, 100 );
-		$cal = Calibration::get( $this->lead, 'BT' );
+		$cal = Calibration::get( $this->lead, 'APP' );
 		$this->assertNotNull( $cal['curve'] );
 		$eight = array_column( $cal['sizes'], null, 'points' )[8];
 		$this->assertNull( $eight['median_minutes'] );
@@ -60,7 +60,7 @@ class Test_Forecast extends Dispatch_TestCase {
 	public function test_no_curve_under_fifteen_timed_stories() {
 		$this->done( 2, 20 );
 		$this->done( 5, 60 );
-		$cal = Calibration::get( $this->lead, 'BT' );
+		$cal = Calibration::get( $this->lead, 'APP' );
 		$this->assertNull( $cal['curve'], 'The list alone, as for the medians.' );
 		$this->assertSame( array( null, null ), array_column( $cal['sizes'], 'fitted' ) );
 	}
@@ -71,7 +71,7 @@ class Test_Forecast extends Dispatch_TestCase {
 		$b = $this->done( 4, 30, 'bug' );
 		$this->stretch( $b, 'dev 1', array( 'input' => 300, 'output' => 0, 'cache_read' => 0, 'cache_write' => 0 ) );
 		$this->stretch( $b, 'dev 2', array( 'input' => 100, 'output' => 0, 'cache_read' => 0, 'cache_write' => 0 ) );
-		$t = Calibration::get( $this->lead, 'BT' )['tokens'];
+		$t = Calibration::get( $this->lead, 'APP' )['tokens'];
 		$this->assertSame( array( array( 'type' => 'bug', 'stories' => 1, 'per_point' => 100 ), array( 'type' => 'story', 'stories' => 1, 'per_point' => 130 ) ), $t['by_type'] );
 		// dev 1: 260 + 300 tokens over 2 + 3 points (three quarters of the bug's tokens); dev 2: 100 over 1 point.
 		$this->assertSame( array( array( 'agent' => 'dev 1', 'stories' => 2, 'per_point' => 112 ), array( 'agent' => 'dev 2', 'stories' => 1, 'per_point' => 100 ) ), $t['by_agent'] );
@@ -82,7 +82,7 @@ class Test_Forecast extends Dispatch_TestCase {
 		$this->stretch( $a, 'dev 1', array( 'input' => 0, 'output' => 0, 'cache_read' => 0, 'cache_write' => 100, 'cache_write_1h' => 60 ) ); // 40 x 1.25 + 60 x 2 = 170
 		$b = $this->done( 1, 30, 'bug' );
 		$this->stretch( $b, 'dev 1', array( 'input' => 0, 'output' => 0, 'cache_read' => 0, 'cache_write' => 100 ) ); // untold: 125
-		$t = Calibration::get( $this->lead, 'BT' )['tokens'];
+		$t = Calibration::get( $this->lead, 'APP' )['tokens'];
 		$this->assertSame( array( 125, 170 ), array_column( $t['by_type'], 'per_point' ) );
 		$this->assertSame( 1, $t['priced_as_5_minute'] );
 	}
@@ -99,7 +99,7 @@ class Test_Forecast extends Dispatch_TestCase {
 		$q = fn( string $asked, ?string $answered, string $status ) => Db::insert( 'questions', array( 'project_id' => $this->pid, 'story_id' => $s, 'question' => 'Q?', 'status' => $status, 'asked_by_agent' => 'a', 'asked_at' => $asked, 'answered_at' => $answered ) );
 		$q( '2026-12-01 08:00:00', '2026-12-01 09:00:00', 'answered' );
 		$q( '2026-12-01 08:00:00', null, 'open' );
-		$w = Calibration::get( $this->lead, 'BT' )['waiting'];
+		$w = Calibration::get( $this->lead, 'APP' )['waiting'];
 		$this->assertSame( array( 'finished' => 2, 'average_minutes' => 75, 'median_minutes' => 75, 'p85_minutes' => 107, 'still_waiting' => 1 ), $w['review'] );
 		$this->assertSame( array( 'finished' => 1, 'average_minutes' => 60, 'median_minutes' => 60, 'p85_minutes' => 60, 'still_waiting' => 1 ), $w['owner'] );
 	}
@@ -109,13 +109,13 @@ class Test_Forecast extends Dispatch_TestCase {
 		$this->stretch( $s, 'dev 1', array( 'input' => 100, 'output' => 0, 'cache_read' => 0, 'cache_write' => 0 ) );
 		wp_set_current_user( $this->lead->user_id );
 		$this->set_permalink_structure( '/%postname%/' );
-		$this->go_to( home_url( '/p/BT/calibration/' ) );
+		$this->go_to( home_url( '/p/APP/calibration/' ) );
 		ob_start();
 		require get_template_directory() . '/templates/page.php';
 		$html = ob_get_clean();
 		$this->assertStringContainsString( 'Waiting, apart from working time', $html );
 		$this->assertStringContainsString( 'Tokens per point', $html );
 		$this->assertStringContainsString( '<td>dev 1</td><td>1</td><td>50</td>', $html );
-		$this->assertArrayHasKey( 'waiting', \Dispatch\Service\Briefing::get( $this->lead, 'BT', true )['calibration'] );
+		$this->assertArrayHasKey( 'waiting', \Dispatch\Service\Briefing::get( $this->lead, 'APP', true )['calibration'] );
 	}
 }

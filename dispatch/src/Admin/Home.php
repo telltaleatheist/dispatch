@@ -585,7 +585,7 @@ final class Home {
 			?></p>
 			<p><?php
 				/* translators: 1: the plain command, 2: the command with a name */
-				echo wp_kses( sprintf( __( 'A session started with plain %1$s goes by the key\'s name. To run several agents at once on one computer, start each with its own name: %2$s.', 'dispatch' ), '<code>claude</code>', '<code>DISPATCH_AGENT="bt dev 1" claude</code>' ), self::INLINE );
+				echo wp_kses( sprintf( __( 'A session started with plain %1$s goes by the key\'s name. To run several agents at once on one computer, start each with its own name: %2$s.', 'dispatch' ), '<code>claude</code>', '<code>DISPATCH_AGENT="app dev 1" claude</code>' ), self::INLINE );
 			?></p>
 		</details>
 		<?php

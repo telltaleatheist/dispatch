@@ -78,7 +78,7 @@ class Test_Guide extends Dispatch_TestCase {
 
 	public function test_get_guide_is_a_tool_and_tools_without_inputs_take_no_input() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'dispatch_member' ) ) );
-		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'bt dev 1';
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'app dev 1';
 		$guide = wp_get_ability( 'dispatch/get-guide' )->execute( null );
 		$this->assertIsArray( $guide, is_wp_error( $guide ) ? $guide->get_error_message() : '' );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );

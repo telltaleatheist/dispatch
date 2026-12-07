@@ -50,8 +50,8 @@ Part of the Dispatch skill. SKILL.md, beside this file, has the rules; this is t
   (and its branch, if the branch was only for it). A standing dev's worktree lives as long as the dev session. Never
   remove a worktree another session works in, or one with uncommitted changes.
 - **Handing a story to a dev session:** the lead writes everything into the story (the story is the brief), then
-  sends a one-line pointer: "Take BF-12."
-- **Messages between sessions are pointers.** SendMessage (or any chat) carries only "look at BF-12"; the question,
+  sends a one-line pointer: "Take APP-12."
+- **Messages between sessions are pointers.** SendMessage (or any chat) carries only "look at APP-12"; the question,
   the answer and the finding go on the story as a comment or work log, where every agent and the person find them.
 - **Subagents only when the person's workflow uses them,** said for the project (in its `rules` doc) or in the
   conversation. Otherwise work inline, or through the person's dev sessions. Subagents use up the person's usage

@@ -15,8 +15,8 @@ class Test_Write_Answers extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'bt lead' );
-		Projects::create( $this->lead, 'MW3', 'MechWarrior 3' );
+		$this->lead = $this->owner( 'app lead' );
+		Projects::create( $this->lead, 'SHOP', 'Web Shop' );
 	}
 
 	public function tear_down() {
@@ -33,21 +33,21 @@ class Test_Write_Answers extends Dispatch_TestCase {
 	}
 
 	public function test_update_doc_answers_without_the_body_and_small_whatever_its_size() {
-		$small = $this->call( 'update_doc', array( 'project' => 'MW3', 'slug' => 'rules', 'body' => '# Rules' ) );
-		$big   = str_repeat( "A rule worth keeping, written out at length.\n", 250 ); // about 11 KB, like WWK's rules doc
-		$out   = $this->call( 'update_doc', array( 'project' => 'MW3', 'slug' => 'rules', 'body' => $big, 'note' => 'Wrote them all out.' ) );
+		$small = $this->call( 'update_doc', array( 'project' => 'SHOP', 'slug' => 'rules', 'body' => '# Rules' ) );
+		$big   = str_repeat( "A rule worth keeping, written out at length.\n", 250 ); // about 11 KB, like WIKI's rules doc
+		$out   = $this->call( 'update_doc', array( 'project' => 'SHOP', 'slug' => 'rules', 'body' => $big, 'note' => 'Wrote them all out.' ) );
 		$this->assertArrayNotHasKey( 'body', $out );
-		$this->assertSame( array( 'MW3', 'rules', 'Rules', 2, 'Wrote them all out.' ), array( $out['project'], $out['slug'], $out['title'], $out['version'], $out['note'] ) );
+		$this->assertSame( array( 'SHOP', 'rules', 'Rules', 2, 'Wrote them all out.' ), array( $out['project'], $out['slug'], $out['title'], $out['version'], $out['note'] ) );
 		$this->assertArrayHasKey( 'updated_at', $out );
 		$this->assertLessThan( 400, strlen( wp_json_encode( $out ) ), 'Small, whatever the doc\'s size.' );
 		$this->assertSame( strlen( wp_json_encode( $small ) ) + strlen( '"Wrote them all out."' ) - 2, strlen( wp_json_encode( $out ) ), 'The same size as a one-line doc\'s answer, but for the note and version.' );
-		$this->assertSame( trim( $big ), Docs::get( $this->lead, 'MW3', 'rules' )['body'], 'Saved whole: one get_doc away.' );
+		$this->assertSame( trim( $big ), Docs::get( $this->lead, 'SHOP', 'rules' )['body'], 'Saved whole: one get_doc away.' );
 	}
 
 	public function test_add_note_and_record_decision_answer_without_the_body() {
 		$body = str_repeat( 'How to reach the build box, at length. ', 100 );
 		foreach ( array( 'add_note', 'record_decision' ) as $tool ) {
-			$out = $this->call( $tool, array( 'project' => 'MW3', 'title' => "A $tool", 'body' => $body ) );
+			$out = $this->call( $tool, array( 'project' => 'SHOP', 'title' => "A $tool", 'body' => $body ) );
 			$this->assertArrayNotHasKey( 'body', $out, $tool );
 			$this->assertSame( "A $tool", $out['title'] );
 			$this->assertArrayHasKey( 'closest', $out, 'The closest notes still come, to check for a clash.' );

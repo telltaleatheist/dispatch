@@ -18,7 +18,7 @@ tools are only ever added, never renamed; a name from before it answers with the
 | Read part of the guide | `get_guide()` for the contents, `get_guide(section)` for one part or a tool, `full: true` for all |
 | Keep what we know | `edit_story(key, known, note)`: the whole picture each time, every version kept |
 | Log a step | `log_work(key, body)` |
-| Link a commit, PR, test run | name the story key in the commit message (BT-12) and put the commit in `log_work` |
+| Link a commit, PR, test run | name the story key in the commit message (APP-12) and put the commit in `log_work` |
 | Ask the lead | `comment(key, body)` |
 | Ask the person | in the conversation; then `record_decision`, or a `comment` on the story with the question and answer |
 | Ask the owner when they aren't there | `ask_owner(key, question, recommendation)`: one thing per question, with what you recommend. Saved as a question; the story waits on the owner until it's answered |

@@ -18,9 +18,9 @@ class Test_Auto_Review extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'mc1 lead' );
-		Projects::create( $this->lead, 'MC', 'Mech campaigns' );
-		$this->dev = $this->member( 'mc1 dev 1' );
+		$this->lead = $this->owner( 'app lead' );
+		Projects::create( $this->lead, 'MC', 'Mail campaigns' );
+		$this->dev = $this->member( 'app dev 1' );
 		foreach ( array( 1, 2, 3 ) as $i ) {
 			Stories::add( $this->lead, 'MC', "Story $i" );
 			Estimates::triage( $this->lead, "MC-$i", 'task', 'b', '2', 'high', 'Small.', 'MC-0' );
@@ -60,7 +60,7 @@ class Test_Auto_Review extends Dispatch_TestCase {
 		$this->assertArrayNotHasKey( 'reviewing', $this->read( $this->lead, 'MC-1' ), 'Read again: the same review goes on.' );
 		$this->assertCount( 1, $this->reviews() );
 		$h = array_slice( Db::rows( "SELECT new_value, agent FROM {history} WHERE object_type = 'review' ORDER BY id" ), -1 )[0];
-		$this->assertSame( array( 'opened by reading', 'mc1 lead' ), array( $h['new_value'], $h['agent'] ) );
+		$this->assertSame( array( 'opened by reading', 'app lead' ), array( $h['new_value'], $h['agent'] ) );
 
 		$this->back_date();
 		Workflow::move( $this->lead, 'MC-1', 'done', 'The tests catch it.' );
@@ -83,17 +83,17 @@ class Test_Auto_Review extends Dispatch_TestCase {
 		$this->assertArrayNotHasKey( 'reviewing', $this->read( $this->dev, 'MC-1' ), 'The agent that did it.' );
 		$reader = new Actor( self::factory()->user->create( array( 'role' => 'subscriber' ) ), 'x' );
 		$this->assertArrayNotHasKey( 'reviewing', Reviews::on_read( $reader, Stories::get( $this->lead, 'MC-1' ) ), 'A reader who can\'t write.' );
-		$busy = $this->member( 'mc1 dev 2' );
+		$busy = $this->member( 'app dev 2' );
 		Workflow::check_out( $busy, 'MC-3' );
 		$this->assertArrayNotHasKey( 'reviewing', $this->read( $busy, 'MC-1' ), 'Busy with its own story.' );
 		Workflow::check_in( $busy, 'MC-3', 'pause', 'Waiting.' );
 		$this->assertSame( 'open', $this->read( $busy, 'MC-1' )['reviewing'], 'A paused story isn\'t work going on.' );
 		$this->assertArrayNotHasKey( 'reviewing', $this->read( $this->lead, 'MC-3' ), 'Not in Review.' );
-		$this->assertSame( array( array( 'mc1 dev 2', '1' ) ), array_map( fn( $r ) => array( $r['agent'], (string) $r['number'] ), $this->reviews() ) );
+		$this->assertSame( array( array( 'app dev 2', '1' ) ), array_map( fn( $r ) => array( $r['agent'], (string) $r['number'] ), $this->reviews() ) );
 	}
 
 	public function test_an_auto_review_closes_at_the_reader_s_next_work_on_something_else() {
-		$rev = $this->member( 'mc1 dev 2' ); // nothing of its own on these stories yet
+		$rev = $this->member( 'app dev 2' ); // nothing of its own on these stories yet
 		$this->read( $rev, 'MC-1' );
 		$this->back_date();
 		Entries::comment( $rev, 'MC-3', 'An aside.' );

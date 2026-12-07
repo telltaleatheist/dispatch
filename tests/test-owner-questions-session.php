@@ -14,9 +14,9 @@ class Test_Owner_Questions_Session extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->omar = $this->owner( 'mc1 lead' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns' );
-		$this->dev = $this->member( 'mc1 dev 1' );
+		$this->omar = $this->owner( 'app lead' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns' );
+		$this->dev = $this->member( 'app dev 1' );
 	}
 
 	private function story( string $title ): string {

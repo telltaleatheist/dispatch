@@ -19,19 +19,19 @@ class Test_Calibration extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->lead = $this->owner( 'bt lead' );
-		Projects::create( $this->lead, 'BT', 'BattleTech' );
-		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'BT'" );
+		$this->lead = $this->owner( 'app lead' );
+		Projects::create( $this->lead, 'APP', 'Example App' );
+		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'APP'" );
 	}
 
 	/** A finished story of $points that took $minutes of working time; $set changes its row, $busy adds stretches. */
 	private function done( int $points, int $minutes, array $set = array(), array $busy = array() ): string {
-		$s  = Stories::add( $this->lead, 'BT', "Took $minutes", '', $set['type'] ?? 'story' );
+		$s  = Stories::add( $this->lead, 'APP', "Took $minutes", '', $set['type'] ?? 'story' );
 		$id = (int) Db::value( 'SELECT id FROM {stories} WHERE project_id = %d AND number = %d', $this->pid, (int) explode( '-', $s['key'] )[1] );
 		unset( $set['type'] );
 		Db::update( 'stories', $set + array( 'status' => 'done', 'points' => $points, 'first_claimed_at' => '2026-12-01 10:00:00', 'closed_at' => '2026-12-01 12:00:00', 'active_seconds' => $minutes * 60 ), array( 'id' => $id ) );
 		foreach ( $busy as $b ) {
-			Db::insert( 'tokens', array( 'project_id' => $this->pid, 'story_id' => $id, 'agent' => 'bt dev 1', 'busy_seconds' => $b, 'history_id' => ++$this->stretch, 'created_at' => Db::now() ) );
+			Db::insert( 'tokens', array( 'project_id' => $this->pid, 'story_id' => $id, 'agent' => 'app dev 1', 'busy_seconds' => $b, 'history_id' => ++$this->stretch, 'created_at' => Db::now() ) );
 		}
 		return $s['key'];
 	}
@@ -41,8 +41,8 @@ class Test_Calibration extends Dispatch_TestCase {
 		$this->done( 2, 40, array( 'time_uncertain' => 1 ) );
 		$this->done( 3, 50, array( 'untimed' => 1 ) );
 		$this->done( 3, 70, array( 'type' => 'epic' ) );
-		Stories::add( $this->lead, 'BT', 'Not finished' );
-		$c = Calibration::get( $this->lead, 'BT' );
+		Stories::add( $this->lead, 'APP', 'Not finished' );
+		$c = Calibration::get( $this->lead, 'APP' );
 		$this->assertSame( 1, $c['timed'] );
 		$this->assertSame( 'Only 1 timed story so far: too few for figures (they start at 15), so this is the list alone.', $c['note'] );
 		$this->assertSame( array( array( 'points' => 2, 'timed' => 1, 'left_out' => 1, 'median_minutes' => null, 'p85_minutes' => null, 'fitted' => null, 'wall' => array( 'stories' => 2, 'median_minutes' => 120, 'average_minutes' => 120 ) ) ), $c['sizes'], 'Wall clock counts the uncertain time too: the calendar is right however the work was timed.' );
@@ -62,7 +62,7 @@ class Test_Calibration extends Dispatch_TestCase {
 		}
 		$low = $this->done( 5, 5, array( 'low_bound' => 1 ) );
 		$this->done( 5, 6, array( 'time_uncertain' => 1 ) );
-		$c = Calibration::get( $this->lead, 'BT' );
+		$c = Calibration::get( $this->lead, 'APP' );
 		$this->assertSame( 15, $c['timed'] );
 		$this->assertStringStartsWith( 'Median and 85th percentile per size', $c['note'] );
 		$this->assertSame( array(
@@ -78,7 +78,7 @@ class Test_Calibration extends Dispatch_TestCase {
 		$all  = $this->done( 2, 90, array(), array( 1200, 600 ) );
 		$part = $this->done( 2, 80, array(), array( 1200, null ) );
 		$none = $this->done( 2, 70 );
-		$by   = array_column( Calibration::get( $this->lead, 'BT' )['stories'], null, 'key' );
+		$by   = array_column( Calibration::get( $this->lead, 'APP' )['stories'], null, 'key' );
 		$this->assertSame( array( 30, 'busy' ), array( $by[ $all ]['minutes'], $by[ $all ]['measure'] ) );
 		$this->assertSame( array( 80, 'working' ), array( $by[ $part ]['minutes'], $by[ $part ]['measure'] ), 'Partly measured: the working time.' );
 		$this->assertSame( array( 70, 'working' ), array( $by[ $none ]['minutes'], $by[ $none ]['measure'] ) );
@@ -102,15 +102,15 @@ class Test_Calibration extends Dispatch_TestCase {
 		$s = Calibration::mark_low_bound( $this->lead, $k, true, '20 to 40 minutes of reading before the check-out.' );
 		$this->assertTrue( $s['low_bound'] );
 		$this->assertSame( 'Its time is a low bound: left out of the calibration figures. 20 to 40 minutes of reading before the check-out.', end( $s['timeline'] )['body'] );
-		$this->assertSame( 'low bound', Calibration::get( $this->lead, 'BT' )['stories'][0]['left_out'] );
+		$this->assertSame( 'low bound', Calibration::get( $this->lead, 'APP' )['stories'][0]['left_out'] );
 		$this->assertFalse( Calibration::mark_low_bound( $this->lead, $k, false, '' )['low_bound'] );
-		$this->assertNull( Calibration::get( $this->lead, 'BT' )['stories'][0]['left_out'] );
+		$this->assertNull( Calibration::get( $this->lead, 'APP' )['stories'][0]['left_out'] );
 	}
 
 	public function test_the_page_the_story_page_and_the_full_briefing() {
 		$k = $this->done( 3, 45 );
-		$this->assertSame( 1, Briefing::get( $this->lead, 'BT', true )['calibration']['timed'] );
-		$this->assertArrayNotHasKey( 'calibration', Briefing::get( $this->lead, 'BT' ), 'Only the full briefing.' );
+		$this->assertSame( 1, Briefing::get( $this->lead, 'APP', true )['calibration']['timed'] );
+		$this->assertArrayNotHasKey( 'calibration', Briefing::get( $this->lead, 'APP' ), 'Only the full briefing.' );
 
 		wp_set_current_user( $this->lead->user_id );
 		$this->set_permalink_structure( '/%postname%/' );
@@ -120,7 +120,7 @@ class Test_Calibration extends Dispatch_TestCase {
 			require get_template_directory() . '/templates/page.php';
 			return ob_get_clean();
 		};
-		$html = $page( '/p/BT/calibration/' );
+		$html = $page( '/p/APP/calibration/' );
 		$this->assertStringContainsString( 'Only 1 timed story so far', $html );
 		$this->assertStringContainsString( 'Took 45', $html );
 		$this->assertStringContainsString( 'Mark its time a low bound', $page( "/s/$k/" ) );
@@ -132,7 +132,7 @@ class Test_Calibration extends Dispatch_TestCase {
 		$story = $page( "/s/$k/" );
 		$this->assertStringContainsString( '(a low bound: the clock missed some work)', $story );
 		$this->assertStringContainsString( 'Not a low bound after all', $story );
-		$this->assertStringContainsString( 'low bound, left out', $page( '/p/BT/calibration/' ) );
+		$this->assertStringContainsString( 'low bound, left out', $page( '/p/APP/calibration/' ) );
 		$this->go_to( home_url( "/s/$k/" ) );
 		$this->assertStringContainsString( 'low_bound_error=', DispatchTheme\post_redirect( 'story', '', array( '_wpnonce' => 'stale', 'dispatch_form' => 'low_bound', 'low' => 'no' ) ) );
 	}

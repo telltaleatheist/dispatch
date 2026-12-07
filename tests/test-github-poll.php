@@ -24,12 +24,12 @@ class Test_GitHub_Poll extends Dispatch_TestCase {
 		parent::set_up();
 		$this->omar = $this->owner( 'dispatch lead' );
 		Projects::create( $this->omar, 'DSP', 'Dispatch' );
-		Projects::create( $this->omar, 'BT', 'BattleTech' );
+		Projects::create( $this->omar, 'APP', 'Example App' );
 		Projects::update( $this->omar, 'DSP', array( 'github_repos' => 'octocat/dispatch' ) );
 		foreach ( array( 'One', 'Two', 'Three' ) as $t ) {
 			Stories::add( $this->omar, 'DSP', $t );
 		}
-		Stories::add( $this->omar, 'BT', 'Theirs' );
+		Stories::add( $this->omar, 'APP', 'Theirs' );
 		delete_option( GitHubPoll::STATE );
 		add_option( GitHub::OPTION, 'github' . '_pat_' . 'FAKE' . str_repeat( 'z7', 20 ), '', false );
 		add_filter( 'pre_http_request', array( $this, 'fake_github' ), 10, 3 );
@@ -71,7 +71,7 @@ class Test_GitHub_Poll extends Dispatch_TestCase {
 	public function test_a_commit_that_names_a_story_is_linked_once_with_a_timeline_note() {
 		$this->answers['repos/octocat/dispatch/commits 1'] = array( 200, array( // newest first, as GitHub lists them
 			self::commit( 'c', "Fix both (DSP-1, DSP-2)\n\nAnd DSP-1 again in the body.", '2026-12-02T05:03:00Z' ),
-			self::commit( 'b', 'Not ours: BT-1, DSP-99 and dsp-3', '2026-12-02T05:02:00Z' ),
+			self::commit( 'b', 'Not ours: APP-1, DSP-99 and dsp-3', '2026-12-02T05:02:00Z' ),
 			self::commit( 'a', 'Links for DSP-1', '2026-12-02T05:01:00Z' ),
 		), '"e1"' );
 		$done = GitHubPoll::run();
@@ -82,7 +82,7 @@ class Test_GitHub_Poll extends Dispatch_TestCase {
 		$this->assertSame( array( 'commit', 'Links for DSP-1', 'github', 'https://github.com/octocat/dispatch/commit/' . str_repeat( 'a', 40 ) ), array( $one[0]['kind'], $one[0]['note'], $one[0]['by'], $one[0]['url'] ) );
 		$this->assertCount( 1, $this->links( 'DSP-2' ) );
 		$this->assertSame( array(), $this->links( 'DSP-3' ), 'A lowercase key is not a key.' );
-		$this->assertSame( array(), $this->links( 'BT-1' ), 'A project that doesn\'t watch the repo gets nothing from it.' );
+		$this->assertSame( array(), $this->links( 'APP-1' ), 'A project that doesn\'t watch the repo gets nothing from it.' );
 
 		$notes = array_values( array_filter( Stories::get( $this->omar, 'DSP-1' )['timeline'], fn( $e ) => 'link' === $e['kind'] ) );
 		$this->assertSame( array( 'Commit aaaaaaa on octocat/dispatch names this story: Links for DSP-1', 'Commit ccccccc on octocat/dispatch names this story: Fix both (DSP-1, DSP-2)' ), array_column( $notes, 'body' ) );
@@ -155,14 +155,14 @@ class Test_GitHub_Poll extends Dispatch_TestCase {
 	}
 
 	public function test_a_repo_watched_by_two_projects_links_each_one_s_keys_and_it_runs_every_15_minutes() {
-		Projects::update( $this->omar, 'BT', array( 'github_repos' => 'octocat/dispatch' ) );
-		$this->answers['repos/octocat/dispatch/commits 1'] = array( 200, array( self::commit( 'e', 'Shared fix for DSP-3 and BT-1', '2026-12-02T05:00:00Z' ) ), '' );
+		Projects::update( $this->omar, 'APP', array( 'github_repos' => 'octocat/dispatch' ) );
+		$this->answers['repos/octocat/dispatch/commits 1'] = array( 200, array( self::commit( 'e', 'Shared fix for DSP-3 and APP-1', '2026-12-02T05:00:00Z' ) ), '' );
 		GitHubPoll::run();
 		$this->assertCount( 1, $this->links( 'DSP-3' ) );
-		$this->assertCount( 1, $this->links( 'BT-1' ) );
+		$this->assertCount( 1, $this->links( 'APP-1' ) );
 		$this->assertCount( 2, $this->sent, 'One read of its commits and one of its issues, however many projects watch it.' );
 
-		Projects::update( $this->omar, 'BT', array( 'status' => 'archived' ) );
+		Projects::update( $this->omar, 'APP', array( 'status' => 'archived' ) );
 		Projects::update( $this->omar, 'DSP', array( 'github_repos' => '' ) );
 		$this->sent = array();
 		$this->assertSame( array(), GitHubPoll::run(), 'Archived or watching nothing: not read.' );
@@ -258,11 +258,11 @@ class Test_GitHub_Poll extends Dispatch_TestCase {
 	}
 
 	public function test_a_repo_two_projects_watch_files_issues_in_the_first_and_a_long_text_is_cut() {
-		Projects::update( $this->omar, 'BT', array( 'github_repos' => 'octocat/dispatch' ) );
+		Projects::update( $this->omar, 'APP', array( 'github_repos' => 'octocat/dispatch' ) );
 		$this->answers['repos/octocat/dispatch/issues 1'] = array( 200, array( self::issue( 7, 'Long', "bell\x07here " . str_repeat( 'word ', 5000 ) ) ), '' );
 		GitHubPoll::run();
 		$this->assertCount( 1, $this->inbox( 'DSP' ) );
-		$this->assertCount( 0, $this->inbox( 'BT' ) );
+		$this->assertCount( 0, $this->inbox( 'APP' ) );
 		$body = Stories::get( $this->omar, $this->inbox()[0]['key'] )['body'];
 		$this->assertStringEndsWith( '(Cut here: the rest is on GitHub.)', $body );
 		$this->assertLessThan( 20500, mb_strlen( $body ) );

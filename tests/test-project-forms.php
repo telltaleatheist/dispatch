@@ -19,7 +19,7 @@ class Test_Project_Forms extends Dispatch_TestCase {
 		$this->omar = self::factory()->user->create( array( 'role' => 'dispatch_owner', 'user_login' => 'omar', 'display_name' => 'Omar' ) );
 		$this->ann  = self::factory()->user->create( array( 'role' => 'dispatch_member', 'user_login' => 'ann', 'display_name' => 'Ann' ) );
 		$this->bea  = self::factory()->user->create( array( 'role' => 'dispatch_member', 'user_login' => 'bea', 'display_name' => 'Bea' ) );
-		Projects::create( new Actor( $this->omar, 'lead' ), 'MW3', 'MechWarrior 3' );
+		Projects::create( new Actor( $this->omar, 'lead' ), 'SHOP', 'Web Shop' );
 		wp_set_current_user( $this->ann );
 	}
 
@@ -65,13 +65,13 @@ class Test_Project_Forms extends Dispatch_TestCase {
 		$forged = DispatchTheme\new_project( array( '_wpnonce' => 'forged', 'name' => 'Garden', 'key' => 'GARD' ) );
 		$this->assertSame( array( 'error' => 'The page was open too long; make it again.', 'name' => 'Garden', 'key' => 'GARD' ), $forged );
 		$this->assertStringContainsString( "can't be a project key", $this->made( array( 'name' => 'Garden', 'key' => '1X' ) )['error'] );
-		$this->assertSame( "There's already a project MW3. Pick another key.", $this->made( array( 'name' => 'Again', 'key' => 'mw3' ) )['error'] );
-		$this->assertSame( array( 'MW3' ), array_column( Projects::list( new Actor( $this->omar, 'x' ) ), 'key' ), 'A refused project was made anyway.' );
+		$this->assertSame( "There's already a project SHOP. Pick another key.", $this->made( array( 'name' => 'Again', 'key' => 'shop' ) )['error'] );
+		$this->assertSame( array( 'SHOP' ), array_column( Projects::list( new Actor( $this->omar, 'x' ) ), 'key' ), 'A refused project was made anyway.' );
 
-		$to = DispatchTheme\post_redirect( '', '', array( '_wpnonce' => wp_create_nonce( 'dispatch_new_project' ), 'dispatch_form' => 'new_project', 'name' => 'A & B', 'key' => 'mw3' ) );
+		$to = DispatchTheme\post_redirect( '', '', array( '_wpnonce' => wp_create_nonce( 'dispatch_new_project' ), 'dispatch_form' => 'new_project', 'name' => 'A & B', 'key' => 'shop' ) );
 		$this->assertStringEndsWith( '#new-project', $to );
 		parse_str( (string) wp_parse_url( substr( $to, 0, -12 ), PHP_URL_QUERY ), $args );
-		$this->assertSame( array( "There's already a project MW3. Pick another key.", 'A & B', 'mw3' ), array( $args['np_error'], $args['np_name'], $args['np_key'] ) );
+		$this->assertSame( array( "There's already a project SHOP. Pick another key.", 'A & B', 'shop' ), array( $args['np_error'], $args['np_name'], $args['np_key'] ) );
 
 		$html = $this->page( '/?np_error=' . rawurlencode( 'No <b>key</b>' ) . '&np_name=' . rawurlencode( 'A "B"' ) . '&np_who=shared' );
 		$this->assertStringContainsString( 'id="new-project" open', $html );

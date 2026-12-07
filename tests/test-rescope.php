@@ -17,8 +17,8 @@ class Test_Rescope extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->omar = $this->owner( 'mc1 lead' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns' );
+		$this->omar = $this->owner( 'app lead' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns' );
 		$this->pid = (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'MC'" );
 	}
 
@@ -45,7 +45,7 @@ class Test_Rescope extends Dispatch_TestCase {
 	public function test_the_holder_or_lead_records_a_re_scope_each_from_the_size_it_had_and_the_first_estimate_stays() {
 		$key = Stories::add( $this->omar, 'MC', 'Port the mission scripts' )['key'];
 		Estimates::triage( $this->omar, $key, 'task', 'Done when they run.', '8', 'medium', 'About 120 functions.', 'MC-0' );
-		$dev = $this->member( 'mc1 dev 2' );
+		$dev = $this->member( 'app dev 2' );
 		$e   = $this->call( 'edit_story', array( 'key' => $key, 'points' => '13', 'reason' => 'More.', 'rescope' => true ), $this->omar );
 		$this->assertWPError( $e, 'Not started: a new estimate, not a re-scope.' );
 		$this->assertStringContainsString( 'give it a new estimate instead', $e->get_error_message() );
@@ -53,7 +53,7 @@ class Test_Rescope extends Dispatch_TestCase {
 		Workflow::check_out( $dev, $key );
 		$e = $this->call( 'edit_story', array( 'key' => $key, 'points' => '13', 'confidence' => 'high', 'reason' => 'Bigger.' ), $dev );
 		$this->assertStringContainsString( 're-scope it: rescope: true', $e->get_error_message(), 'A plain new estimate is still refused, and says what to do.' );
-		$this->refused( 'forbidden', fn() => Estimates::rescope( $this->member( 'mc1 dev 3' ), $key, '13', 'Bigger.' ) );
+		$this->refused( 'forbidden', fn() => Estimates::rescope( $this->member( 'app dev 3' ), $key, '13', 'Bigger.' ) );
 		$this->refused( 'invalid', fn() => Estimates::rescope( $dev, $key, '8', 'Same.' ) );
 		$this->refused( 'invalid', fn() => Estimates::rescope( $dev, $key, '12', 'Not on the scale.' ) );
 
@@ -67,7 +67,7 @@ class Test_Rescope extends Dispatch_TestCase {
 		$bodies = array_column( Db::rows( "SELECT body FROM {entries} WHERE story_id = %d AND kind = 'estimate' ORDER BY id", (int) Stories::row( $this->omar, $key )['id'] ), 'body' );
 		$this->assertSame( array( 'Re-scoped 8 to 13: About 200 functions, not 120.', 'Re-scoped 13 to 21: About 330 functions. (first estimated at 8)' ), array_slice( $bodies, -2 ) );
 		$last = array_slice( array_filter( History::for_object( 'story', (int) Stories::row( $this->omar, $key )['id'] ), fn( $h ) => 'rescoped_points' === $h['field'] ), -1 )[0];
-		$this->assertSame( array( '13', '21', 'mc1 lead' ), array( $last['old_value'], $last['new_value'], $last['agent'] ) );
+		$this->assertSame( array( '13', '21', 'app lead' ), array( $last['old_value'], $last['new_value'], $last['agent'] ) );
 
 		$this->assertStringContainsString( '<th>Re-scoped</th><td>re-scoped 13 to 21: About 330 functions.</td>', $this->page( "/s/$key/" ) );
 	}
@@ -107,7 +107,7 @@ class Test_Rescope extends Dispatch_TestCase {
 		$this->assertSame( 2, $c['misestimated'], 'The 200 and the 20 against the other 3s; the re-scoped one isn\'t a mis-estimate.' );
 		$this->assertSame( 1, $c['rescoped'] );
 		$id = (int) Db::value( 'SELECT id FROM {stories} WHERE project_id = %d AND number = %d', $this->pid, (int) explode( '-', $grew )[1] );
-		Db::insert( 'tokens', array( 'project_id' => $this->pid, 'story_id' => $id, 'kind' => 'dev', 'agent' => 'mc1 dev 1', 'input' => 800, 'output' => 0, 'cache_read' => 0, 'cache_write' => 0, 'history_id' => 1, 'created_at' => Db::now() ) );
+		Db::insert( 'tokens', array( 'project_id' => $this->pid, 'story_id' => $id, 'kind' => 'dev', 'agent' => 'app dev 1', 'input' => 800, 'output' => 0, 'cache_read' => 0, 'cache_write' => 0, 'history_id' => 1, 'created_at' => Db::now() ) );
 		$this->assertSame( 100, Calibration::get( $this->omar, 'MC' )['tokens']['by_type'][0]['per_point'], 'Tokens per point at its new size: 800 over 8, not 3.' );
 		$this->assertStringContainsString( '1 re-scoped (counted at their new size); 2 mis-estimated (under half or over twice their size&#039;s typical time).', $this->page( '/p/MC/calibration/' ) );
 		$this->assertStringContainsString( 're-scoped from 3', $this->page( '/p/MC/calibration/' ) );

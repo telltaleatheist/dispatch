@@ -21,7 +21,7 @@ abstract class Dispatch_TestCase extends WP_UnitTestCase {
 		return new Actor( self::factory()->user->create( array( 'role' => Roles::OWNER ) ), $agent );
 	}
 
-	protected function member( string $agent = 'bt dev 1' ): Actor {
+	protected function member( string $agent = 'app dev 1' ): Actor {
 		return new Actor( self::factory()->user->create( array( 'role' => Roles::MEMBER ) ), $agent );
 	}
 

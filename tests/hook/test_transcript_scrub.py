@@ -35,7 +35,7 @@ class ScrubTest(unittest.TestCase):
             "a password in a URL": "mysql://omar:" + "hunter2x" + "@db.local/x",
             "a password assignment": 'password = "' + "c0rrect-h0rse" + '"',
             "a key in JSON": '{"api_key": "' + A + '"}',
-            "a signing key in the environment": "MW3_SIGNING_KEY=" + A,
+            "a signing key in the environment": "SHOP_SIGNING_KEY=" + A,
             "a private key": "-----BEGIN OPENSSH " + "PRIVATE KEY-----\n" + A + "\n-----END OPENSSH " + "PRIVATE KEY-----",
         }
         for what, text in cases.items():

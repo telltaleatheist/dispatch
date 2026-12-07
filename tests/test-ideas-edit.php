@@ -6,14 +6,14 @@ use Dispatch\Service\Ideas;
 use Dispatch\Service\Projects;
 
 /**
- * Agents change ideas already in the bank (DSP-185), as WWK's owner asked: "remove the ideas I explicitly didn't pick
+ * Agents change ideas already in the bank (DSP-185), as WIKI's owner asked: "remove the ideas I explicitly didn't pick
  * ... and edit the remaining ideas to give me more information about it". In add_ideas' list, an idea with its
  * number changes the fields given, or remove: why takes it out. Only undecided ideas change; a removed one is kept
  * for the owner or lead to restore from the Ideas page.
  */
 class Test_Ideas_Edit extends Dispatch_TestCase {
 
-	private Actor $veronica;     // made WWK: she sorts its ideas
+	private Actor $veronica;     // made WIKI: she sorts its ideas
 	private Actor $coordinator;  // an agent of another Dispatch user, who may write but not sort
 
 	public function set_up() {
@@ -21,8 +21,8 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
 		$this->veronica    = $this->member( 'web' );
 		$this->coordinator = $this->member( 'Coordinator' );
-		Projects::create( $this->veronica, 'WWK', 'Woodwork', '', false );
-		Ideas::add( $this->coordinator, 'WWK', array(
+		Projects::create( $this->veronica, 'WIKI', 'Team Wiki', '', false );
+		Ideas::add( $this->coordinator, 'WIKI', array(
 			array( 'title' => 'A darts league', 'body' => 'Tuesday nights.', 'group' => 'The bar', 'source' => 'Brainstorm 1' ),
 			array( 'title' => 'Happy hour', 'body' => 'Five to seven.', 'group' => 'The bar' ),
 			array( 'title' => 'Herb garden', 'body' => 'By the back door.', 'group' => 'Garden' ),
@@ -31,7 +31,7 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 	}
 
 	private function idea( int $n ): array {
-		return Ideas::get( $this->veronica, 'WWK', $n );
+		return Ideas::get( $this->veronica, 'WIKI', $n );
 	}
 
 	private function page( string $path ): string {
@@ -44,7 +44,7 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 	}
 
 	public function test_an_agent_edits_an_undecided_idea_and_the_history_says_who() {
-		$out = Ideas::add( $this->coordinator, 'WWK', array(
+		$out = Ideas::add( $this->coordinator, 'WIKI', array(
 			array( 'number' => 1, 'body' => 'Tuesday nights. In play: a mini-game at the bar, best of three, for tips.' ),
 			array( 'number' => 2, 'title' => 'Happy hour, five to seven', 'group' => '' ),
 		) );
@@ -57,15 +57,15 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 		$h = Db::row( "SELECT h.* FROM {history} h JOIN {ideas} i ON i.id = h.object_id WHERE h.object_type = 'idea' AND i.number = 1 AND h.field = 'body'" );
 		$this->assertSame( array( 'Tuesday nights.', 'Coordinator' ), array( $h['old_value'], $h['agent'] ), 'The old text and who changed it.' );
 
-		$this->assertStringContainsString( 'In play: a mini-game at the bar', $this->page( '/p/WWK/ideas/?list=1' ), 'The Ideas page shows the edited text.' );
-		$this->assertSame( array( 'happy hour, FIVE to seven' ), Ideas::add( $this->coordinator, 'WWK', array( array( 'title' => 'happy hour, FIVE to seven' ) ) )['skipped'], 'Its new title is the one a batch sent again skips.' );
+		$this->assertStringContainsString( 'In play: a mini-game at the bar', $this->page( '/p/WIKI/ideas/?list=1' ), 'The Ideas page shows the edited text.' );
+		$this->assertSame( array( 'happy hour, FIVE to seven' ), Ideas::add( $this->coordinator, 'WIKI', array( array( 'title' => 'happy hour, FIVE to seven' ) ) )['skipped'], 'Its new title is the one a batch sent again skips.' );
 	}
 
 	public function test_a_person_s_choice_stands() {
-		Ideas::choose( $this->veronica, 'WWK', 3, 'later' );
-		$e = $this->refused( 'wrong_status', fn() => Ideas::add( $this->coordinator, 'WWK', array( array( 'number' => 3, 'body' => 'More.' ) ) ) );
+		Ideas::choose( $this->veronica, 'WIKI', 3, 'later' );
+		$e = $this->refused( 'wrong_status', fn() => Ideas::add( $this->coordinator, 'WIKI', array( array( 'number' => 3, 'body' => 'More.' ) ) ) );
 		$this->assertSame( 'Idea 1 (number 3) is decided (later): only an undecided idea changes, and a person\'s choice stands. Nothing was changed.', $e->getMessage() );
-		$this->refused( 'wrong_status', fn() => Ideas::add( $this->coordinator, 'WWK', array( array( 'number' => 3, 'remove' => 'Not picked.' ) ) ) );
+		$this->refused( 'wrong_status', fn() => Ideas::add( $this->coordinator, 'WIKI', array( array( 'number' => 3, 'remove' => 'Not picked.' ) ) ) );
 		$this->assertSame( array( 'By the back door.', 'later' ), array( $this->idea( 3 )['body'], $this->idea( 3 )['state'] ) );
 	}
 
@@ -77,7 +77,7 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 			$bad,
 		);
 		$cases = array(
-			array( 'not_found', array( 'number' => 99, 'body' => 'x' ), 'Idea 4 (number 99): WWK has no idea 99.' ),
+			array( 'not_found', array( 'number' => 99, 'body' => 'x' ), 'Idea 4 (number 99): WIKI has no idea 99.' ),
 			array( 'invalid', array( 'number' => 2, 'remove' => '' ), 'Idea 4 (number 2): remove takes why' ),
 			array( 'invalid', array( 'number' => 2, 'remove' => 'Gone.', 'title' => 'And this' ), 'Idea 4 (number 2): remove takes why' ),
 			array( 'invalid', array( 'number' => 2 ), 'Idea 4 (number 2): say what changes' ),
@@ -86,11 +86,11 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 			array( 'invalid', array( 'number' => 2, 'title' => '' ), 'needs a title' ),
 		);
 		foreach ( $cases as [ $slug, $bad, $says ] ) {
-			$e = $this->refused( $slug, fn() => Ideas::add( $this->coordinator, 'WWK', $batch( $bad ) ) );
+			$e = $this->refused( $slug, fn() => Ideas::add( $this->coordinator, 'WIKI', $batch( $bad ) ) );
 			$this->assertStringContainsString( $says, $e->getMessage() );
 		}
-		$this->assertSame( array( 4, 'Tuesday nights.', 'new' ), array( Ideas::counts( (int) Projects::row( $this->veronica, 'WWK' )['id'] )['ideas'], $this->idea( 1 )['body'], $this->idea( 4 )['state'] ), 'Nothing in any refused call was saved.' );
-		$ok = Ideas::add( $this->coordinator, 'WWK', $batch( array( 'number' => 2, 'title' => 'Herb garden 2' ) ) );
+		$this->assertSame( array( 4, 'Tuesday nights.', 'new' ), array( Ideas::counts( (int) Projects::row( $this->veronica, 'WIKI' )['id'] )['ideas'], $this->idea( 1 )['body'], $this->idea( 4 )['state'] ), 'Nothing in any refused call was saved.' );
+		$ok = Ideas::add( $this->coordinator, 'WIKI', $batch( array( 'number' => 2, 'title' => 'Herb garden 2' ) ) );
 		$this->assertSame( array( 1, array( 1, 2 ), array( 4 ) ), array( $ok['added'], $ok['edited'], $ok['removed'] ), 'Fixed, the same call does it all.' );
 	}
 
@@ -99,14 +99,14 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 		for ( $i = 5; $i <= 500; $i++ ) {
 			$more[] = array( 'title' => "Idea $i" );
 		}
-		Ideas::add( $this->coordinator, 'WWK', $more );
+		Ideas::add( $this->coordinator, 'WIKI', $more );
 		$edits = array();
 		for ( $i = 1; $i <= 500; $i++ ) {
 			$edits[] = 0 === $i % 2 ? array( 'number' => $i, 'remove' => 'Not picked in the brainstorm.' ) : array( 'number' => $i, 'body' => "How it plays, $i." );
 		}
 		wp_set_current_user( $this->coordinator->user_id );
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'Coordinator';
-		$out = wp_get_ability( Abilities::ability_name( 'add_ideas' ) )->execute( array( 'project' => 'WWK', 'ideas' => $edits ) );
+		$out = wp_get_ability( Abilities::ability_name( 'add_ideas' ) )->execute( array( 'project' => 'WIKI', 'ideas' => $edits ) );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
 		$this->assertNotWPError( $out, is_wp_error( $out ) ? $out->get_error_message() : '' );
 		$this->assertSame( array( 250, 250, 250, 250 ), array( count( $out['edited'] ), count( $out['removed'] ), $out['ideas'], $out['removed_count'] ) );
@@ -114,29 +114,29 @@ class Test_Ideas_Edit extends Dispatch_TestCase {
 	}
 
 	public function test_a_removed_idea_leaves_the_counts_and_the_sorter_and_the_owner_restores_it() {
-		Ideas::add( $this->coordinator, 'WWK', array( array( 'number' => 4, 'remove' => 'Veronica didn\'t pick it in the brainstorm.' ) ) );
-		$pid = (int) Projects::row( $this->veronica, 'WWK' )['id'];
+		Ideas::add( $this->coordinator, 'WIKI', array( array( 'number' => 4, 'remove' => 'Veronica didn\'t pick it in the brainstorm.' ) ) );
+		$pid = (int) Projects::row( $this->veronica, 'WIKI' )['id'];
 		$c   = Ideas::counts( $pid );
 		$this->assertSame( array( 3, 3, 1 ), array( $c['ideas'], $c['by_state']['new'], $c['removed_count'] ), 'Out of the counts, kept apart.' );
-		$this->assertSame( array( 1, 2, 3 ), array_column( Ideas::list( $this->veronica, 'WWK' )['list'], 'number' ), 'Not in the list unless asked for.' );
-		$gone = Ideas::list( $this->veronica, 'WWK', '', 'removed' )['list'];
+		$this->assertSame( array( 1, 2, 3 ), array_column( Ideas::list( $this->veronica, 'WIKI' )['list'], 'number' ), 'Not in the list unless asked for.' );
+		$gone = Ideas::list( $this->veronica, 'WIKI', '', 'removed' )['list'];
 		$this->assertSame( array( array( 4 ), 'removed', 'Veronica didn\'t pick it in the brainstorm.', 'Coordinator' ), array( array_column( $gone, 'number' ), $gone[0]['state'], $gone[0]['note'], $gone[0]['decided_by']['agent'] ) );
 		for ( $n = 1; $n <= 3; $n++ ) {
-			Ideas::choose( $this->veronica, 'WWK', $n, 'no' );
+			Ideas::choose( $this->veronica, 'WIKI', $n, 'no' );
 		}
-		$this->assertNull( Ideas::page( $this->veronica, 'WWK' )['idea'], 'The sorter never offers it.' );
-		$this->refused( 'wrong_status', fn() => Ideas::decide( $this->veronica, 'WWK', 4, 'yes' ) );
+		$this->assertNull( Ideas::page( $this->veronica, 'WIKI' )['idea'], 'The sorter never offers it.' );
+		$this->refused( 'wrong_status', fn() => Ideas::decide( $this->veronica, 'WIKI', 4, 'yes' ) );
 
-		$html = $this->page( '/p/WWK/ideas/?list=1&state=removed' );
+		$html = $this->page( '/p/WIKI/ideas/?list=1&state=removed' );
 		$this->assertStringContainsString( '<option value="removed" selected=\'selected\'>Removed (1)</option>', $html );
 		$this->assertStringContainsString( 'Removed by Coordinator: Veronica didn&#039;t pick it in the brainstorm.', $html );
 		$this->assertStringContainsString( 'value="idea_restore"', $html, 'She can restore it.' );
 
-		$this->refused( 'forbidden', fn() => Ideas::restore( $this->coordinator, 'WWK', 4 ) );
-		$to = DispatchTheme\post_redirect( 'ideas', 'WWK', array( 'dispatch_form' => 'idea_restore', 'number' => 4, '_wpnonce' => wp_create_nonce( 'dispatch_ideas_WWK' ) ) );
+		$this->refused( 'forbidden', fn() => Ideas::restore( $this->coordinator, 'WIKI', 4 ) );
+		$to = DispatchTheme\post_redirect( 'ideas', 'WIKI', array( 'dispatch_form' => 'idea_restore', 'number' => 4, '_wpnonce' => wp_create_nonce( 'dispatch_ideas_WIKI' ) ) );
 		$this->assertStringContainsString( 'idea_done=Restored', $to );
 		$this->assertSame( array( 'new', null ), array( $this->idea( 4 )['state'], $this->idea( 4 )['note'] ) );
-		$this->assertSame( 4, Ideas::page( $this->veronica, 'WWK' )['idea']['number'], 'Back to sort.' );
-		$this->refused( 'wrong_status', fn() => Ideas::restore( $this->veronica, 'WWK', 4 ) );
+		$this->assertSame( 4, Ideas::page( $this->veronica, 'WIKI' )['idea']['number'], 'Back to sort.' );
+		$this->refused( 'wrong_status', fn() => Ideas::restore( $this->veronica, 'WIKI', 4 ) );
 	}
 }

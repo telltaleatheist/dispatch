@@ -63,8 +63,8 @@ class Test_Key_Name extends Dispatch_TestCase {
 	}
 
 	public function test_a_sent_name_still_wins() {
-		$this->with_key( "Sarah's laptop", '  bt   dev 2 ' );
-		$this->assertSame( array( 'user' => 'sarah', 'agent' => 'bt dev 2', 'name_from' => 'sent', 'can_write' => true, 'tools_version' => 2 ), $this->call( 'whoami' ) );
+		$this->with_key( "Sarah's laptop", '  app   dev 2 ' );
+		$this->assertSame( array( 'user' => 'sarah', 'agent' => 'app dev 2', 'name_from' => 'sent', 'can_write' => true, 'tools_version' => 2 ), $this->call( 'whoami' ) );
 	}
 
 	public function test_the_key_s_name_is_recorded_on_writes_and_a_helper_goes_under_it() {
@@ -80,9 +80,9 @@ class Test_Key_Name extends Dispatch_TestCase {
 	}
 
 	public function test_a_key_made_on_the_agent_keys_page_lends_its_name_too() {
-		$made = AgentKeys::generate( $this->user, 'battletech agents' );
+		$made = AgentKeys::generate( $this->user, 'example app agents' );
 		$GLOBALS['wp_rest_application_password_uuid'] = $made['uuid'];
-		$this->assertSame( 'battletech agents', Actor::current()->agent );
+		$this->assertSame( 'example app agents', Actor::current()->agent );
 	}
 
 	public function test_a_browser_is_unchanged() {

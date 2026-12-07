@@ -11,7 +11,7 @@ use Dispatch\Roles;
 use Dispatch\Workflow;
 
 /**
- * Projects: a short key (MW3), a name, a description agents keep current, a status, whether another agent reviews
+ * Projects: a short key (APP), a name, a description agents keep current, a status, whether another agent reviews
  * the work (review; off by default, so the agent that did a story closes it and it is marked self-reviewed; stored as
  * its opposite, one_agent, DSP-51 and DSP-127), and its standing epic for small fixes (DSP-71).
  *
@@ -388,7 +388,7 @@ final class Projects {
 	/**
 	 * The id of the project's standing epic ("Bug fixes and small things"), made the first time it is needed: with the
 	 * project, or once for a project made before DSP-71. An open epic with that exact title is taken as it (so DSP-68
-	 * is kept, not doubled) and remembered in projects.standing_epic_id. A new one is numbered 0 (MW3-0), so it never
+	 * is kept, not doubled) and remembered in projects.standing_epic_id. A new one is numbered 0 (APP-0), so it never
 	 * takes a number from the project's own stories, and lands in Ready with no points, like any triaged epic.
 	 */
 	public static function standing_epic( Actor $actor, int $project_id ): int {
@@ -500,7 +500,7 @@ final class Projects {
 			'transcripts' => (bool) ( $row['transcripts'] ?? false ),
 			// The GitHub repos it watches (DSP-37), as owner/name: where its bug reports and commits come from.
 			'github_repos' => '' === (string) ( $row['github_repos'] ?? '' ) ? array() : explode( "\n", $row['github_repos'] ),
-			// The parts it is made of (DSP-26), like MW3, launcher, site: each story is in one or more.
+			// The parts it is made of (DSP-26), like web, api, docs: each story is in one or more.
 			'areas'       => self::areas( $row ),
 			// The commands its test runs are known by (DSP-120): the hook times each Bash call that runs one.
 			'test_commands' => TestRuns::commands( $row ),
@@ -672,11 +672,11 @@ final class Projects {
 		return $utc ? str_replace( ' ', 'T', $utc ) . 'Z' : null;
 	}
 
-	/** Two to ten letters and digits, starting with a letter, upper case: MW3, PM, SITE. */
+	/** Two to ten letters and digits, starting with a letter, upper case: APP, PM, SITE. */
 	public static function clean_key( string $key ): string {
 		$key = strtoupper( trim( $key ) );
 		if ( ! preg_match( '/^[A-Z][A-Z0-9]{1,9}$/', $key ) ) {
-			throw new Error( 'invalid', "\"$key\" can't be a project key: use 2 to 10 letters and digits, starting with a letter (like MW3).", 400 );
+			throw new Error( 'invalid', "\"$key\" can't be a project key: use 2 to 10 letters and digits, starting with a letter (like APP).", 400 );
 		}
 		return $key;
 	}

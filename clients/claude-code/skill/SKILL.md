@@ -148,8 +148,8 @@ when the hook measured the helper's tokens from the subagent's transcript. Detai
 
 ## Refusals
 
-When a rule says no, the call fails with a message saying what to do, such as "BT-7 is held by bt dev 1", "You
-(bt dev 2) already have BT-9 checked out. Check it in (done, pause or hand_back) before checking out another.", "Log your work on BT-7 first",
+When a rule says no, the call fails with a message saying what to do, such as "APP-7 is held by app dev 1", "You
+(app dev 2) already have APP-9 checked out. Check it in (done, pause or hand_back) before checking out another.", "Log your work on APP-7 first",
 "so someone else reviews it", or "split it into stories of 34 or fewer". Do what the message says. Don't retry the
 same call unchanged. Only the owner can override a rule, and the override is recorded with their note.
 

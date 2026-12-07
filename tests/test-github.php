@@ -26,7 +26,7 @@ class Test_GitHub extends Dispatch_TestCase {
 		parent::set_up();
 		$this->key  = 'github' . '_pat_' . 'FAKE' . str_repeat( 'x9', 20 );
 		$this->omar = $this->owner( 'dispatch lead' );
-		Projects::create( $this->omar, 'BT', 'BattleTech' );
+		Projects::create( $this->omar, 'APP', 'Example App' );
 		delete_option( GitHub::OPTION );
 		add_filter( 'pre_http_request', array( $this, 'fake_github' ), 10, 3 );
 	}
@@ -106,9 +106,9 @@ class Test_GitHub extends Dispatch_TestCase {
 		// Everything an agent or a page reads about a project: none of it carries the key.
 		wp_set_current_user( $this->omar->user_id );
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'dispatch lead';
-		Projects::update( $this->omar, 'BT', array( 'github_repos' => array( 'octocat/mech3-re' ) ) );
+		Projects::update( $this->omar, 'APP', array( 'github_repos' => array( 'octocat/mech3-re' ) ) );
 		$seen = '';
-		foreach ( array( array( 'whoami', array() ), array( 'list_projects', array() ), array( 'get_briefing', array( 'project' => 'BT', 'full' => true ) ), array( 'get_guide', array() ), array( 'search', array( 'project' => 'BT', 'query' => 'github' ) ) ) as list( $tool, $in ) ) {
+		foreach ( array( array( 'whoami', array() ), array( 'list_projects', array() ), array( 'get_briefing', array( 'project' => 'APP', 'full' => true ) ), array( 'get_guide', array() ), array( 'search', array( 'project' => 'APP', 'query' => 'github' ) ) ) as list( $tool, $in ) ) {
 			$seen .= wp_json_encode( wp_get_ability( Abilities::ability_name( $tool ) )->execute( $in ) );
 		}
 		$seen .= wp_json_encode( Abilities::tools() );
@@ -119,21 +119,21 @@ class Test_GitHub extends Dispatch_TestCase {
 	}
 
 	public function test_a_project_lists_the_repos_it_watches_set_by_the_owner_or_lead() {
-		$p = Projects::update( $this->omar, 'BT', array( 'github_repos' => array( 'octocat/mech3-re', 'git@github.com:OctoCat/MW3-RE.git', 'https://github.com/octocat/mech3-re', ' ' ) ) );
-		$this->assertSame( array( 'octocat/mech3-re', 'octocat/mw3-re' ), $p['github_repos'], 'Each once, however written.' );
-		$this->assertSame( array( 'a/b', 'c/d' ), Projects::update( $this->omar, 'BT', array( 'github_repos' => 'a/b, c/d' ) )['github_repos'] );
-		$this->assertSame( array(), Projects::update( $this->omar, 'BT', array( 'github_repos' => array() ) )['github_repos'], 'An empty list watches none.' );
+		$p = Projects::update( $this->omar, 'APP', array( 'github_repos' => array( 'octocat/mech3-re', 'git@github.com:OctoCat/SHOP-RE.git', 'https://github.com/octocat/mech3-re', ' ' ) ) );
+		$this->assertSame( array( 'octocat/mech3-re', 'octocat/shop-re' ), $p['github_repos'], 'Each once, however written.' );
+		$this->assertSame( array( 'a/b', 'c/d' ), Projects::update( $this->omar, 'APP', array( 'github_repos' => 'a/b, c/d' ) )['github_repos'] );
+		$this->assertSame( array(), Projects::update( $this->omar, 'APP', array( 'github_repos' => array() ) )['github_repos'], 'An empty list watches none.' );
 
-		$this->refused( 'invalid', fn() => Projects::update( $this->omar, 'BT', array( 'github_repos' => array( 'just-a-name' ) ) ) );
-		$this->refused( 'invalid', fn() => Projects::update( $this->omar, 'BT', array( 'github_repos' => array( 'https://gitlab.com/o/r' ) ) ) );
-		$this->refused( 'invalid', fn() => Projects::update( $this->omar, 'BT', array( 'github_repos' => array_map( fn( $i ) => "o/r$i", range( 1, 21 ) ) ) ) );
-		$this->refused( 'forbidden', fn() => Projects::update( $this->member(), 'BT', array( 'github_repos' => array( 'o/r' ) ) ) );
-		$this->assertSame( array(), Projects::update( $this->omar, 'BT', array( 'name' => 'BattleTech' ) )['github_repos'] );
+		$this->refused( 'invalid', fn() => Projects::update( $this->omar, 'APP', array( 'github_repos' => array( 'just-a-name' ) ) ) );
+		$this->refused( 'invalid', fn() => Projects::update( $this->omar, 'APP', array( 'github_repos' => array( 'https://gitlab.com/o/r' ) ) ) );
+		$this->refused( 'invalid', fn() => Projects::update( $this->omar, 'APP', array( 'github_repos' => array_map( fn( $i ) => "o/r$i", range( 1, 21 ) ) ) ) );
+		$this->refused( 'forbidden', fn() => Projects::update( $this->member(), 'APP', array( 'github_repos' => array( 'o/r' ) ) ) );
+		$this->assertSame( array(), Projects::update( $this->omar, 'APP', array( 'name' => 'Example App' ) )['github_repos'] );
 
 		wp_set_current_user( $this->omar->user_id );
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'dispatch lead';
-		$out = wp_get_ability( Abilities::ability_name( 'update_project' ) )->execute( array( 'project' => 'BT', 'github_repos' => 'octocat/mech3-re, octocat/mw3-re' ) );
+		$out = wp_get_ability( Abilities::ability_name( 'update_project' ) )->execute( array( 'project' => 'APP', 'github_repos' => 'octocat/mech3-re, octocat/shop-re' ) );
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
-		$this->assertSame( array( 'octocat/mech3-re', 'octocat/mw3-re' ), $out['github_repos'], 'The update_project tool sets it.' );
+		$this->assertSame( array( 'octocat/mech3-re', 'octocat/shop-re' ), $out['github_repos'], 'The update_project tool sets it.' );
 	}
 }

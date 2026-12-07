@@ -20,10 +20,10 @@ class Test_Resume extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->omar = $this->owner( 'mc1 lead' );
-		$this->dev  = new Actor( $this->omar->user_id, 'mc1 dev 1' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns' );
-		Projects::create( $this->omar, 'BT', 'BattleTech' );
+		$this->omar = $this->owner( 'shop lead' );
+		$this->dev  = new Actor( $this->omar->user_id, 'shop dev 1' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns' );
+		Projects::create( $this->omar, 'APP', 'Example App' );
 	}
 
 	public function tear_down() {
@@ -72,7 +72,7 @@ class Test_Resume extends Dispatch_TestCase {
 
 		$moves = array_values( array_filter( History::for_object( 'story', $id ), fn( $h ) => 'status' === $h['field'] ) );
 		$pair  = array_slice( $moves, -3, 2 );
-		$this->assertSame( array( array( 'active', 'paused', 'mc1 dev 1' ), array( 'paused', 'active', 'mc1 dev 1' ) ), array_map( fn( $h ) => array( $h['old_value'], $h['new_value'], $h['agent'] ), $pair ) );
+		$this->assertSame( array( array( 'active', 'paused', 'shop dev 1' ), array( 'paused', 'active', 'shop dev 1' ) ), array_map( fn( $h ) => array( $h['old_value'], $h['new_value'], $h['agent'] ), $pair ) );
 		$this->assertEqualsWithDelta( time() - 4.5 * self::H, strtotime( $pair[0]['created_at'] . ' UTC' ), 5, 'The stretch ended at its last activity.' );
 		$this->assertStringContainsString( 'Clock resumed in a new session', implode( "\n", array_column( Db::rows( 'SELECT body FROM {entries} WHERE story_id = %d', $id ), 'body' ) ) );
 		$this->assertEqualsWithDelta( 150, WallClock::project( (int) Stories::row( $this->omar, $key )['project_id'] ), 1, 'The project\'s wall clock leaves the gap out too.' );
@@ -98,8 +98,8 @@ class Test_Resume extends Dispatch_TestCase {
 	public function test_activity_keeps_a_held_story_from_being_paused_as_quiet_and_touches_only_the_agent_s_own() {
 		$mine   = $this->story( 'MC', 'Port the hangar' );
 		$other  = $this->story( 'MC', 'Port the shop' );
-		$there  = $this->story( 'BT', 'Fix the lance' );
-		$dev2   = new Actor( $this->omar->user_id, 'mc1 dev 2' );
+		$there  = $this->story( 'APP', 'Fix the lance' );
+		$dev2   = new Actor( $this->omar->user_id, 'shop dev 2' );
 		Workflow::check_out( $this->dev, $mine );
 		Workflow::check_out( $dev2, $other );
 		$this->aged( $mine, 6 * self::H, 5 * self::H );

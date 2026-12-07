@@ -25,9 +25,9 @@ class Test_Test_Waits extends Dispatch_TestCase {
 	public function set_up() {
 		parent::set_up();
 		$this->omar = $this->owner( 'web' );
-		$this->dev  = new Actor( $this->omar->user_id, 'mc1 dev 1' );
-		$this->lead = new Actor( $this->omar->user_id, 'mc1 lead' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns', '', null, true );
+		$this->dev  = new Actor( $this->omar->user_id, 'app dev 1' );
+		$this->lead = new Actor( $this->omar->user_id, 'app lead' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns', '', null, true );
 		$this->t0    = strtotime( gmdate( 'Y-m-d 09:00:00', time() - 3 * 86400 ) . ' UTC' );
 		$this->dated = (int) Db::value( 'SELECT MAX(id) FROM {history}' );
 	}
@@ -94,7 +94,7 @@ class Test_Test_Waits extends Dispatch_TestCase {
 
 	public function test_two_agents_at_once_count_once_and_a_run_waits_only_while_its_agent_has_nothing_on() {
 		$t0   = $this->t0;
-		$dev2 = new Actor( $this->omar->user_id, 'mc1 dev 2' );
+		$dev2 = new Actor( $this->omar->user_id, 'app dev 2' );
 		$c    = $this->story( 'Fix the mech lab' );
 		$d    = $this->story( 'Fix the star map' );
 		Workflow::check_out( $this->dev, $c );
@@ -139,7 +139,7 @@ class Test_Test_Waits extends Dispatch_TestCase {
 	public function test_a_reported_run_defaults_to_the_checked_out_story_and_is_kept_once() {
 		$key = $this->story( 'Fix the briefing' );
 		$e   = $this->refused( 'invalid', fn() => TestRuns::report( $this->dev, array( 'started_at' => $this->iso( time() - 60 ), 'seconds' => 30 ) ) );
-		$this->assertStringContainsString( 'mc1 dev 1 has none checked out or in review', $e->getMessage() );
+		$this->assertStringContainsString( 'app dev 1 has none checked out or in review', $e->getMessage() );
 		Workflow::check_out( $this->dev, $key );
 		$r = TestRuns::report( $this->dev, array( 'started_at' => $this->iso( time() - 600 ), 'ended_at' => $this->iso( time() - 60 ), 'passed' => 'failed', 'id' => 'sweep 12', 'command' => 'SECRET=x python3 tools/test_ledger.py run' ) );
 		$this->assertSame( array( $key, true, 'Recorded a test run of 9m on ' . $key . '.' ), array( $r['story'], $r['recorded'], $r['happened'] ) );
@@ -162,7 +162,7 @@ class Test_Test_Waits extends Dispatch_TestCase {
 		$this->dated_at( time() - self::H ); // checked out through both runs: no waiting
 		$call = fn( array $in ) => wp_get_ability( \Dispatch\Abilities::ability_name( 'report_test_run' ) )->execute( $in );
 		wp_set_current_user( $this->omar->user_id );
-		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'mc1 dev 1';
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'app dev 1';
 		$r = $call( array( 'started_at' => $this->iso( time() - 3000 ), 'seconds' => 1200, 'passed' => true, 'whole' => true, 'command' => 'python3 tools/test_ledger.py run' ) );
 		$this->assertIsArray( $r, is_wp_error( $r ) ? $r->get_error_message() : '' );
 		$r = $call( array( 'key' => $key, 'started_at' => $this->iso( time() - 1200 ), 'ended_at' => $this->iso( time() - 600 ), 'passed' => false, 'source' => 'background', 'id' => 'toolu_01abc', 'command' => 'bin/test' ) );
@@ -175,7 +175,7 @@ class Test_Test_Waits extends Dispatch_TestCase {
 		ob_start();
 		require get_template_directory() . '/templates/page.php';
 		$page = ob_get_clean();
-		$this->assertMatchesRegularExpression( '#<th>Tests</th><td>2 runs, 30m; whole suite passed [^<]* by mc1 dev 1 \(dev, 20m\)</td>#', $page );
+		$this->assertMatchesRegularExpression( '#<th>Tests</th><td>2 runs, 30m; whole suite passed [^<]* by app dev 1 \(dev, 20m\)</td>#', $page );
 	}
 
 	public function test_a_run_during_a_review_is_a_review_run() {

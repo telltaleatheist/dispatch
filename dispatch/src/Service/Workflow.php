@@ -370,7 +370,7 @@ final class Workflow {
 		}
 		$agent = trim( preg_replace( '/\s+/u', ' ', $agent ) ?? '' );
 		if ( '' === $agent || mb_strlen( $agent ) > Actor::MAX_LENGTH || preg_match( '/[\p{C}]/u', $agent ) ) {
-			throw new Error( 'invalid', 'Name the agent as Dispatch knows it (whoami, or the board\'s Who\'s on what), like "bt dev 2" or "dispatch lead / dev 1": up to ' . Actor::MAX_LENGTH . ' plain characters.', 400 );
+			throw new Error( 'invalid', 'Name the agent as Dispatch knows it (whoami, or the board\'s Who\'s on what), like "app dev 2" or "dispatch lead / dev 1": up to ' . Actor::MAX_LENGTH . ' plain characters.', 400 );
 		}
 		$note = self::need_note( $note, 'Say in a sentence why this agent should take it.' );
 
@@ -718,7 +718,7 @@ final class Workflow {
 		return $row['claimed_by_agent'] && (int) $row['claimed_by_user'] === $actor->user_id && $row['claimed_by_agent'] === $actor->agent;
 	}
 
-	/** "bt dev 1 (Sam) since 2:02 PM" */
+	/** "app dev 1 (Sam) since 2:02 PM" */
 	private static function holder( array $row ): string {
 		return $row['claimed_by_agent'] . ' (' . Stories::user_name( (int) $row['claimed_by_user'] ) . ') since ' . Time::short( $row['claimed_at'] );
 	}

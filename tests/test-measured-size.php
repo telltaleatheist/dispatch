@@ -24,9 +24,9 @@ class Test_Measured_Size extends Dispatch_TestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->omar = $this->owner( 'mc1 lead' );
-		$this->dev  = new Actor( $this->omar->user_id, 'mc1 dev 1' );
-		Projects::create( $this->omar, 'MC', 'Mech campaigns', '', null, true );
+		$this->omar = $this->owner( 'app lead' );
+		$this->dev  = new Actor( $this->omar->user_id, 'app dev 1' );
+		Projects::create( $this->omar, 'MC', 'Mail campaigns', '', null, true );
 		$this->dated = (int) Db::value( 'SELECT MAX(id) FROM {history}' );
 	}
 
@@ -60,7 +60,7 @@ class Test_Measured_Size extends Dispatch_TestCase {
 
 	public function test_the_owner_or_lead_sets_the_unit_how_it_is_counted_and_the_total() {
 		$this->assertNull( Projects::get( $this->omar, 'MC' )['measured_size'], 'Off until a unit is set.' );
-		$this->refused( 'forbidden', fn() => Projects::update( $this->member( 'mc1 dev 2' ), 'MC', array( 'size_unit' => 'functions' ) ) );
+		$this->refused( 'forbidden', fn() => Projects::update( $this->member( 'app dev 2' ), 'MC', array( 'size_unit' => 'functions' ) ) );
 		$out = $this->call( 'update_project', array( 'project' => 'MC', 'size_unit' => '  KB   ported ', 'size_how' => 'From the map file.', 'size_total' => 1070.5 ), $this->omar );
 		$this->assertSame( array( 'unit' => 'KB ported', 'how' => 'From the map file.', 'total' => 1070.5 ), $out['measured_size'] );
 		$this->assertSame( array( 'unit' => 'KB ported', 'how' => 'From the map file.', 'total' => null ), Projects::update( $this->omar, 'MC', array( 'size_total' => '' ) )['measured_size'], '"" takes the total off.' );
@@ -87,11 +87,11 @@ class Test_Measured_Size extends Dispatch_TestCase {
 		$this->assertSame( 'review', $out['status'] );
 		$this->assertSame( 12.5, Stories::get( $this->omar, $key )['measured_size'] );
 
-		$this->refused( 'forbidden', fn() => Measure::record( $this->member( 'mc1 dev 2' ), $key, 14 ) );
+		$this->refused( 'forbidden', fn() => Measure::record( $this->member( 'app dev 2' ), $key, 14 ) );
 		$this->call( 'edit_story', array( 'key' => $key, 'size' => 14, 'note' => 'The map file counted the data too.' ), $this->omar );
 		$this->assertSame( 14, Stories::get( $this->omar, $key )['measured_size'] );
 		$last = array_slice( History::for_object( 'story', (int) Stories::row( $this->omar, $key )['id'] ), -1 )[0];
-		$this->assertSame( array( 'measured_size', '12.50', '14.00', 'mc1 lead' ), array( $last['field'], $last['old_value'], $last['new_value'], $last['agent'] ) );
+		$this->assertSame( array( 'measured_size', '12.50', '14.00', 'app lead' ), array( $last['field'], $last['old_value'], $last['new_value'], $last['agent'] ) );
 
 		wp_set_current_user( $this->omar->user_id );
 		$this->set_permalink_structure( '/%postname%/' );

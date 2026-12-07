@@ -23,7 +23,7 @@ class Test_Core_Memory_Shown extends Dispatch_TestCase {
 		unset( $_SERVER['HTTP_X_DISPATCH_AGENT'] );
 		$this->lead = $this->owner( 'mw lead' );
 		$this->dev  = new Actor( $this->member()->user_id, 'mw dev 1' );
-		Projects::create( $this->lead, 'MW', 'Mechs', '', false );
+		Projects::create( $this->lead, 'MW', 'Maps', '', false );
 		Projects::update( $this->lead, 'MW', array( 'lead' => 'mw lead' ) );
 		foreach ( array( 'Tests run headless in streaming hours.', 'Docs go in docs/, never in comments.' ) as $text ) {
 			CoreMemory::change( $this->lead, 'MW', array( 'do' => 'add', 'text' => $text, 'permission' => 'Omar, in chat: add it' ) );
@@ -86,7 +86,7 @@ class Test_Core_Memory_Shown extends Dispatch_TestCase {
 
 	public function test_the_start_line_leads_with_it_whole_and_cuts_the_rest_never_it() {
 		$text = Briefing::session( $this->dev, 'MW' );
-		$this->assertStringStartsWith( sprintf( CoreMemory::HEADING, 'MW' ) . "\n" . implode( "\n", $this->lines() ) . "\nDispatch: MW (Mechs). You are mw dev 1.", $text );
+		$this->assertStringStartsWith( sprintf( CoreMemory::HEADING, 'MW' ) . "\n" . implode( "\n", $this->lines() ) . "\nDispatch: MW (Maps). You are mw dev 1.", $text );
 		$this->assertStringContainsString( 'item 1 binds you; only the owner, or the lead at the owner\'s word, changes it with core_memory', $text );
 
 		$this->long_rest();
@@ -94,7 +94,7 @@ class Test_Core_Memory_Shown extends Dispatch_TestCase {
 		$want = $this->long_core_memory();
 		$text = Briefing::session( $this->dev, 'MW' );
 		$core = sprintf( CoreMemory::HEADING, 'MW' ) . "\n" . implode( "\n", $want ) . "\n";
-		$this->assertStringStartsWith( $core . 'Dispatch: MW (Mechs). You are mw dev 1.', $text, 'Whole, past SESSION_BYTES, and the head of the rest after it.' );
+		$this->assertStringStartsWith( $core . 'Dispatch: MW (Maps). You are mw dev 1.', $text, 'Whole, past SESSION_BYTES, and the head of the rest after it.' );
 		$this->assertLessThanOrEqual( Briefing::REST_MIN, strlen( $text ) - strlen( $core ), 'The rest is cut to what is left.' );
 	}
 
