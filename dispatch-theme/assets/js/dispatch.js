@@ -187,6 +187,65 @@
 		});
 	}
 
+	// Needs you on the board (DSP-192): a tile opens its list in place (a second click closes it) and the address
+	// keeps which, so a reload after answering a question comes back to it; Load more fetches the next rows into
+	// its place. Without the script, each is a link to the board with that list open.
+	var needs = document.getElementById('needs');
+	if (needs) {
+		needs.addEventListener('click', function (e) {
+			var tile = e.target.closest('a.need[data-need]');
+			if (tile) {
+				e.preventDefault();
+				var which = tile.getAttribute('data-need');
+				var open = tile.getAttribute('aria-expanded') !== 'true';
+				needs.querySelectorAll('a.need[data-need]').forEach(function (t) {
+					var mine = t === tile && open;
+					t.setAttribute('aria-expanded', mine ? 'true' : 'false');
+					document.getElementById(t.getAttribute('aria-controls')).hidden = !mine;
+				});
+				// A list not read with the page is fetched the first time it opens.
+				var load = open && document.getElementById(tile.getAttribute('aria-controls')).querySelector('[data-needs-load]:empty');
+				if (load) {
+					load.setAttribute('aria-busy', 'true');
+					fetch(load.getAttribute('data-needs-load'), { credentials: 'same-origin' }).then(function (r) {
+						if (!r.ok) { throw new Error(); }
+						return r.text();
+					}).then(function (html) {
+						load.innerHTML = html;
+						load.removeAttribute('aria-busy');
+					}, function () {
+						load.removeAttribute('aria-busy');
+						alertBox(__("The stories didn't load. Try again.", 'dispatch-theme'));
+					});
+				}
+				var u = new URL(location.href);
+				if (open) { u.searchParams.set('need', which); } else { u.searchParams.delete('need'); }
+				u.searchParams.delete('from');
+				history.replaceState(null, '', u.pathname + u.search + '#needs');
+				return;
+			}
+			var more = e.target.closest('[data-needs-more] a');
+			if (!more) { return; }
+			e.preventDefault();
+			if (more.getAttribute('aria-busy')) { return; }
+			more.setAttribute('aria-busy', 'true');
+			var part = new URL(more.href, location.href);
+			part.searchParams.set('needs_part', part.searchParams.get('need'));
+			part.hash = '';
+			fetch(part, { credentials: 'same-origin' }).then(function (r) {
+				if (!r.ok) { throw new Error(); }
+				return r.text();
+			}).then(function (html) {
+				var page = document.createElement('template');
+				page.innerHTML = html.trim();
+				more.closest('[data-needs-more]').replaceWith(page.content);
+			}, function () {
+				more.removeAttribute('aria-busy');
+				alertBox(__("The next stories didn't load. Try again.", 'dispatch-theme'));
+			});
+		});
+	}
+
 	// The Ideas page's list (DSP-215): "Load more" fetches the next ideas into its place; without the script, the link
 	// opens the page with every idea up to there.
 	document.addEventListener('click', function (e) {

@@ -111,7 +111,7 @@ class Test_Areas extends Dispatch_TestCase {
 
 		$one = $page( '/p/BT/?view=all&area=launcher' );
 		$this->assertStringContainsString( 'Launcher crash', $one );
-		$this->assertStringNotContainsString( 'Mech walk cycle', $one );
+		$this->assertStringNotContainsString( 'Mech walk cycle', substr( $one, strpos( $one, 'class="columns"' ) ), 'The columns show the area; Needs you is the whole project.' );
 		$this->assertStringContainsString( 'Not here', $page( '/p/BT/?view=all&area=kit' ) );
 		$this->tool( 'triage', array( 'key' => 'BT-1', 'type' => 'story', 'body' => 'Done when done.', 'points' => 2, 'confidence' => 'high', 'reason' => 'Small.', 'epic' => 'BT-0' ) );
 		$this->tool( 'triage', array( 'key' => 'BT-2', 'type' => 'story', 'body' => 'Done when done.', 'points' => 2, 'confidence' => 'high', 'reason' => 'Small.', 'epic' => 'BT-0' ) );

@@ -19,6 +19,17 @@ final class Blocked {
 	const NONE = 'Name what %s waits on: waits_on with the stories it waits on, or ask_owner first (a question or a download), then move it. Blocked is only for waiting on something named; otherwise leave it where it is (Inbox or Ready) and say why in a comment.';
 
 	/**
+	 * How many of a project's Blocked stories wait on the owner (an open question or download), on other stories only,
+	 * or on nothing named, which never come back by themselves (DSP-192, the board's "Needs you").
+	 */
+	public static function split( int $project_id ): array {
+		$owner = "( EXISTS ( SELECT 1 FROM {questions} wq WHERE wq.story_id = s.id AND wq.kind = 'question' AND wq.status = 'open' ) OR NOT " . Questions::NO_OPEN_DOWNLOAD . ' )';
+		$story = "EXISTS ( SELECT 1 FROM {links} wl JOIN {stories} wb ON wb.id = wl.target_story_id WHERE wl.story_id = s.id AND wl.kind = 'blocked_by' AND wb.status NOT IN ('done','wontdo') )";
+		$row   = Db::row( "SELECT COALESCE( SUM( o ), 0 ) owner, COALESCE( SUM( NOT o AND w ), 0 ) story, COALESCE( SUM( NOT o AND NOT w ), 0 ) none FROM ( SELECT $owner o, $story w FROM {stories} s WHERE s.project_id = %d AND s.status = 'blocked' ) b", $project_id );
+		return array_map( 'intval', array( 'owner' => $row['owner'], 'story' => $row['story'], 'none' => $row['none'] ) );
+	}
+
+	/**
 	 * For a list of stories: what each still waits on, by story id: the open stories (keys), downloads ("download
 	 * Q12") and questions for the owner ("question Q7").
 	 */

@@ -175,10 +175,16 @@ function screen( string $view, array $args ): array {
 				$left   = \Dispatch\Service\Ideas::left_for( array_column( array_merge( $mine, $others ), 'key' ) );
 				return array( 'view' => 'projects', 'title' => __( 'Projects', 'dispatch-theme' ), 'projects' => $mine, 'others' => $others, 'ideas_left' => $left, 'has_keys' => (bool) \Dispatch\AgentKeys::list( $actor->user_id ) );
 			case 'board':
+				$need = isset( $_GET['needs_part'] ) ? sanitize_key( wp_unslash( $_GET['needs_part'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- "Load more" under Needs you (DSP-192)
+				if ( isset( NEEDS_LISTS[ $need ] ) ) {
+					$from = max( 0, (int) ( $_GET['from'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification
+					return array( 'view' => 'needs', 'title' => '', 'project' => $args['project'], 'total' => Stories::count_by_status( $actor, $args['project'] )[ NEEDS_LISTS[ $need ] ] ) + needs_rows( $actor, $args['project'], $need, $from );
+				}
 				if ( isset( $_GET['every_part'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- a part of the list of every story, fetched into the board
 					return array( 'view' => 'every', 'title' => '', 'part' => 'rows' === $_GET['every_part'] ? 'rows' : 'section' ) + every_story( $actor, $args['project'], 'rows' === $_GET['every_part'] ); // phpcs:ignore WordPress.Security.NonceVerification
 				}
 				$brief = Briefing::get( $actor, $args['project'] );
+				$need  = isset( $_GET['need'] ) ? sanitize_key( wp_unslash( $_GET['need'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- which list under Needs you is open
 				$area  = board_area( $brief['project'] );
 				[ $release, $in ] = board_release( $brief['project']['key'] );
 				$list  = Stories::list( $actor, $args['project'], array( 'board' => true ) );
@@ -186,7 +192,7 @@ function screen( string $view, array $args ): array {
 				$brief['team'] = \Dispatch\Service\Team::from( $list );
 				$all   = in_release( in_area( $list, $area ), $in );
 				if ( 'epics' === board_view( $args['view'] ?? '' ) ) {
-					return array( 'view' => 'board', 'mode' => 'epics', 'title' => $brief['project']['name'], 'brief' => $brief, 'sharing' => Projects::sharing( $actor, $args['project'] ), 'every' => every_story( $actor, $args['project'] ) ) + epics_board( $all, $brief['project'] );
+					return array( 'view' => 'board', 'mode' => 'epics', 'title' => $brief['project']['name'], 'brief' => $brief, 'sharing' => Projects::sharing( $actor, $args['project'] ), 'every' => every_story( $actor, $args['project'] ), 'needs' => needs_you( $actor, $brief['project'], $need ) ) + epics_board( $all, $brief['project'] );
 				}
 				$cols  = array( 'inbox' => array(), 'ready' => array(), 'active' => array(), 'review' => array(), 'blocked' => array(), 'done' => array(), 'wontdo' => array() );
 				foreach ( $all as $s ) {
@@ -204,7 +210,7 @@ function screen( string $view, array $args ): array {
 				foreach ( array( 'done', 'wontdo' ) as $closed ) {
 					$cols[ $closed ] = drawn_first( $actor, $args['project'], $cols[ $closed ] );
 				}
-				return array( 'view' => 'board', 'mode' => 'all', 'title' => $brief['project']['name'], 'brief' => $brief, 'columns' => $cols, 'area' => $area, 'release' => $release, 'sharing' => Projects::sharing( $actor, $args['project'] ), 'every' => every_story( $actor, $args['project'] ) );
+				return array( 'view' => 'board', 'mode' => 'all', 'title' => $brief['project']['name'], 'brief' => $brief, 'columns' => $cols, 'area' => $area, 'release' => $release, 'sharing' => Projects::sharing( $actor, $args['project'] ), 'every' => every_story( $actor, $args['project'] ), 'needs' => needs_you( $actor, $brief['project'], $need ) );
 			case 'epic':
 				return epic_board( $actor, $args['project'], $args['slug'] );
 			case 'story':
@@ -1090,6 +1096,49 @@ function every_story( Actor $actor, string $project, bool $rows_only = false ): 
 		'next'    => $page['offset'] + count( $rows ), // where "Load more" starts
 		'total'   => $counts[ $status ],
 	);
+}
+
+/** How many rows each list under "Needs you" shows at a time (DSP-192). */
+const NEEDS_PAGE = 25;
+
+/** The lists under "Needs you" that page with Load more, and the status each lists. */
+const NEEDS_LISTS = array( 'inbox' => 'inbox', 'review' => 'review', 'blocked' => 'blocked' );
+
+/**
+ * The board's "Needs you" row (DSP-192): what only the owner clears, each with its count and what opens under it.
+ * Questions open with each agent's recommendation and a way to answer; Ideas goes to the Ideas page; the Inbox, the
+ * stories waiting to be checked and the Blocked ones list NEEDS_PAGE at a time, newest change first, each Blocked one
+ * saying what it waits on. $open is the one shown open (?need), or the questions while any wait; only its rows are
+ * read here, and the script fetches another's when it opens. $project is the briefing's, with its counts.
+ */
+function needs_you( Actor $actor, array $project, string $open = '' ): array {
+	$key       = $project['key'];
+	$questions = \Dispatch\Service\Questions::list( $actor, $key, 'open' );
+	$open      = in_array( $open, array( 'questions', 'inbox', 'review', 'blocked' ), true ) ? $open : ( $questions ? 'questions' : '' );
+	$lists     = array();
+	foreach ( NEEDS_LISTS as $need => $status ) {
+		$lists[ $need ] = ( $need === $open ? needs_rows( $actor, $key, $need, 0 ) : array( 'need' => $need, 'rows' => null, 'next' => 0 ) ) + array( 'total' => (int) $project['counts'][ $status ] );
+	}
+	return array(
+		'project'    => $key,
+		'open'       => $open,
+		'questions'  => $questions,
+		'can_answer' => Projects::owns_key( $actor, $key ),
+		'review_on'  => (bool) $project['review'],
+		'blocked'    => \Dispatch\Service\Blocked::split( (int) Projects::row( $actor, $key )['id'] ),
+		'lists'      => $lists,
+	);
+}
+
+/** A page of one list under "Needs you" from $from: its rows and where Load more starts. */
+function needs_rows( Actor $actor, string $project, string $need, int $from ): array {
+	$rows = Stories::list( $actor, $project, array( 'status' => NEEDS_LISTS[ $need ], 'changed_first' => true, 'offset' => $from, 'limit' => NEEDS_PAGE ) );
+	return array( 'need' => $need, 'rows' => $rows, 'next' => $from + count( $rows ) );
+}
+
+/** A link to the board with one "Needs you" list open, at a page of it. */
+function needs_url( string $project, string $need, int $from = 0 ): string {
+	return add_query_arg( array_filter( array( 'need' => $need, 'from' => $from ?: false ) ), url( 'board', $project ) ) . '#needs';
 }
 
 /** A link to the list of every story with these changes to its tab, search or page, kept at the list. */

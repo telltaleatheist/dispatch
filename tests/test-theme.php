@@ -364,10 +364,12 @@ class Test_Theme extends Dispatch_TestCase {
 		$this->assertMatchesRegularExpression( '#<button type="button" data-status="ready">Ready <b>1</b></button>#', $html ); // MW3-2; MW3-0, the standing epic, isn't a story
 		$this->assertStringContainsString( 'class="fab button" href="#qa-title"', $html );
 		$this->assertStringContainsString( 'id="qa-title"', $html );
-		$this->assertMatchesRegularExpression( '#>Questions <span class="badge" title="open">2</span></a>#', $html );
+		// The open questions are counted on the board's Needs you row, not the top menu (DSP-192).
+		$this->assertMatchesRegularExpression( '#data-need="questions"[^>]*>\s*<span class="n">2</span>#', $html );
+		$this->assertStringNotContainsString( 'class="badge"', $html );
 		\Dispatch\Service\Questions::answer( new Actor( $this->omar, 'web' ), $q1['id'], 'Yes.' );
 		\Dispatch\Service\Questions::answer( new Actor( $this->omar, 'web' ), $q2['id'], 'Yes.' );
-		$this->assertStringNotContainsString( 'class="badge"', $this->page( '/p/MW3/' ), 'No badge once nothing is open.' );
+		$this->assertMatchesRegularExpression( '#data-need="questions"[^>]*>\s*<span class="n">0</span>#', $this->page( '/p/MW3/' ), 'None once nothing is open.' );
 	}
 
 	public function test_the_board_counts_stories_only_and_paused_apart() {

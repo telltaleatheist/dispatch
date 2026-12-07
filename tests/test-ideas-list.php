@@ -50,7 +50,7 @@ class Test_Ideas_List extends Dispatch_TestCase {
 		$this->assertMatchesRegularExpression( '#<div class="titlerow">\s*<h1 class="display">Woodwork .*?</h1>\s*(<\?php.*?\?>)?\s*<a class="button small ideasbutton"#s', $board, 'Beside the title, not down in the muted line.' );
 		$empty = $this->page( '/p/EMP/' );
 		$this->assertStringContainsString( $button( 'EMP', 'Ideas' ), $empty, 'An empty bank still has its button.' );
-		$this->assertStringNotContainsString( 'to sort', $empty );
+		$this->assertDoesNotMatchRegularExpression( '#ideasbutton"[^>]*>Ideas · #', $empty, 'No count on the button.' );
 		$this->assertStringContainsString( 'Ideas get here when an agent adds them with add_ideas', $this->page( '/p/EMP/ideas/' ) );
 		$this->assertStringContainsString( 'Ideas get here when an agent adds them with add_ideas', $this->page( '/p/EMP/ideas/?list=1' ) );
 	}

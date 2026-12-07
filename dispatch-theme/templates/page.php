@@ -9,6 +9,11 @@ if ( 'more' === $d['view'] ) { // a page of a closed column's cards, fetched int
 	require __DIR__ . '/more.php';
 	return;
 }
+if ( 'needs' === $d['view'] ) { // "Load more" under Needs you: the next rows, fetched into its list (DSP-192)
+	$n = $d;
+	require __DIR__ . '/needs.php';
+	return;
+}
 if ( 'every' === $d['view'] ) { // a part of the list of every story, fetched into the board (DSP-195)
 	$e = $d;
 	require __DIR__ . '/every.php';
@@ -46,14 +51,6 @@ add_filter( 'document_title_parts', fn() => array( 'title' => $d['title'], 'site
 				<a class="display" href="<?php echo esc_url( url( 'transcripts', $project_key ) ); ?>"><?php esc_html_e( 'Transcripts', 'dispatch-theme' ); ?></a>
 				<a class="display" href="<?php echo esc_url( url( 'releases', $project_key ) ); ?>"><?php esc_html_e( 'Releases', 'dispatch-theme' ); ?></a>
 				<a class="display" href="<?php echo esc_url( url( 'calibration', $project_key ) ); ?>"><?php esc_html_e( 'Calibration', 'dispatch-theme' ); ?></a>
-				<?php
-				try {
-					$open_q = count( \Dispatch\Service\Questions::list( \Dispatch\Actor::current(), $project_key, 'open' ) );
-				} catch ( \Throwable $e ) {
-					$open_q = 0;
-				}
-				?>
-				<a class="display" href="<?php echo esc_url( url( 'questions', $project_key ) ); ?>"><?php esc_html_e( 'Questions', 'dispatch-theme' ); ?><?php if ( $open_q ) : ?> <span class="badge" title="<?php esc_attr_e( 'open', 'dispatch-theme' ); ?>"><?php echo (int) $open_q; ?></span><?php endif; ?></a>
 			</nav>
 		<?php endif; ?>
 		<span class="who"><a class="setuplink" href="<?php echo esc_url( url( 'setup' ) ); ?>"><?php esc_html_e( 'Your home', 'dispatch-theme' ); ?></a> · <a href="<?php echo esc_url( url( 'memory' ) ); ?>"><?php esc_html_e( 'Memories', 'dispatch-theme' ); ?></a> · <a href="<?php echo esc_url( home_url( '/guide/' ) ); ?>"><?php esc_html_e( 'Guide', 'dispatch-theme' ); ?></a> · <?php echo esc_html( wp_get_current_user()->display_name ); ?>

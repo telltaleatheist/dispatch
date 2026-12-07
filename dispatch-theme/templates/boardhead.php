@@ -1,7 +1,8 @@
 <?php
 /**
  * The top of a project's board, the same for the board of epics and the flat board: the project, its vision and
- * docs, who reviews, who can see it (DSP-85), the quick add, and the switch between the two boards (DSP-72).
+ * docs, who reviews, who can see it (DSP-85), the quick add, what needs the owner (DSP-192), and the switch between
+ * the two boards (DSP-72).
  */
 namespace DispatchTheme;
 defined( 'ABSPATH' ) || exit;
@@ -140,6 +141,7 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 		</form>
 	</div>
 </div>
+<?php $n = $d['needs']; require __DIR__ . '/needs.php'; // DSP-192 ?>
 <section class="team" aria-label="<?php esc_attr_e( 'Who\'s on what', 'dispatch-theme' ); ?>">
 	<h2 class="display"><?php esc_html_e( 'Who\'s on what', 'dispatch-theme' ); ?></h2>
 	<?php if ( ! $b['team'] ) : ?>
