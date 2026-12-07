@@ -21,7 +21,7 @@ What it adds over a general tracker:
 |---|---|
 | `dispatch/` | The WordPress plugin: `dispatch.php`, `src/` and the installers it serves. Its Private site setting keeps a tracker private. |
 | `dispatch-theme/` | The theme that draws the board, stories and the rest of the site. |
-| `dispatch-meaning/` | Dispatch Meaning Search, a sister plugin that adds search by meaning (not built yet). |
+| `dispatch-meaning/` | Dispatch Meaning Search, a sister plugin that adds search by meaning; so far it checks whether the host can run it. |
 | `clients/claude-code/` | The Claude Code side: the skill, the token hook, the watcher, their installers, and the sources of the Mac and Windows setup programs. |
 | `tests/` | PHPUnit tests for the plugin and theme, and Python tests for the client scripts. |
 | `bin/` | `test` runs the tests (`test-here` is the part that runs inside the container or on GitHub); `break-check` shows a test catches its bug; `build-installer` builds the setup programs; `build` makes the plugin's and theme's zips into `dist/`, and `try-zips` installs them on a clean WordPress; `check-site` checks a running site from outside. |

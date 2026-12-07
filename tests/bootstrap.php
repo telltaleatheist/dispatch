@@ -1,6 +1,6 @@
 <?php
 /**
- * PHPUnit bootstrap: WordPress's own test suite, with the Dispatch plugin loaded.
+ * PHPUnit bootstrap: WordPress's own test suite, with the Dispatch plugin and Dispatch Meaning Search loaded.
  * bin/test-here sets it up and runs it, in bin/test's container or on GitHub; against a test database only.
  */
 
@@ -26,6 +26,7 @@ tests_add_filter( 'muplugins_loaded', function () {
 	// The MCP Adapter plugin, which Dispatch requires (bin/test-here points at the release it fetched).
 	require rtrim( getenv( 'MCP_ADAPTER_DIR' ) ?: '', '/' ) . '/mcp-adapter.php';
 	require dirname( __DIR__ ) . '/dispatch/dispatch.php';
+	require dirname( __DIR__ ) . '/dispatch-meaning/dispatch-meaning.php';
 
 	// The Dispatch theme, from this checkout (dispatch-theme/), is the active theme.
 	register_theme_directory( dirname( __DIR__ ) );

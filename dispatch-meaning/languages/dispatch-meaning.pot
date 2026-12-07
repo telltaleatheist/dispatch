@@ -1,0 +1,140 @@
+# Copyright (C) 2026 The Dispatch contributors
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Dispatch Meaning Search 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dispatch-meaning\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-07T05:36:23+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: dispatch-meaning\n"
+
+#. Plugin Name of the plugin
+#: dispatch-meaning.php
+#: src/Admin.php:12
+#: src/Admin.php:37
+msgid "Dispatch Meaning Search"
+msgstr ""
+
+#. Description of the plugin
+#: dispatch-meaning.php
+msgid "Adds search by meaning to Dispatch: an embedding model run on the site's own server, by the site's own"
+msgstr ""
+
+#. Author of the plugin
+#: dispatch-meaning.php
+msgid "The Dispatch contributors"
+msgstr ""
+
+#: src/Admin.php:45
+msgid "Passes"
+msgstr ""
+
+#: src/Admin.php:46
+msgid "Fails"
+msgstr ""
+
+#: src/Admin.php:47
+msgid "Couldn't tell"
+msgstr ""
+
+#: src/Admin.php:49
+msgid "Search by meaning runs an embedding model on this server, as the site's own user. First, whether this host can:"
+msgstr ""
+
+#: src/Admin.php:63
+msgid "This host can't run it, so Dispatch searches by words."
+msgstr ""
+
+#: src/Admin.php:63
+msgid "Fix what fails above, then come back to this page."
+msgstr ""
+
+#: src/Admin.php:67
+msgid "This host can run it."
+msgstr ""
+
+#: src/Admin.php:68
+msgid "Install"
+msgstr ""
+
+#: src/Host.php:57
+msgid "PHP may start programs."
+msgstr ""
+
+#: src/Host.php:58
+msgid "PHP may not start programs here: the host has turned off proc_open and exec (disable_functions). Ask the host to allow one of them."
+msgstr ""
+
+#. translators: 1: the operating system, 2: the processor
+#: src/Host.php:63
+#, php-format
+msgid "llama.cpp has no official build for %1$s on %2$s."
+msgstr ""
+
+#: src/Host.php:66
+msgid "Couldn't tell whether this Linux has the GNU C library that llama.cpp's build needs, since PHP may not start programs."
+msgstr ""
+
+#: src/Host.php:67
+msgid "This Linux doesn't have the GNU C library (glibc) that llama.cpp's official build needs; Alpine and other musl systems can't run it."
+msgstr ""
+
+#. translators: %s: the build's name, like ubuntu-x64
+#: src/Host.php:70
+#, php-format
+msgid "llama.cpp has an official build for this system: %s."
+msgstr ""
+
+#. translators: %s: a folder
+#: src/Host.php:75
+#, php-format
+msgid "The site can't write to %s."
+msgstr ""
+
+#. translators: %s: a folder
+#: src/Host.php:78
+#, php-format
+msgid "The site can write to %s, but couldn't try running a program from it."
+msgstr ""
+
+#. translators: %s: a folder
+#: src/Host.php:81
+#, php-format
+msgid "The site can write to %s but not run programs from it: the disk it is on is mounted noexec."
+msgstr ""
+
+#. translators: %s: a folder
+#: src/Host.php:84
+#, php-format
+msgid "The site can write to %s and run programs from it."
+msgstr ""
+
+#. translators: %s: megabytes
+#: src/Host.php:89
+#, php-format
+msgid "Couldn't tell how much memory is free. It needs about %s MB."
+msgstr ""
+
+#. translators: 1: megabytes free, 2: megabytes needed
+#: src/Host.php:94
+#, php-format
+msgid "%1$s MB of memory is free; it needs about %2$s MB."
+msgstr ""
+
+#. translators: %s: a port number
+#: src/Host.php:100
+#, php-format
+msgid "Port %s on this machine is free for it to listen on."
+msgstr ""
+
+#. translators: 1: the first port, 2: the last
+#: src/Host.php:102
+#, php-format
+msgid "Every local port from %1$s to %2$s is taken."
+msgstr ""

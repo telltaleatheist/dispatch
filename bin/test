@@ -32,7 +32,7 @@ exec > >(grep --line-buffered -v 'line editing not enabled') 2>&1
 # the installer doesn't (the tests make their own stand-in).
 COPYFILE_DISABLE=1 rsync -a --copy-links --delete --exclude=.DS_Store --exclude='/dispatch/installers/.build/' \
 	--include='/composer.json' --include='/composer.lock' --include='/phpunit.xml.dist' \
-	--include='/dispatch/***' --include='/dispatch-theme/***' --include='/tests/***' --include='/clients/***' \
+	--include='/dispatch/***' --include='/dispatch-meaning/***' --include='/dispatch-theme/***' --include='/tests/***' --include='/clients/***' \
 	--include='/bin/' --include='/bin/build-installer' \
 	--exclude='*' ./ "$HOST:$DEV/$SRC/"
 
