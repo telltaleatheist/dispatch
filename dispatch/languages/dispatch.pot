@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T01:42:46+00:00\n"
+"POT-Creation-Date: 2026-12-07T01:46:58+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: dispatch\n"
@@ -144,7 +144,7 @@ msgid "Your account doesn't have a Dispatch role yet. Ask the person who runs yo
 msgstr ""
 
 #: src/Admin/Home.php:188
-#: src/Admin/Home.php:488
+#: src/Admin/Home.php:513
 msgid "Your account can't make keys. Ask the person who runs your Dispatch to make you a Dispatch user."
 msgstr ""
 
@@ -273,7 +273,7 @@ msgid "Your new key"
 msgstr ""
 
 #: src/Admin/Home.php:330
-#: src/Admin/Home.php:428
+#: src/Admin/Home.php:451
 msgid "Copy"
 msgstr ""
 
@@ -282,7 +282,7 @@ msgid "Copy puts the key on your clipboard; then go to the installer's window an
 msgstr ""
 
 #: src/Admin/Home.php:336
-#: src/Admin/Home.php:433
+#: src/Admin/Home.php:456
 msgid "Copied"
 msgstr ""
 
@@ -290,267 +290,294 @@ msgstr ""
 msgid "Selected: press Ctrl+C (Command+C on a Mac)"
 msgstr ""
 
-#: src/Admin/Home.php:368
+#: src/Admin/Home.php:373
 msgid "1. Download the installer"
 msgstr ""
 
-#: src/Admin/Home.php:369
+#: src/Admin/Home.php:374
 msgid "One file connects Claude Code on a computer to Dispatch. It's the same file for everyone and holds no key: it asks for the computer's key (step 2) when it runs."
 msgstr ""
 
-#: src/Admin/Home.php:371
+#: src/Admin/Home.php:376
 msgid "You seem to be on a phone or tablet. Open this page on the computer you want to set up: the installer runs there, not here."
 msgstr ""
 
 #. translators: %s: a system, like Windows
-#: src/Admin/Home.php:375
+#: src/Admin/Home.php:380
 #, php-format
 msgid "Download for %s"
 msgstr ""
 
-#: src/Admin/Home.php:378
+#: src/Admin/Home.php:383
 msgid "For another system:"
 msgstr ""
 
-#: src/Admin/Home.php:378
+#: src/Admin/Home.php:383
 msgid "Download for:"
 msgstr ""
 
-#: src/Admin/Home.php:391
+#: src/Admin/Home.php:396
 msgid "Running it on Windows"
 msgstr ""
 
 #. translators: %s: the keys that paste, like Ctrl+V
-#: src/Admin/Home.php:397
+#: src/Admin/Home.php:402
 #, php-format
 msgid "When it asks for your key, make one below (step 2), press <b>Copy</b>, and paste it into the box (%s)."
 msgstr ""
 
-#: src/Admin/Home.php:398
+#: src/Admin/Home.php:403
 msgid "Quit Claude Code or the Claude app if it's open, and open it again. Then say hello, in Claude Code or the Claude app's Code tab."
 msgstr ""
 
 #. translators: %s: the installer's file name
-#: src/Admin/Home.php:400
+#: src/Admin/Home.php:406
 #, php-format
 msgid "Open your Downloads folder and double-click <b>%s</b>."
 msgstr ""
 
-#: src/Admin/Home.php:401
+#: src/Admin/Home.php:407
 msgid "If a blue box says \"Windows protected your PC\", click <b>More info</b>, then <b>Run anyway</b>. It doesn't ask for an administrator."
 msgstr ""
 
-#: src/Admin/Home.php:402
+#: src/Admin/Home.php:408
 msgid "It checks the key with Dispatch before going on."
 msgstr ""
 
-#: src/Admin/Home.php:403
+#: src/Admin/Home.php:409
 msgid "If Python is missing, it asks whether to install it. Then it shows each step as it goes, and ends with <b>Ready</b> or what's wrong."
 msgstr ""
 
-#: src/Admin/Home.php:405
+#: src/Admin/Home.php:412
 msgid "To repair the setup later, open the Start menu and choose <b>Repair Dispatch setup</b>. To take it off, use Settings &gt; Apps &gt; <b>Dispatch for Claude Code</b> &gt; Uninstall."
 msgstr ""
 
-#: src/Admin/Home.php:410
+#. translators: 1: the script's file name, 2: the command that takes the setup off
+#: src/Admin/Home.php:415
+#, php-format
+msgid "To repair the setup later, double-click <b>%1$s</b> again. To take it off, run %2$s from a command prompt."
+msgstr ""
+
+#: src/Admin/Home.php:421
 msgid "Running it on a Mac"
 msgstr ""
 
 #. translators: 1: the zipped file's name, 2: the app's name
-#: src/Admin/Home.php:414
+#: src/Admin/Home.php:426
 #, php-format
 msgid "Open your Downloads folder. Double-click <b>%1$s</b> if it's still zipped, then double-click <b>%2$s</b>. If your Mac asks whether to open an app downloaded from the internet, click <b>Open</b>: it's signed and checked by Apple."
 msgstr ""
 
-#: src/Admin/Home.php:415
+#: src/Admin/Home.php:427
+#: src/Admin/Home.php:437
 msgid "It stays hidden, and it's checked with Dispatch before going on."
 msgstr ""
 
-#: src/Admin/Home.php:416
+#: src/Admin/Home.php:428
 msgid "If Python 3 is missing, it offers Apple's developer tools, which include it. It ends with <b>Ready</b> or what's wrong."
 msgstr ""
 
 #. translators: %s: the app's name
-#: src/Admin/Home.php:419
+#: src/Admin/Home.php:431
 #, php-format
 msgid "To repair the setup later or take it off, open <b>%s</b> again."
 msgstr ""
 
-#: src/Admin/Home.php:424
+#: src/Admin/Home.php:434
+msgid "Open <b>Terminal</b>: press Command+Space, type Terminal, and press Return."
+msgstr ""
+
+#. translators: %s: the command that runs the downloaded script
+#: src/Admin/Home.php:436
+#, php-format
+msgid "Type %s and press Return."
+msgstr ""
+
+#: src/Admin/Home.php:438
+msgid "If Python 3 is missing, it says how to get Apple's developer tools, which include it. It ends with <b>Ready</b> or what's wrong."
+msgstr ""
+
+#. translators: %s: the command that runs the script again
+#: src/Admin/Home.php:441
+#, php-format
+msgid "To repair the setup later, run %s again."
+msgstr ""
+
+#: src/Admin/Home.php:447
 msgid "Running it on Linux"
 msgstr ""
 
 #. translators: %d: how many minutes the line works for
-#: src/Admin/Home.php:425
+#: src/Admin/Home.php:448
 #, php-format
 msgid "Paste this line into a terminal and press Enter (it works for %d minutes; reload this page for a new one):"
 msgstr ""
 
-#: src/Admin/Home.php:427
+#: src/Admin/Home.php:450
 msgid "The line to paste into a terminal"
 msgstr ""
 
-#: src/Admin/Home.php:440
+#: src/Admin/Home.php:463
 msgid "Selected: press Ctrl+C"
 msgstr ""
 
-#: src/Admin/Home.php:450
+#: src/Admin/Home.php:473
 msgid "In most terminals, Ctrl+Shift+V pastes."
 msgstr ""
 
-#: src/Admin/Home.php:452
+#: src/Admin/Home.php:475
 msgid "When it asks for your key, make one below (step 2), press <b>Copy</b>, and paste it in. It stays hidden."
 msgstr ""
 
 #. translators: 1: the command that repairs it, 2: the command that takes it off
-#: src/Admin/Home.php:454
+#: src/Admin/Home.php:477
 #, php-format
 msgid "To repair the setup later, run %1$s; to take it off, %2$s."
 msgstr ""
 
 #. translators: %s: the command
-#: src/Admin/Home.php:456
+#: src/Admin/Home.php:479
 #, php-format
 msgid "Or download the file with the Linux link above and run %s."
 msgstr ""
 
-#: src/Admin/Home.php:462
+#: src/Admin/Home.php:485
 msgid "From a terminal, asking nothing (for an agent)"
 msgstr ""
 
 #. translators: %s: the environment variable's name
-#: src/Admin/Home.php:465
+#: src/Admin/Home.php:488
 #, php-format
 msgid "An agent with your key in %1$s can install or repair everything with one line, with no window to click through. It keeps the key the computer already has while Dispatch takes it, else uses %1$s, checked first; with neither it stops and changes nothing. The key is never printed or put on a command line. The skill and the token tracker then keep themselves up to date."
 msgstr ""
 
-#: src/Admin/Home.php:467
+#: src/Admin/Home.php:490
 msgid "Mac or Linux:"
 msgstr ""
 
-#: src/Admin/Home.php:469
+#: src/Admin/Home.php:492
 msgid "Windows, in PowerShell:"
 msgstr ""
 
 #. translators: 1: the switch, 2: the whole command
-#: src/Admin/Home.php:473
+#: src/Admin/Home.php:497
 #, php-format
 msgid "The Windows installer asks nothing with %1$s: %2$s. Each ends with exit code 0 when Dispatch is set up; then restart Claude Code."
 msgstr ""
 
-#: src/Admin/Home.php:476
+#: src/Admin/Home.php:501
 msgid "The installer does the whole setup: it saves your key, connects Claude Code to Dispatch, and installs the Dispatch skill and the token tracker."
 msgstr ""
 
-#: src/Admin/Home.php:486
+#: src/Admin/Home.php:511
 msgid "2. Make a key for the computer"
 msgstr ""
 
-#: src/Admin/Home.php:490
+#: src/Admin/Home.php:515
 msgid "Each computer gets its own key, named after it (\"Sarah's laptop\"), so you can revoke one without the others. Your agents on that computer go by its name in Dispatch."
 msgstr ""
 
-#: src/Admin/Home.php:494
+#: src/Admin/Home.php:519
 msgid "Name this computer"
 msgstr ""
 
-#: src/Admin/Home.php:495
+#: src/Admin/Home.php:520
 msgid "Sarah's laptop"
 msgstr ""
 
-#: src/Admin/Home.php:496
+#: src/Admin/Home.php:521
 msgid "Create key"
 msgstr ""
 
-#: src/Admin/Home.php:501
+#: src/Admin/Home.php:526
 msgid "Your computers"
 msgstr ""
 
-#: src/Admin/Home.php:503
+#: src/Admin/Home.php:528
 msgid "None yet."
 msgstr ""
 
-#: src/Admin/Home.php:505
+#: src/Admin/Home.php:530
 msgid "Renaming a computer's key changes the name its agents go by from then on (those that don't give their own). The stories' history keeps the name they had then."
 msgstr ""
 
-#: src/Admin/Home.php:507
+#: src/Admin/Home.php:532
 msgid "Computer"
 msgstr ""
 
-#: src/Admin/Home.php:507
+#: src/Admin/Home.php:532
 msgid "Made"
 msgstr ""
 
-#: src/Admin/Home.php:507
+#: src/Admin/Home.php:532
 msgid "Last used"
 msgstr ""
 
 #. translators: %s: when
-#: src/Admin/Home.php:513
+#: src/Admin/Home.php:538
 #, php-format
 msgid "Last used %s"
 msgstr ""
 
 #. translators: %s: when
-#: src/Admin/Home.php:513
+#: src/Admin/Home.php:538
 msgid "Never used"
 msgstr ""
 
 #. translators: %s: the key's name
-#: src/Admin/Home.php:519
+#: src/Admin/Home.php:544
 #, php-format
 msgid "New name for %s"
 msgstr ""
 
-#: src/Admin/Home.php:521
+#: src/Admin/Home.php:546
 msgid "Rename"
 msgstr ""
 
 #. translators: %s: the key's name
-#: src/Admin/Home.php:523
+#: src/Admin/Home.php:548
 #, php-format
 msgid "Revoke the key for %s? Every agent using it is cut off."
 msgstr ""
 
-#: src/Admin/Home.php:527
+#: src/Admin/Home.php:552
 msgid "Revoke"
 msgstr ""
 
-#: src/Admin/Home.php:543
+#: src/Admin/Home.php:568
 msgid "Setting a computer up by hand, without the installer"
 msgstr ""
 
-#: src/Admin/Home.php:544
+#: src/Admin/Home.php:569
 msgid "Make a key above, then save it on the computer in a private file outside every repo:"
 msgstr ""
 
 #. translators: %s: the command that pastes on Linux
-#: src/Admin/Home.php:547
+#: src/Admin/Home.php:572
 #, php-format
 msgid "Mac or Linux (Terminal, with the key copied; on Linux, paste it with: %s):"
 msgstr ""
 
-#: src/Admin/Home.php:549
+#: src/Admin/Home.php:574
 msgid "and in ~/.zshrc or ~/.profile:"
 msgstr ""
 
-#: src/Admin/Home.php:550
+#: src/Admin/Home.php:575
 msgid "Windows (PowerShell, with the key copied):"
 msgstr ""
 
-#: src/Admin/Home.php:553
+#: src/Admin/Home.php:578
 msgid "Then add the server to Claude Code once per user (user scope), not in a repo. It holds no key: the key and the agent name come from the environment. It is named dsp, because the Claude app reserves \"dispatch\"."
 msgstr ""
 
 #. translators: 1: the script's link, 2: the command that checks, 3: the command that removes
-#: src/Admin/Home.php:558
+#: src/Admin/Home.php:583
 #, php-format
 msgid "<b>Windows, the plain script:</b> %1$s does what the installer does, in a PowerShell window that asks its questions there. Double-click it; run it again to repair or remove the setup. From a command prompt, %2$s says what it would do and changes nothing, and %3$s takes it off."
 msgstr ""
 
 #. translators: 1: the plain command, 2: the command with a name
-#: src/Admin/Home.php:563
+#: src/Admin/Home.php:588
 #, php-format
 msgid "A session started with plain %1$s goes by the key's name. To run several agents at once on one computer, start each with its own name: %2$s."
 msgstr ""

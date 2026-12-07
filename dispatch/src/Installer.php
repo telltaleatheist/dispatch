@@ -160,6 +160,24 @@ final class Installer {
 		return $body;
 	}
 
+	/**
+	 * What a platform's people are offered (DSP-214): its built installer when the server has one it would send, else
+	 * what works without one: the plain script on Windows, the shell script (the Linux download) on a Mac. A site
+	 * installed from the release zip has no build.
+	 */
+	public static function offered( string $platform ): string {
+		$instead = array( 'windows' => 'windows-script', 'mac' => 'linux' );
+		if ( ! isset( $instead[ $platform ] ) ) {
+			return $platform;
+		}
+		try {
+			self::built( $platform );
+			return $platform;
+		} catch ( Error $e ) {
+			return $instead[ $platform ];
+		}
+	}
+
 	/** The platform a browser runs on, from its user agent: windows, mac, linux, or '' (a phone, or unknown). */
 	public static function platform_from_agent( string $ua ): string {
 		if ( preg_match( '/iPhone|iPad|iPod|Android|Mobile/i', $ua ) ) {

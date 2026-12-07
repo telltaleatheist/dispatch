@@ -1,6 +1,7 @@
 <?php
 use Dispatch\Admin\Home;
 use Dispatch\AgentKeys;
+use Dispatch\Installer;
 use Dispatch\Roles;
 use Dispatch\Schema;
 
@@ -12,6 +13,7 @@ use Dispatch\Schema;
 class Test_Home extends Dispatch_TestCase {
 
 	private int $omar;
+	private array $dirs = array();
 
 	public function set_up() {
 		parent::set_up();
@@ -24,6 +26,10 @@ class Test_Home extends Dispatch_TestCase {
 	public function tear_down() {
 		$_POST = array();
 		unset( $_SERVER['REQUEST_METHOD'], $_SERVER['HTTP_USER_AGENT'] );
+		foreach ( $this->dirs as $dir ) {
+			exec( 'rm -rf ' . escapeshellarg( $dir ) );
+		}
+		remove_all_filters( 'dispatch_installer_build_dir' );
 		parent::tear_down();
 	}
 
@@ -34,6 +40,30 @@ class Test_Home extends Dispatch_TestCase {
 		ob_start();
 		Home::render();
 		return ob_get_clean();
+	}
+
+	/**
+	 * A stand-in for what bin/build-installer leaves, built for this site, in a folder of its own; or, with no
+	 * platforms, an empty folder, as on a site installed from the release zip (DSP-214).
+	 */
+	private function builds( string ...$platforms ): void {
+		$dir = get_temp_dir() . 'dispatch-home-build-' . wp_generate_password( 8, false );
+		mkdir( $dir, 0700 );
+		add_filter( 'dispatch_installer_build_dir', fn() => $dir );
+		$values = Installer::values();
+		foreach ( $platforms as $platform ) {
+			$file  = $dir . '/' . Installer::PLATFORMS[ $platform ]['built'];
+			$bytes = "a stand-in $platform installer";
+			file_put_contents( $file, $bytes );
+			file_put_contents( "$file.manifest", wp_json_encode( array(
+				'sha256'       => hash( 'sha256', $bytes ),
+				'site'         => $values['SITE'],
+				'mcp_url'      => $values['MCP_URL'],
+				'steps_sha256' => hash( 'sha256', Installer::steps( $values, $platform ) ),
+				'notarized'    => true,
+			) ) );
+		}
+		$this->dirs[] = $dir;
 	}
 
 	private function create( string $name, ?string $nonce = null ): string {
@@ -125,6 +155,7 @@ class Test_Home extends Dispatch_TestCase {
 	}
 
 	public function test_the_download_for_this_computer_comes_first_with_the_others_beside_it() {
+		$this->builds( 'windows', 'mac' );
 		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15';
 		$html = $this->page();
 		$this->assertMatchesRegularExpression( '#class="button button-primary button-hero" href="' . preg_quote( esc_url( Home::download_url( 'mac' ) ), '#' ) . '">Download for Mac</a>#', $html );
@@ -153,8 +184,51 @@ class Test_Home extends Dispatch_TestCase {
 		}
 	}
 
+	/** DSP-214: a site with no built installers offers what works instead of a download that errors. */
+	public function test_with_no_build_windows_gets_the_plain_script_and_a_mac_the_shell_script() {
+		$this->builds(); // an empty folder, as from the release zip
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36';
+		$html  = $this->page();
+		$plain = preg_replace( '/\s+/', ' ', str_replace( array( '<b>', '</b>' ), '"', $html ) );
+		$this->assertMatchesRegularExpression( '#class="button button-primary button-hero" href="' . preg_quote( esc_url( Home::download_url( 'windows-script' ) ), '#' ) . '">Download for Windows</a>#', $html );
+		$this->assertStringContainsString( 'href="' . esc_url( Home::download_url( 'linux' ) ) . '">Mac</a>', $html, 'The Mac link is the shell script.' );
+		foreach ( array( 'windows', 'mac' ) as $built ) {
+			$this->assertStringNotContainsString( esc_url( Home::download_url( $built ) ) . '"', $html, "A $built download that would error." );
+		}
+		$this->assertStringContainsString( 'double-click "dispatch-setup.cmd"', $plain );
+		$this->assertStringNotContainsString( 'dispatch-setup.exe', $plain );
+		$this->assertStringNotContainsString( 'Repair Dispatch setup', $plain, 'No Start menu entry without the wizard.' );
+		$this->assertStringContainsString( '<code>dispatch-setup.cmd remove</code>', $html );
+		$this->assertStringContainsString( 'Open "Terminal"', $plain );
+		$this->assertStringContainsString( 'Type <code>sh ~/Downloads/dispatch-setup.sh</code> and press Return.', $html );
+		$this->assertStringNotContainsString( 'Dispatch Setup', $plain, 'No app to open.' );
+		$this->assertStringNotContainsString( 'dispatch-setup.exe /S', $html, 'No silent install of an installer the site can\'t send.' );
+		foreach ( \Dispatch\Client::setup_lines() as $line ) {
+			$this->assertStringContainsString( esc_html( $line ), $html, 'The agent lines need no build.' );
+		}
+
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15';
+		$this->assertMatchesRegularExpression( '#class="button button-primary button-hero" href="' . preg_quote( esc_url( Home::download_url( 'linux' ) ), '#' ) . '">Download for Mac</a>#', $this->page() );
+	}
+
+	/** DSP-214: a build the server would refuse (out of date, or a Mac app not notarized) is not offered either. */
+	public function test_a_build_the_server_would_refuse_is_not_offered() {
+		$this->builds( 'windows', 'mac' );
+		$dir = end( $this->dirs );
+		file_put_contents( "$dir/windows-installer", 'changed since it was built' ); // its manifest's sha256 no longer matches
+		$manifest = json_decode( file_get_contents( "$dir/mac-installer.manifest" ), true );
+		file_put_contents( "$dir/mac-installer.manifest", wp_json_encode( array( 'notarized' => false ) + $manifest ) );
+		$this->assertSame( 'windows-script', Installer::offered( 'windows' ) );
+		$this->assertSame( 'linux', Installer::offered( 'mac' ) );
+		$this->assertSame( 'linux', Installer::offered( 'linux' ) );
+		$html = $this->page();
+		$this->assertStringNotContainsString( esc_url( Home::download_url( 'windows' ) ) . '"', $html );
+		$this->assertStringNotContainsString( esc_url( Home::download_url( 'mac' ) ) . '"', $html );
+	}
+
 	/** DSP-124: the lines an agent runs to install or repair from a terminal, asking nothing, holding no key. */
 	public function test_the_home_gives_the_terminal_lines_for_an_agent() {
+		$this->builds( 'windows', 'mac' );
 		$page = $this->page();
 		$this->assertStringContainsString( 'From a terminal, asking nothing (for an agent)', $page );
 		foreach ( \Dispatch\Client::setup_lines() as $line ) {

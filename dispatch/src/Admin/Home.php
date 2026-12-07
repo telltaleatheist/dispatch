@@ -363,6 +363,11 @@ final class Home {
 		$ua       = (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' );
 		$mine     = Installer::platform_from_agent( $ua );
 		$on_phone = (bool) preg_match( '/iPhone|iPad|iPod|Android|Mobile/i', $ua );
+		// Each system's download: the built installer, or what works without one on this server (DSP-214).
+		$offer = array();
+		foreach ( array( 'windows', 'mac', 'linux' ) as $system ) {
+			$offer[ $system ] = Installer::offered( $system );
+		}
 		?>
 		<section class="panel" id="download">
 			<h2><?php esc_html_e( '1. Download the installer', 'dispatch' ); ?></h2>
@@ -372,15 +377,15 @@ final class Home {
 			<?php endif; ?>
 			<p>
 				<?php if ( $mine ) : ?>
-					<a class="button button-primary button-hero" href="<?php echo esc_url( self::download_url( $mine ) ); ?>"><?php /* translators: %s: a system, like Windows */ echo esc_html( sprintf( __( 'Download for %s', 'dispatch' ), Installer::PLATFORMS[ $mine ]['label'] ) ); ?></a>
+					<a class="button button-primary button-hero" href="<?php echo esc_url( self::download_url( $offer[ $mine ] ) ); ?>"><?php /* translators: %s: a system, like Windows */ echo esc_html( sprintf( __( 'Download for %s', 'dispatch' ), Installer::PLATFORMS[ $mine ]['label'] ) ); ?></a>
 				<?php endif; ?>
 				<span class="<?php echo $mine ? 'dispatch-other' : ''; ?>">
 					<?php echo esc_html( $mine ? __( 'For another system:', 'dispatch' ) : __( 'Download for:', 'dispatch' ) ); ?>
 					<?php
 					$others = array();
-					foreach ( Installer::PLATFORMS as $slug => $p ) {
-						if ( $slug !== $mine && empty( $p['plain'] ) ) {
-							$others[] = '<a href="' . esc_url( self::download_url( $slug ) ) . '">' . esc_html( $p['label'] ) . '</a>';
+					foreach ( $offer as $slug => $file ) {
+						if ( $slug !== $mine ) {
+							$others[] = '<a href="' . esc_url( self::download_url( $file ) ) . '">' . esc_html( Installer::PLATFORMS[ $slug ]['label'] ) . '</a>';
 						}
 					}
 					echo implode( ' · ', $others ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above
@@ -396,13 +401,19 @@ final class Home {
 					/* translators: %s: the keys that paste, like Ctrl+V */
 					$copy = __( 'When it asks for your key, make one below (step 2), press <b>Copy</b>, and paste it into the box (%s).', 'dispatch' );
 					$again = __( 'Quit Claude Code or the Claude app if it\'s open, and open it again. Then say hello, in Claude Code or the Claude app\'s Code tab.', 'dispatch' );
+					$wizard = 'windows' === $offer['windows']; // else the plain script, which runs the same steps in a PowerShell window
 					/* translators: %s: the installer's file name */
-					echo $step( sprintf( __( 'Open your Downloads folder and double-click <b>%s</b>.', 'dispatch' ), 'dispatch-setup.exe' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+					echo $step( sprintf( __( 'Open your Downloads folder and double-click <b>%s</b>.', 'dispatch' ), Installer::filename( $offer['windows'] ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
 					echo $step( __( 'If a blue box says "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>. It doesn\'t ask for an administrator.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
 					echo $step( sprintf( $copy, 'Ctrl+V' ) . ' ' . __( 'It checks the key with Dispatch before going on.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
 					echo $step( __( 'If Python is missing, it asks whether to install it. Then it shows each step as it goes, and ends with <b>Ready</b> or what\'s wrong.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
 					echo $step( esc_html( $again ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
-					echo $step( __( 'To repair the setup later, open the Start menu and choose <b>Repair Dispatch setup</b>. To take it off, use Settings &gt; Apps &gt; <b>Dispatch for Claude Code</b> &gt; Uninstall.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+					if ( $wizard ) {
+						echo $step( __( 'To repair the setup later, open the Start menu and choose <b>Repair Dispatch setup</b>. To take it off, use Settings &gt; Apps &gt; <b>Dispatch for Claude Code</b> &gt; Uninstall.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+					} else {
+						/* translators: 1: the script's file name, 2: the command that takes the setup off */
+						echo $step( sprintf( __( 'To repair the setup later, double-click <b>%1$s</b> again. To take it off, run %2$s from a command prompt.', 'dispatch' ), 'dispatch-setup.cmd', '<code>dispatch-setup.cmd remove</code>' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+					}
 					?>
 				</ol>
 			</details>
@@ -410,13 +421,25 @@ final class Home {
 				<summary><?php esc_html_e( 'Running it on a Mac', 'dispatch' ); ?></summary>
 				<ol>
 					<?php
-					/* translators: 1: the zipped file's name, 2: the app's name */
-					echo $step( sprintf( __( 'Open your Downloads folder. Double-click <b>%1$s</b> if it\'s still zipped, then double-click <b>%2$s</b>. If your Mac asks whether to open an app downloaded from the internet, click <b>Open</b>: it\'s signed and checked by Apple.', 'dispatch' ), 'dispatch-setup.zip', 'Dispatch Setup' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
-					echo $step( sprintf( $copy, 'Command+V' ) . ' ' . __( 'It stays hidden, and it\'s checked with Dispatch before going on.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
-					echo $step( __( 'If Python 3 is missing, it offers Apple\'s developer tools, which include it. It ends with <b>Ready</b> or what\'s wrong.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
-					echo $step( esc_html( $again ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
-					/* translators: %s: the app's name */
-					echo $step( sprintf( __( 'To repair the setup later or take it off, open <b>%s</b> again.', 'dispatch' ), 'Dispatch Setup' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+					if ( 'mac' === $offer['mac'] ) {
+						/* translators: 1: the zipped file's name, 2: the app's name */
+						echo $step( sprintf( __( 'Open your Downloads folder. Double-click <b>%1$s</b> if it\'s still zipped, then double-click <b>%2$s</b>. If your Mac asks whether to open an app downloaded from the internet, click <b>Open</b>: it\'s signed and checked by Apple.', 'dispatch' ), 'dispatch-setup.zip', 'Dispatch Setup' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						echo $step( sprintf( $copy, 'Command+V' ) . ' ' . __( 'It stays hidden, and it\'s checked with Dispatch before going on.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						echo $step( __( 'If Python 3 is missing, it offers Apple\'s developer tools, which include it. It ends with <b>Ready</b> or what\'s wrong.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						echo $step( esc_html( $again ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						/* translators: %s: the app's name */
+						echo $step( sprintf( __( 'To repair the setup later or take it off, open <b>%s</b> again.', 'dispatch' ), 'Dispatch Setup' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+					} else { // no signed app on this server: the shell script, run in Terminal
+						$run = 'sh ~/Downloads/' . Installer::filename( 'linux' );
+						echo $step( __( 'Open <b>Terminal</b>: press Command+Space, type Terminal, and press Return.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						/* translators: %s: the command that runs the downloaded script */
+						echo $step( sprintf( __( 'Type %s and press Return.', 'dispatch' ), '<code>' . esc_html( $run ) . '</code>' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						echo $step( sprintf( $copy, 'Command+V' ) . ' ' . __( 'It stays hidden, and it\'s checked with Dispatch before going on.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						echo $step( __( 'If Python 3 is missing, it says how to get Apple\'s developer tools, which include it. It ends with <b>Ready</b> or what\'s wrong.', 'dispatch' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						echo $step( esc_html( $again ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+						/* translators: %s: the command that runs the script again */
+						echo $step( sprintf( __( 'To repair the setup later, run %s again.', 'dispatch' ), '<code>sh ~/.config/dispatch/setup.sh</code>' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_kses in $step
+					}
 					?>
 				</ol>
 			</details>
@@ -468,10 +491,12 @@ final class Home {
 				<pre class="dispatch-line"><?php echo esc_html( $lines['sh'] ); ?></pre>
 				<p><?php esc_html_e( 'Windows, in PowerShell:', 'dispatch' ); ?></p>
 				<pre class="dispatch-line"><?php echo esc_html( $lines['powershell'] ); ?></pre>
+				<?php if ( 'windows' === $offer['windows'] ) : // only when this server has the installer to send ?>
 				<p><?php
 					/* translators: 1: the switch, 2: the whole command */
 					echo wp_kses( sprintf( __( 'The Windows installer asks nothing with %1$s: %2$s. Each ends with exit code 0 when Dispatch is set up; then restart Claude Code.', 'dispatch' ), '<code>/S</code>', '<code>dispatch-setup.exe /S /LOG=%TEMP%\\dispatch-setup.log</code>' ), self::INLINE );
 				?></p>
+				<?php endif; ?>
 			</details>
 			<p class="description"><?php esc_html_e( 'The installer does the whole setup: it saves your key, connects Claude Code to Dispatch, and installs the Dispatch skill and the token tracker.', 'dispatch' ); ?></p>
 		</section>
