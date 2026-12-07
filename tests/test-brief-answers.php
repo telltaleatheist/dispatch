@@ -124,6 +124,21 @@ class Test_Brief_Answers extends Dispatch_TestCase {
 		$this->assertSame( 'https://example.org/report', $two['links'][0]['target'], 'And its links.' );
 	}
 
+	public function test_a_very_long_latest_note_is_cut_so_check_out_stays_small() { // DSP-216
+		Workflow::check_in( $this->dev, 'MW3-1', 'pause', 'Waiting for the review.' );
+		Entries::comment( $this->lead, 'MW3-1', str_repeat( 'An earlier review, point by point. ', 350 ) ); // about 12 KB
+		$review = trim( 'Review: ' . str_repeat( 'a finding, with the file, the line and what to change. ', 450 ) ); // about 25 KB, the latest note
+		Entries::comment( $this->lead, 'MW3-1', $review );
+		$out  = $this->call( $this->dev, 'check_out', array( 'key' => 'MW3-1' ) );
+		$size = strlen( wp_json_encode( $out ) );
+		$this->assertLessThan( 12000, $size, "check_out is $size bytes." );
+		$note = array_values( array_filter( array_column( $out['timeline'], 'body' ), fn( $b ) => str_starts_with( $b, 'Review: ' ) ) );
+		$this->assertSame( array( mb_substr( $review, 0, Stories::NOTE_CHARS ) . '… (get_story(key, full: true) has the rest)' ), $note, 'Its first part, and where the rest is.' );
+		$this->assertLessThan( 12000, strlen( wp_json_encode( $this->call( $this->dev, 'get_story', array( 'key' => 'MW3-1' ) ) ) ), 'get_story too.' );
+		$full = $this->call( $this->dev, 'get_story', array( 'key' => 'MW3-1', 'full' => true ) );
+		$this->assertContains( $review, array_column( $full['timeline'], 'body' ), 'full: true has it whole.' );
+	}
+
 	public function test_get_story_sends_a_bounded_timeline_on_a_story_with_200_entries_and_full_all_of_it() { // DSP-180
 		for ( $i = 0; $i < 190; $i++ ) {
 			Entries::log_work( $this->dev, 'MW3-1', "Log $i: " . str_repeat( 'what changed and what is left. ', 30 ) );

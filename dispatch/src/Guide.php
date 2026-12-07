@@ -665,7 +665,7 @@ over REST an HTTP error with `{"code", "message"}`. Read the message; it usually
    Write it for an agent who has never seen the story: file names, commands, results. Keep the story's "what we
    know" current with `edit_story`'s `known`: the whole picture (the cause, the files and functions, what was tried, the
    traps), every version kept. `get_story` shows it first, with the timeline from where it was last saved: its latest
-   entries (about 3 KB, earlier long ones cut short, the latest note whole) and `timeline_count`; `full: true` gives
+   entries (about 3 KB, earlier long ones cut short, the latest note up to 4,000 characters) and `timeline_count`; `full: true` gives
    every entry whole.
 4. **Finish properly.** Update "what we know" first, then `check_in` as done the moment the body's "done" is met.
    Then, where agents close their own work (the default), move it to Done yourself, with a note saying what you

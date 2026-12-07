@@ -144,15 +144,16 @@ final class Stories {
 	const READ_ENTRIES = 10;
 	const READ_BYTES   = 3000;
 
-	/** How much of a timeline entry a trimmed timeline shows; the latest note comes whole (DSP-179). */
+	/** How much of a timeline entry a trimmed timeline shows (DSP-179), and of the latest note, where things stand (DSP-216). */
 	const START_ENTRY = 500;
+	const NOTE_CHARS  = 4000;
 
 	/**
 	 * A story with only the timeline entries worth reading, as get_story gives it (DSP-99, DSP-180) and the tools that
 	 * start work (DSP-179). The last $most entries, and when what we know was written (DSP-25), only those since its
 	 * latest version, which sums up the rest. The latest note (the newest entry that isn't a status line: where things
-	 * stand) is always among them and comes whole, even when status lines came after it; every other entry is cut to
-	 * START_ENTRY characters, and the person's name beside the agent's is left out. With $bytes, the oldest are left out
+	 * stand) is always among them, even when status lines came after it, cut to NOTE_CHARS characters; every other
+	 * entry is cut to START_ENTRY characters, and the person's name beside the agent's is left out. With $bytes, the oldest are left out
 	 * too until the entries besides the latest note fit in about that many bytes, always keeping the newest.
 	 * timeline_count and timeline_cut say what was left out.
 	 */
@@ -176,8 +177,9 @@ final class Stories {
 		$shown += array_slice( $timeline, $from, null, true );
 		foreach ( $shown as $i => $e ) {
 			unset( $e['user'] );
-			if ( $i !== $note && mb_strlen( $e['body'] ) > self::START_ENTRY ) {
-				$e['body'] = mb_substr( $e['body'], 0, self::START_ENTRY ) . '… (get_story(key, full: true) has the rest)';
+			$most_chars = $i === $note ? self::NOTE_CHARS : self::START_ENTRY;
+			if ( mb_strlen( $e['body'] ) > $most_chars ) {
+				$e['body'] = mb_substr( $e['body'], 0, $most_chars ) . '… (get_story(key, full: true) has the rest)';
 			}
 			$shown[ $i ] = $e;
 		}
