@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the zips bin/build made on a clean WordPress and activates them, as Plugins > Add New > Upload does (wp-cli's
 # plugin and theme install use the same upgrader): the MCP Adapter first, since Dispatch requires it, then the plugin,
-# then the theme. Stops on the first thing that fails.
+# the theme, and Dispatch Meaning Search, whose settings page it then draws. Stops on the first thing that fails.
 #
 #   DB_NAME, DB_USER, DB_PASSWORD, DB_HOST   a database only for this: it is emptied first (defaults as bin/test-here)
 #   DISPATCH_TEST_CACHE                      where WordPress, the MCP Adapter and wp-cli are kept between runs
@@ -31,7 +31,10 @@ WP_CLI_SHA256=ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c
 VERSION="$(bin/build --check)"
 PLUGIN_ZIP="dist/dispatch-$VERSION.zip"
 THEME_ZIP="dist/dispatch-theme-$(sed -n 's/^Version:[[:space:]]*//p' dispatch-theme/style.css | head -1 | tr -d '\r').zip"
-[ -f "$PLUGIN_ZIP" ] && [ -f "$THEME_ZIP" ] || { echo "Run bin/build first: $PLUGIN_ZIP or $THEME_ZIP isn't there." >&2; exit 1; }
+MEANING_ZIP="dist/dispatch-meaning-$(sed -n 's/^ \* Version:[[:space:]]*//p' dispatch-meaning/dispatch-meaning.php | head -1 | tr -d '\r').zip"
+for zip in "$PLUGIN_ZIP" "$THEME_ZIP" "$MEANING_ZIP"; do
+	[ -f "$zip" ] || { echo "Run bin/build first: $zip isn't there." >&2; exit 1; }
+done
 
 CACHE="${DISPATCH_TEST_CACHE:-$HOME/.cache/dispatch-tests}"
 mkdir -p "$CACHE"
@@ -69,6 +72,7 @@ wp rewrite structure '/%postname%/'
 wp plugin install "$CACHE/mcp-adapter-$MCP_ADAPTER_VERSION.zip" --activate
 wp plugin install "$PLUGIN_ZIP" --activate
 wp theme install "$THEME_ZIP" --activate
+wp plugin install "$MEANING_ZIP" --activate
 
 # Each is active, and the plugin made its tables (Schema stores its version once they're made).
 wp plugin is-active mcp-adapter
@@ -76,4 +80,17 @@ wp plugin is-active dispatch
 [ "$(wp theme list --status=active --field=name)" = dispatch-theme ] || { echo "dispatch-theme isn't the active theme." >&2; exit 1; }
 wp eval 'exit( (int) get_option( "dispatch_schema_version", 0 ) > 0 ? 0 : 1 );' \
 	|| { echo "The plugin's tables weren't made." >&2; exit 1; }
-echo "Installed and activated on WordPress $WP_VERSION: mcp-adapter $MCP_ADAPTER_VERSION, $PLUGIN_ZIP, $THEME_ZIP."
+wp plugin is-active dispatch-meaning
+# Its settings page, drawn for an administrator as wp-admin would: the heading and each of the host's checks.
+PAGE="$(wp eval '
+	wp_set_current_user( 1 );
+	require_once ABSPATH . "wp-admin/includes/admin.php";
+	do_action( "admin_menu" );
+	$hook = get_plugin_page_hookname( "dispatch-meaning", "options-general.php" );
+	if ( ! has_action( $hook ) ) { fwrite( STDERR, "No settings page.\n" ); exit( 1 ); }
+	do_action( $hook );
+')"
+for want in '<h1>Dispatch Meaning Search</h1>' 'data-check="programs"' 'data-check="build"' 'data-check="folder"' 'data-check="memory"' 'data-check="port"'; do
+	grep -qF "$want" <<<"$PAGE" || { echo "Dispatch Meaning Search's settings page lacks $want:" >&2; echo "$PAGE" >&2; exit 1; }
+done
+echo "Installed and activated on WordPress $WP_VERSION: mcp-adapter $MCP_ADAPTER_VERSION, $PLUGIN_ZIP, $THEME_ZIP, $MEANING_ZIP; its settings page draws."

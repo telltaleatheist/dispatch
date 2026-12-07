@@ -7,7 +7,8 @@
 #
 # Only files git tracks go in, so nothing local (a built installer in installers/.build, an editor's files) does;
 # links (the installers' .payload) go in as the files they point to. The version comes from each one's header, and
-# the build stops when the plugin's header, its VERSION and its readme's Stable tag disagree.
+# the build stops when the plugin's header, its VERSION and its readme's Stable tag disagree, or the sister plugin's
+# header and its VERSION do.
 #
 #   bin/build            builds all of them
 #   bin/build --check    only checks the versions and prints the plugin's (the release workflow compares the tag)
@@ -27,6 +28,16 @@ if [ "$PLUGIN_VERSION" != "$CONST_VERSION" ] || [ "$PLUGIN_VERSION" != "$STABLE_
 	exit 1
 fi
 [ -n "$THEME_VERSION" ] || { echo "dispatch-theme/style.css has no Version header." >&2; exit 1; }
+MEANING_VERSION=""
+if [ -f dispatch-meaning/dispatch-meaning.php ]; then
+	MEANING_VERSION="$(header dispatch-meaning/dispatch-meaning.php Version)"
+	MEANING_CONST="$(sed -n "s/^const VERSION *= *'\([^']*\)';.*/\1/p" dispatch-meaning/dispatch-meaning.php)"
+	[ -n "$MEANING_VERSION" ] || { echo "dispatch-meaning/dispatch-meaning.php has no Version header." >&2; exit 1; }
+	if [ "$MEANING_VERSION" != "$MEANING_CONST" ]; then
+		echo "Dispatch Meaning Search's versions disagree: header $MEANING_VERSION, VERSION $MEANING_CONST." >&2
+		exit 1
+	fi
+fi
 if [ "${1:-}" = "--check" ]; then
 	echo "$PLUGIN_VERSION"
 	exit 0
@@ -54,6 +65,4 @@ pack() {
 
 pack dispatch "$PLUGIN_VERSION"
 pack dispatch-theme "$THEME_VERSION"
-if [ -f dispatch-meaning/dispatch-meaning.php ]; then
-	pack dispatch-meaning "$(header dispatch-meaning/dispatch-meaning.php Version)"
-fi
+[ -z "$MEANING_VERSION" ] || pack dispatch-meaning "$MEANING_VERSION"
