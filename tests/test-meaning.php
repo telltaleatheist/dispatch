@@ -38,31 +38,40 @@ class Test_Meaning extends Dispatch_TestCase {
 		Projects::create( $this->lead, 'MW3', 'MechWarrior 3' );
 		$this->asked   = array();
 		Meaning::reset();
-		Meaning::$stub = function ( array $texts ) {
-			if ( $this->down ) {
-				throw new \RuntimeException( 'Connection refused' );
+		remove_all_filters( Meaning::FILTER );
+		add_filter( Meaning::FILTER, array( $this, 'filler' ), 10, 3 );
+	}
+
+	/** The fake filler in the dispatch_embed slot. */
+	public function filler( $result, array $texts, string $purpose ) {
+		if ( null !== $result ) {
+			return $result;
+		}
+		if ( $texts && $this->down ) {
+			throw new \RuntimeException( 'Connection refused' );
+		}
+		foreach ( $texts as $t ) {
+			if ( str_contains( $t, 'POISON' ) ) {
+				return new \WP_Error( 'refused', 'The embedder answered 500' );
 			}
-			foreach ( $texts as $t ) {
-				if ( str_contains( $t, 'POISON' ) ) {
-					throw new \RuntimeException( 'llama-server answered 500' );
-				}
-			}
-			array_push( $this->asked, ...$texts );
-			return array_map( array( self::class, 'vector' ), $texts );
-		};
+		}
+		foreach ( $texts as $t ) {
+			$this->asked[] = "$purpose: $t";
+		}
+		return array( 'model' => Meaning::MODEL, 'dims' => Meaning::DIMS, 'vectors' => array_map( array( self::class, 'vector' ), $texts ) );
 	}
 
 	public function tear_down() {
-		Meaning::$stub = null;
+		remove_all_filters( Meaning::FILTER );
 		Meaning::reset();
 		delete_option( Meaning::OPTION );
+		delete_option( Meaning::DOWNLOAD );
 		parent::tear_down();
 	}
 
 	/** The stub's vector: each family's words point one way; any other word a little its own way. */
 	public static function vector( string $text ): array {
 		$v = array_fill( 0, Meaning::DIMS, 0.0 );
-		$text = preg_replace( '/^search_(query|document): /', '', $text );
 		foreach ( preg_split( '/[^a-z0-9]+/', strtolower( $text ), -1, PREG_SPLIT_NO_EMPTY ) as $w ) {
 			$family = null;
 			foreach ( self::FAMILIES as $i => $words ) {
@@ -114,8 +123,8 @@ class Test_Meaning extends Dispatch_TestCase {
 		$this->assertArrayNotHasKey( 'by', $out, 'By meaning: no note.' );
 		$this->assertSame( array( 'note' ), array_column( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'song', 'kinds' => array( 'note' ) ) )['results'], 'kind' ), 'Notes too.' );
 		$this->assertSame( array( 'MW3-2' ), $this->refs( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'song', 'kinds' => array( 'story' ) ) )['results'] ) );
-		$this->assertStringStartsWith( 'search_query: ', end( $this->asked ), 'A query is embedded as one.' );
-		$this->assertContains( "search_document: Automobile stalls on the hill\nHappens in mission 4.", $this->asked, 'A story as a document: its title, then the rest.' );
+		$this->assertSame( 'query: song', end( $this->asked ), 'A query is embedded as one.' );
+		$this->assertContains( "document: Automobile stalls on the hill\nHappens in mission 4.", $this->asked, 'A story as a document: its title, then the rest.' );
 	}
 
 	public function test_an_exact_word_or_key_still_comes_first() {
@@ -196,7 +205,7 @@ class Test_Meaning extends Dispatch_TestCase {
 		$this->assertSame( 'Connection refused', $thrown, 'The run stops.' );
 		$this->assertSame( 0, Meaning::progress()['story']['refused'], 'Rather than marking what it couldn\'t reach as refused.' );
 
-		Meaning::$stub = null; // off: no address set
+		remove_all_filters( Meaning::FILTER ); // off: nothing fills the slot
 		$this->assertSame( Meaning::WORDS_ONLY, $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car' ) )['by'] );
 		$this->assertSame( 0, Meaning::work() );
 	}
@@ -229,12 +238,111 @@ class Test_Meaning extends Dispatch_TestCase {
 			}
 			$wpdb->query( "INSERT INTO $table (kind, object_id, project_id, model, hash, bits, vec, embedded_at) VALUES " . implode( ',', $values ) );
 		}
-		$real = Meaning::embed( array( 'search_document: Automobile stalls' ) )[0]; // one real one among them
+		$real = Meaning::embed( array( 'Automobile stalls' ) )[0]; // one real one among them
 		$wpdb->query( $wpdb->prepare( "INSERT INTO $table (kind, object_id, project_id, model, hash, bits, vec, embedded_at) VALUES ('story', 2000000, %d, %s, '', UNHEX(%s), UNHEX(%s), NOW())", $pid, Meaning::MODEL, bin2hex( Meaning::bits( $real ) ), bin2hex( pack( 'g*', ...$real ) ) ) );
 		$t     = microtime( true );
 		$found = Meaning::ranked( $pid, 'car broken', array( 'story' ), 20 );
 		$took  = microtime( true ) - $t;
 		$this->assertSame( array( 2000000 ), array_column( $found, 'id' ), 'The bit pass kept the close one among 30,000.' );
 		$this->assertLessThan( 1.0, $took, 'The bit pass and the full pass over 30,000 vectors.' );
+	}
+
+	public function test_a_site_owners_own_server_fills_the_slot_and_a_sister_plugin_comes_first() {
+		remove_all_filters( Meaning::FILTER );
+		add_filter( Meaning::FILTER, array( Meaning::class, 'server' ), 20, 3 );
+		$this->assertFalse( Meaning::on(), 'No address: nothing fills it.' );
+		update_option( Meaning::OPTION, 'http://127.0.0.1:8095/' );
+		$sent = array();
+		add_filter( 'pre_http_request', function ( $pre, $args, $url ) use ( &$sent ) {
+			$in     = json_decode( $args['body'], true )['input'];
+			$sent[] = array( $url, $args['timeout'], $in );
+			$data   = array();
+			foreach ( array_reverse( $in, true ) as $i => $t ) { // out of order: put back in order by index
+				$data[] = array( 'index' => $i, 'embedding' => self::vector( $t ) );
+			}
+			return array( 'response' => array( 'code' => 200, 'message' => 'OK' ), 'body' => wp_json_encode( array( 'data' => $data ) ), 'headers' => array(), 'cookies' => array() );
+		}, 10, 3 );
+		$this->assertSame( array( 'model' => Meaning::MODEL, 'dims' => Meaning::DIMS ), Meaning::filler() );
+		$this->assertSame( array(), $sent, 'Asking what fills it sends nothing.' );
+		$vecs = Meaning::embed( array( 'car', 'song' ) );
+		$this->assertSame( array( 'http://127.0.0.1:8095/v1/embeddings', 60, array( 'search_document: car', 'search_document: song' ) ), $sent[0], 'nomic is told each is a document.' );
+		$this->assertEqualsWithDelta( 1.0, array_sum( array_map( fn( $x ) => $x * $x, $vecs[0] ) ), 1e-9, 'Scaled to length 1.' );
+		$this->assertGreaterThan( 0.9, array_sum( array_map( fn( $a, $b ) => $a * $b, $vecs[0], Meaning::embed( array( 'automobile' ) )[0] ) ), 'In the order sent.' );
+		Meaning::embed( array( 'car' ), 'query' );
+		$this->assertSame( array( 3, array( 'search_query: car' ) ), array_slice( end( $sent ), 1 ), 'A query waits 3 seconds at most.' );
+
+		add_filter( Meaning::FILTER, fn( $r, $texts ) => $r ?? array( 'model' => 'sister', 'dims' => 8, 'vectors' => array_fill( 0, count( $texts ), array_fill( 0, 8, 1.0 ) ) ), 10, 2 );
+		$asked = count( $sent );
+		$this->assertSame( 'sister', Meaning::model(), 'A sister plugin comes first.' );
+		$this->assertCount( 8, Meaning::embed( array( 'car' ) )[0] );
+		$this->assertCount( $asked, $sent, 'The server is not asked as well.' );
+	}
+
+	public function test_a_filler_that_fails_or_answers_wrongly_leaves_search_by_words() {
+		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
+		remove_all_filters( Meaning::FILTER );
+		foreach ( array(
+			'wrong dims'  => fn( $r, $texts ) => array( 'model' => 'x', 'dims' => 100, 'vectors' => array() ),
+			'no model'    => fn( $r, $texts ) => array( 'dims' => 8, 'vectors' => array() ),
+			'over 768'    => fn( $r, $texts ) => array( 'model' => 'x', 'dims' => 1024, 'vectors' => array() ),
+		) as $why => $bad ) {
+			add_filter( Meaning::FILTER, $bad, 10, 2 );
+			$this->assertNull( Meaning::filler(), $why );
+			$this->assertSame( 0, Meaning::work(), $why );
+			remove_all_filters( Meaning::FILTER );
+		}
+		add_filter( Meaning::FILTER, fn( $r, $texts ) => array( 'model' => 'x', 'dims' => 8, 'vectors' => $texts ? array( array_fill( 0, 7, 1.0 ) ) : array() ), 10, 2 );
+		$this->assertTrue( Meaning::on() );
+		$this->assertSame( Meaning::WORDS_ONLY, $this->call( 'search', array( 'project' => 'MW3', 'query' => 'auto' ) )['by'], 'A vector of the wrong length: by words.' );
+		remove_all_filters( Meaning::FILTER );
+		add_filter( Meaning::FILTER, fn() => array( 'model' => 'x', 'dims' => 8, 'vectors' => array() ) );
+		$this->expectExceptionMessage( 'gave 0 vectors for 1 texts' );
+		Meaning::embed( array( 'car' ) );
+	}
+
+	public function test_a_new_model_embeds_everything_again() {
+		Stories::add( $this->lead, 'MW3', 'Automobile stalls on the hill' );
+		Stories::add( $this->lead, 'MW3', 'Melody for the menu screen' );
+		Meaning::work();
+		$stories = Meaning::progress()['story']['total'];
+		$this->assertSame( $stories, Meaning::progress()['story']['embedded'] );
+		$this->assertSame( 0, Meaning::work(), 'Nothing changed.' );
+		add_filter( Meaning::FILTER, function ( $r, $texts ) {
+			return array( 'model' => 'small-model', 'dims' => 256, 'vectors' => array_map( fn( $t ) => array_slice( self::vector( $t ), 0, 256 ), $texts ) );
+		}, 5, 2 );
+		$this->assertSame( 0, Meaning::progress()['story']['embedded'], 'What the old model embedded does not count for the new one.' );
+		Meaning::work();
+		$this->assertSame( $stories, Meaning::progress()['story']['embedded'], 'All again, with the new model.' );
+		$this->assertSame( array( 'MW3-1' ), $this->refs( $this->call( 'search', array( 'project' => 'MW3', 'query' => 'car broken', 'kinds' => array( 'story' ) ) )['results'] ), 'Ranked with 256 numbers.' );
+	}
+
+	public function test_the_settings_page_says_whether_it_is_on_and_where_to_get_it() {
+		Stories::add( $this->lead, 'MW3', 'Automobile stalls' );
+		Stories::add( $this->lead, 'MW3', 'Car door rattles' );
+		Meaning::work();
+		$on = Meaning::status_line();
+		$this->assertMatchesRegularExpression( '/On, with ' . preg_quote( Meaning::MODEL, '/' ) . ': (\d+) of \1 stories, docs, notes and ideas embedded/', $on );
+		$this->assertStringNotContainsString( 'Download', $on );
+		remove_all_filters( Meaning::FILTER );
+		$off = Meaning::status_line();
+		$this->assertStringContainsString( 'Off: search goes by words.', $off );
+		$this->assertStringContainsString( 'Download Dispatch Meaning Search to search by meaning.', $off, 'No address for it set: the name alone.' );
+		$this->assertStringNotContainsString( '<a ', $off );
+		update_option( Meaning::DOWNLOAD, 'https://example.com/releases/latest' );
+		$this->assertStringContainsString( '<a href="https://example.com/releases/latest">Download Dispatch Meaning Search to search by meaning</a>', Meaning::status_line() );
+		$this->assertStringContainsString( Meaning::OPTION, $off );
+
+		global $wp_settings_fields;
+		Meaning::setting();
+		$this->assertArrayHasKey( 'dispatch_meaning', $wp_settings_fields['general']['default'], 'Under Settings > General.' );
+	}
+
+	public function test_the_job_under_its_old_name_is_taken_off_the_schedule() {
+		wp_clear_scheduled_hook( Meaning::HOOK );
+		wp_schedule_event( time() + 60, 'hourly', Meaning::OLD_HOOK );
+		Meaning::schedule();
+		$this->assertFalse( wp_next_scheduled( Meaning::OLD_HOOK ), 'Its name is the slot\'s now.' );
+		$this->assertNotFalse( wp_next_scheduled( Meaning::HOOK ) );
+		wp_clear_scheduled_hook( Meaning::HOOK );
 	}
 }

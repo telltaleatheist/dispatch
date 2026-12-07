@@ -7,10 +7,13 @@ use Dispatch\Db;
 use Dispatch\Schema;
 
 /**
- * Search by meaning (DSP-187). nomic-embed-text v1.5 turns each story (title, body and what we know), doc, note and
- * idea into 768 numbers, through llama-server on the same machine, listening on 127.0.0.1 only (DEPLOY.md, Search by
- * meaning): nothing leaves the server. Texts alike in meaning get vectors pointing the same way, so a query finds them
- * without sharing a word with them.
+ * Search by meaning (DSP-187). An embedding model turns each story (title, body and what we know), doc, note and idea
+ * into numbers, a vector; texts alike in meaning get vectors pointing the same way, so a query finds them without
+ * sharing a word with them.
+ *
+ * Dispatch doesn't run the model. It asks for vectors through the dispatch_embed filter (FILTER), which the sister
+ * plugin Dispatch Meaning Search fills, or the built-in filler (server()) when the dispatch_embed_url option names a
+ * llama-server of the site owner's own. With nothing filling it, search is by words.
  *
  * Writes never wait on it: the scheduled job (every 5 minutes) embeds whatever changed since it was last embedded,
  * work(). A query costs one embedding, then two passes over the project's vectors: one bit per number first (XOR and a
@@ -20,11 +23,28 @@ use Dispatch\Schema;
  */
 final class Meaning {
 
+	/** The built-in filler's model and its numbers per vector. */
 	const MODEL = 'nomic-embed-text-v1.5';
 	const DIMS  = 768;
 
-	/** The option holding llama-server's address, like http://127.0.0.1:8095. Empty: search by meaning is off. */
+	/** The most numbers a filler's vectors may have: the bits column holds one bit for each, 96 bytes. */
+	const MAX_DIMS = 768;
+
+	/**
+	 * The slot: apply_filters( FILTER, null, string[] $texts, string $purpose ), $purpose 'document' (a thing to find)
+	 * or 'query' (what someone searches for). A filler that leaves an answer already given alone returns
+	 * array( 'model' => its model's name, 'dims' => numbers per vector, 'vectors' => one float[] per text, in order,
+	 * each of length 1 ), or a WP_Error (or throws) when it can't. Asked with no texts (and purpose ''), it gives its
+	 * model and dims with no vectors, without doing any work: that is how Dispatch tells whether search by meaning is
+	 * on. dims is a multiple of 8, MAX_DIMS at most. A new model name embeds everything again.
+	 */
+	const FILTER = 'dispatch_embed';
+
+	/** The option holding the address of the site owner's own llama-server, like http://127.0.0.1:8095. */
 	const OPTION = 'dispatch_embed_url';
+
+	/** The option holding where a site owner gets Dispatch Meaning Search (its releases page); the site sets it. */
+	const DOWNLOAD = 'dispatch_meaning_download';
 
 	/**
 	 * How alike (cosine, 0 to 1) a match by meaning must be to count. Measured with the real model: a query
@@ -45,14 +65,15 @@ final class Meaning {
 	/** Seconds one scheduled run embeds before it stops; the next run carries on. */
 	const BUDGET = 120;
 
-	const HOOK = 'dispatch_embed';
+	/** The scheduled job. Its name differs from FILTER: WordPress keeps actions and filters in one list. */
+	const HOOK = 'dispatch_embed_job';
 	const LOCK = 'dispatch_embed_running';
+
+	/** What the job was called before the slot took its name; a site that scheduled it has the event cleared. */
+	const OLD_HOOK = 'dispatch_embed';
 
 	/** What an answer says when it went by words alone. */
 	const WORDS_ONLY = 'By words only: search by meaning is not running.';
-
-	/** Tests put a function here in place of llama-server: fn( string[] $texts ): float[][]. */
-	public static ?\Closure $stub = null;
 
 	/** How the latest ranked() went: 'meaning', or 'words' when it couldn't (off or failing); null before any. */
 	public static ?string $last = null;
@@ -73,14 +94,22 @@ final class Meaning {
 
 	public static function hook(): void {
 		add_action( self::HOOK, array( self::class, 'run' ) );
+		add_filter( self::FILTER, array( self::class, 'server' ), 20, 3 ); // after a sister plugin's, which wins
+		add_action( 'admin_init', array( self::class, 'setting' ) );
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'dispatch embed', array( self::class, 'cli' ) );
 		}
-		add_action( 'init', static function () {
-			if ( ! wp_next_scheduled( self::HOOK ) ) {
-				wp_schedule_event( time() + 60, Alerts::INTERVAL, self::HOOK );
-			}
-		} );
+		add_action( 'init', array( self::class, 'schedule' ) );
+	}
+
+	/** Puts the job on the schedule, and takes off the one under its old name. */
+	public static function schedule(): void {
+		if ( wp_next_scheduled( self::OLD_HOOK ) ) {
+			wp_clear_scheduled_hook( self::OLD_HOOK );
+		}
+		if ( ! wp_next_scheduled( self::HOOK ) ) {
+			wp_schedule_event( time() + 60, Alerts::INTERVAL, self::HOOK );
+		}
 	}
 
 	/** Forgets this request's query vectors and how the last ranking went (each test starts clean). */
@@ -93,8 +122,30 @@ final class Meaning {
 		return rtrim( (string) get_option( self::OPTION, '' ), '/' );
 	}
 
+	/** What fills the slot: array( 'model', 'dims' ), or null when nothing does (search is by words). */
+	public static function filler(): ?array {
+		try {
+			$got = apply_filters( self::FILTER, null, array(), '' );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		if ( ! is_array( $got ) || ! is_string( $got['model'] ?? null ) || '' === $got['model'] || ! self::fits( $got['dims'] ?? null ) ) {
+			return null;
+		}
+		return array( 'model' => $got['model'], 'dims' => (int) $got['dims'] );
+	}
+
+	private static function fits( $dims ): bool {
+		return is_int( $dims ) && $dims > 0 && 0 === $dims % 8 && $dims <= self::MAX_DIMS;
+	}
+
 	public static function on(): bool {
-		return null !== self::$stub || '' !== self::url();
+		return null !== self::filler();
+	}
+
+	/** The model the slot's filler uses now; what is embedded by another is embedded again. */
+	public static function model(): string {
+		return self::filler()['model'] ?? self::MODEL;
 	}
 
 	/** The scheduled run: work() unless another run is still at it. */
@@ -114,7 +165,7 @@ final class Meaning {
 
 	/**
 	 * Embeds what is new or changed, kind by kind in id order, until none is left or $budget seconds pass. A text
-	 * whose hash matches what was embedded is only marked as seen. Throws when llama-server can't be reached, so a
+	 * whose hash matches what was embedded is only marked as seen. Throws when the filler can't do any of them, so a
 	 * run stops rather than marking everything as failed. Gives how many it embedded.
 	 */
 	public static function work( float $budget = self::BUDGET ): int {
@@ -123,6 +174,7 @@ final class Meaning {
 		}
 		$until = microtime( true ) + $budget;
 		$done  = 0;
+		$model = self::model();
 		foreach ( self::SOURCES as $kind => [ $table, $text, $changed ] ) {
 			$after = 0;
 			while ( microtime( true ) < $until ) {
@@ -134,7 +186,7 @@ final class Meaning {
 					WHERE x.id > %d AND ( e.object_id IS NULL OR e.model <> %s OR $changed >= e.embedded_at ) ORDER BY x.id LIMIT %d",
 					$kind,
 					$after,
-					self::MODEL,
+					$model,
 					self::BATCH
 				);
 				if ( ! $rows ) {
@@ -144,24 +196,24 @@ final class Meaning {
 				$todo  = array();
 				foreach ( $rows as $r ) {
 					$r['new'] = md5( (string) $r['text'] );
-					if ( $r['new'] === $r['hash'] && self::MODEL === $r['model'] ) {
+					if ( $r['new'] === $r['hash'] && $model === $r['model'] ) {
 						Db::update( 'embeddings', array( 'embedded_at' => Db::now() ), array( 'kind' => $kind, 'object_id' => $r['id'] ) );
 					} else {
 						$todo[] = $r;
 					}
 				}
-				$done += self::embed_rows( $kind, $todo );
+				$done += self::embed_rows( $kind, $todo, $model );
 			}
 		}
 		return $done;
 	}
 
-	/** Embeds and keeps these rows; one llama-server refuses alone is kept with no vector, until its text changes. */
-	private static function embed_rows( string $kind, array $rows ): int {
+	/** Embeds and keeps these rows; one the filler refuses alone is kept with no vector, until its text changes. */
+	private static function embed_rows( string $kind, array $rows, string $model ): int {
 		if ( ! $rows ) {
 			return 0;
 		}
-		$texts = array_map( fn( $r ) => 'search_document: ' . mb_substr( (string) $r['text'], 0, self::CHARS ), $rows );
+		$texts = array_map( fn( $r ) => mb_substr( (string) $r['text'], 0, self::CHARS ), $rows );
 		try {
 			$vecs = self::embed( $texts );
 		} catch ( \Throwable $e ) {
@@ -179,19 +231,19 @@ final class Meaning {
 			}
 		}
 		foreach ( $rows as $i => $r ) {
-			self::store( $kind, (int) $r['id'], (int) $r['project_id'], $r['new'], $vecs[ $i ] ?? null );
+			self::store( $kind, (int) $r['id'], (int) $r['project_id'], $model, $r['new'], $vecs[ $i ] ?? null );
 		}
 		return count( array_filter( $vecs ) );
 	}
 
-	private static function store( string $kind, int $id, int $project_id, string $hash, ?array $vec ): void {
+	private static function store( string $kind, int $id, int $project_id, string $model, string $hash, ?array $vec ): void {
 		global $wpdb;
 		$table = Schema::table( 'embeddings' );
 		if ( $vec ) {
 			$wpdb->query(
 				$wpdb->prepare(
 					'REPLACE INTO %i (kind, object_id, project_id, model, hash, bits, vec, embedded_at) VALUES (%s, %d, %d, %s, %s, UNHEX(%s), UNHEX(%s), %s)',
-					$table, $kind, $id, $project_id, self::MODEL, $hash, bin2hex( self::bits( $vec ) ), bin2hex( pack( 'g*', ...$vec ) ), Db::now()
+					$table, $kind, $id, $project_id, $model, $hash, bin2hex( self::bits( $vec ) ), bin2hex( pack( 'g*', ...$vec ) ), Db::now()
 				)
 			);
 			return;
@@ -199,53 +251,75 @@ final class Meaning {
 		$wpdb->query(
 			$wpdb->prepare(
 				'REPLACE INTO %i (kind, object_id, project_id, model, hash, bits, vec, embedded_at) VALUES (%s, %d, %d, %s, %s, NULL, NULL, %s)',
-				$table, $kind, $id, $project_id, self::MODEL, $hash, Db::now()
+				$table, $kind, $id, $project_id, $model, $hash, Db::now()
 			)
 		);
 	}
 
 	/**
-	 * Vectors for these texts, each scaled to length 1, from llama-server's OpenAI-style /v1/embeddings (or the
-	 * tests' stub). A query waits 3 seconds at most; a batch from the job, 60.
+	 * Vectors for these texts, each scaled to length 1, from whatever fills the slot. $purpose is 'document' or
+	 * 'query'. Throws when nothing fills it or the filler fails.
 	 */
-	public static function embed( array $texts ): array {
-		if ( null !== self::$stub ) {
-			$vecs = ( self::$stub )( array_values( $texts ) );
-		} else {
-			if ( '' === self::url() ) {
-				throw new \RuntimeException( 'Search by meaning is off.' );
-			}
-			$res = wp_remote_post( self::url() . '/v1/embeddings', array(
-				'timeout' => count( $texts ) > 1 ? 60 : 3,
-				'headers' => array( 'Content-Type' => 'application/json' ),
-				'body'    => wp_json_encode( array( 'input' => array_values( $texts ), 'model' => self::MODEL ) ),
-			) );
-			if ( is_wp_error( $res ) ) {
-				throw new \RuntimeException( $res->get_error_message() );
-			}
-			$data = json_decode( wp_remote_retrieve_body( $res ), true );
-			if ( 200 !== wp_remote_retrieve_response_code( $res ) || ! is_array( $data['data'] ?? null ) ) {
-				throw new \RuntimeException( 'llama-server answered ' . wp_remote_retrieve_response_code( $res ) );
-			}
-			usort( $data['data'], fn( $a, $b ) => ( $a['index'] ?? 0 ) <=> ( $b['index'] ?? 0 ) );
-			$vecs = array_column( $data['data'], 'embedding' );
+	public static function embed( array $texts, string $purpose = 'document' ): array {
+		$texts = array_values( $texts );
+		$got   = apply_filters( self::FILTER, null, $texts, $purpose );
+		if ( is_wp_error( $got ) ) {
+			throw new \RuntimeException( $got->get_error_message() );
+		}
+		if ( ! is_array( $got ) ) {
+			throw new \RuntimeException( 'Search by meaning is off.' );
+		}
+		$dims = $got['dims'] ?? null;
+		$vecs = $got['vectors'] ?? null;
+		if ( ! self::fits( $dims ) || ! is_array( $vecs ) ) {
+			throw new \RuntimeException( self::FILTER . ' gave no model dims and vectors.' );
 		}
 		if ( count( $vecs ) !== count( $texts ) ) {
-			throw new \RuntimeException( 'llama-server gave ' . count( $vecs ) . ' vectors for ' . count( $texts ) . ' texts.' );
+			throw new \RuntimeException( self::FILTER . ' gave ' . count( $vecs ) . ' vectors for ' . count( $texts ) . ' texts.' );
 		}
-		return array_map( function ( $v ) {
-			if ( ! is_array( $v ) || self::DIMS !== count( $v ) ) {
-				throw new \RuntimeException( 'A vector is not ' . self::DIMS . ' numbers.' );
+		return array_map( function ( $v ) use ( $dims ) {
+			if ( ! is_array( $v ) || $dims !== count( $v ) ) {
+				throw new \RuntimeException( 'A vector is not ' . $dims . ' numbers.' );
 			}
 			$len = sqrt( array_sum( array_map( fn( $x ) => $x * $x, $v ) ) ) ?: 1.0;
-			return array_map( fn( $x ) => (float) $x / $len, $v );
-		}, $vecs );
+			return array_map( fn( $x ) => (float) $x / $len, array_values( $v ) );
+		}, array_values( $vecs ) );
 	}
 
-	/** One bit per number, set when it is above 0: 96 bytes. */
+	/**
+	 * The built-in filler: the site owner's own llama-server at the dispatch_embed_url address, running nomic-embed-text
+	 * v1.5, through its OpenAI-style /v1/embeddings. nomic wants each text to say what it is for. A query waits 3
+	 * seconds at most; a batch from the job, 60. Leaves an answer already given alone, and does nothing with no address.
+	 */
+	public static function server( $result, array $texts, string $purpose ) {
+		if ( null !== $result || '' === self::url() ) {
+			return $result;
+		}
+		$out = array( 'model' => self::MODEL, 'dims' => self::DIMS, 'vectors' => array() );
+		if ( ! $texts ) {
+			return $out;
+		}
+		$res = wp_remote_post( self::url() . '/v1/embeddings', array(
+			'timeout' => 'query' === $purpose ? 3 : 60,
+			'headers' => array( 'Content-Type' => 'application/json' ),
+			'body'    => wp_json_encode( array( 'input' => array_map( fn( $t ) => "search_$purpose: $t", array_values( $texts ) ), 'model' => self::MODEL ) ),
+		) );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		$data = json_decode( wp_remote_retrieve_body( $res ), true );
+		if ( 200 !== wp_remote_retrieve_response_code( $res ) || ! is_array( $data['data'] ?? null ) ) {
+			return new \WP_Error( 'dispatch_embed_server', 'llama-server answered ' . wp_remote_retrieve_response_code( $res ) );
+		}
+		usort( $data['data'], fn( $a, $b ) => ( $a['index'] ?? 0 ) <=> ( $b['index'] ?? 0 ) );
+		$out['vectors'] = array_column( $data['data'], 'embedding' );
+		return $out;
+	}
+
+	/** One bit per number, set when it is above 0: 96 bytes for 768. */
 	public static function bits( array $vec ): string {
 		$out = '';
-		for ( $i = 0; $i < self::DIMS; $i += 8 ) {
+		for ( $i = 0, $n = count( $vec ); $i < $n; $i += 8 ) {
 			$byte = 0;
 			for ( $j = 0; $j < 8; $j++ ) {
 				$byte = ( $byte << 1 ) | ( $vec[ $i + $j ] > 0 ? 1 : 0 );
@@ -257,18 +331,20 @@ final class Meaning {
 
 	/**
 	 * The project's things of these kinds closest in meaning to the query, best first: each [kind, id, score], at
-	 * least MIN alike, $most at most. null when search by meaning is off or llama-server fails (last says words).
+	 * least MIN alike, $most at most. null when search by meaning is off or its filler fails (last says words).
 	 */
 	public static function ranked( int $project_id, string $query, array $kinds, int $most ): ?array {
 		self::$last = 'words';
 		$query      = trim( $query );
-		if ( ! self::on() || '' === $query || ! $kinds ) {
+		$filler     = self::filler();
+		if ( ! $filler || '' === $query || ! $kinds ) {
 			return null;
 		}
-		$key = md5( $query );
+		$model = $filler['model'];
+		$key   = md5( $model . "\n" . $query );
 		if ( ! isset( self::$asked[ $key ] ) ) {
 			try {
-				self::$asked[ $key ] = self::embed( array( 'search_query: ' . mb_substr( $query, 0, self::CHARS ) ) )[0];
+				self::$asked[ $key ] = self::embed( array( mb_substr( $query, 0, self::CHARS ) ), 'query' )[0];
 			} catch ( \Throwable $e ) {
 				return null;
 			}
@@ -288,7 +364,7 @@ final class Meaning {
 		$qbits = self::bits( $q );
 		$in    = implode( ',', array_fill( 0, count( $kinds ), '%s' ) );
 		$apart = array();
-		foreach ( Db::rows( "SELECT kind, object_id, bits FROM {embeddings} WHERE project_id = %d AND kind IN ($in) AND model = %s AND bits IS NOT NULL", $project_id, ...array_merge( $kinds, array( self::MODEL ) ) ) as $r ) {
+		foreach ( Db::rows( "SELECT kind, object_id, bits FROM {embeddings} WHERE project_id = %d AND kind IN ($in) AND model = %s AND bits IS NOT NULL", $project_id, ...array_merge( $kinds, array( $model ) ) ) as $r ) {
 			$d = 0;
 			foreach ( count_chars( strtr( $qbits ^ $r['bits'], $from, $to ), 1 ) as $bits => $n ) {
 				$d += $bits * $n;
@@ -331,7 +407,7 @@ final class Meaning {
 	public static function cli( array $args, array $assoc ): void {
 		if ( empty( $assoc['status'] ) ) {
 			if ( ! self::on() ) {
-				\WP_CLI::error( 'Search by meaning is off: set the ' . self::OPTION . ' option to llama-server\'s address.' );
+				\WP_CLI::error( 'Search by meaning is off: install Dispatch Meaning Search, or set the ' . self::OPTION . ' option to your llama-server\'s address.' );
 			}
 			$t = microtime( true );
 			$n = self::work( 86400 );
@@ -342,12 +418,50 @@ final class Meaning {
 		}
 	}
 
+	/** Search by meaning's line under Settings → General, for whoever manages the site's options (DSP-199). */
+	public static function setting(): void {
+		add_settings_field( 'dispatch_meaning', __( 'Search by meaning', 'dispatch' ), static function () {
+			echo self::status_line(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
+		}, 'general' );
+	}
+
+	/** Whether search by meaning is on, through which model and how far along; when off, where to get it. */
+	public static function status_line(): string {
+		$filler = self::filler();
+		if ( ! $filler ) {
+			$where = (string) get_option( self::DOWNLOAD, '' );
+			$get   = esc_html__( 'Download Dispatch Meaning Search to search by meaning', 'dispatch' );
+			return sprintf(
+				'<p>%1$s %2$s</p><p class="description">%3$s</p>',
+				esc_html__( 'Off: search goes by words.', 'dispatch' ),
+				'' === $where ? $get . '.' : '<a href="' . esc_url( $where ) . '">' . $get . '</a>',
+				/* translators: %s: the option's name */
+				esc_html( sprintf( __( 'Or, with an embedding server of your own running nomic-embed-text v1.5, set the %s option to its address.', 'dispatch' ), self::OPTION ) )
+			);
+		}
+		$all = array( 'embedded' => 0, 'total' => 0 );
+		foreach ( self::progress() as $p ) {
+			$all['embedded'] += $p['embedded'];
+			$all['total']    += $p['total'];
+		}
+		return '<p>' . esc_html(
+			sprintf(
+				/* translators: 1: the embedding model's name, 2: how many stories, docs, notes and ideas are embedded, 3: how many there are */
+				__( 'On, with %1$s: %2$s of %3$s stories, docs, notes and ideas embedded so far.', 'dispatch' ),
+				$filler['model'],
+				number_format_i18n( $all['embedded'] ),
+				number_format_i18n( $all['total'] )
+			)
+		) . '</p>';
+	}
+
 	/** How far along: what is embedded, waiting or refused, for a project or all. */
 	public static function progress( ?int $project_id = null ): array {
-		$out = array();
+		$out   = array();
+		$model = self::model();
 		foreach ( self::SOURCES as $kind => [ $table ] ) {
 			$where = null === $project_id ? '' : ' WHERE x.project_id = ' . (int) $project_id;
-			$r     = Db::row( "SELECT COUNT(*) AS total, SUM(e.bits IS NOT NULL AND e.model = %s) AS embedded, SUM(e.object_id IS NOT NULL AND e.bits IS NULL) AS refused FROM $table x LEFT JOIN {embeddings} e ON e.kind = %s AND e.object_id = x.id$where", self::MODEL, $kind );
+			$r     = Db::row( "SELECT COUNT(*) AS total, SUM(e.bits IS NOT NULL AND e.model = %s) AS embedded, SUM(e.object_id IS NOT NULL AND e.bits IS NULL) AS refused FROM $table x LEFT JOIN {embeddings} e ON e.kind = %s AND e.object_id = x.id$where", $model, $kind );
 			$out[ $kind ] = array_map( 'intval', $r );
 		}
 		return $out;
