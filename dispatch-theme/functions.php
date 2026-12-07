@@ -242,10 +242,16 @@ function screen( string $view, array $args ): array {
 				return array( 'view' => 'transcript', 'title' => sprintf( /* translators: %d: the transcript's number */ __( 'Transcript %d', 'dispatch-theme' ), $t['id'] ), 'project' => Projects::get( $actor, $args['project'] ), 'transcript' => $t );
 			case 'calibration': // DSP-42
 				return array( 'view' => 'calibration', 'title' => __( 'Calibration', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'plan' => plan_view( $actor ) ) + Calibration::get( $actor, $args['project'] );
-			case 'ideas': // DSP-155; ?list shows every idea to read, filtered by ?group and ?state (DSP-161)
-				$get = fn( string $k ) => isset( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- filters
-				$all = isset( $_GET['list'] ); // phpcs:ignore WordPress.Security.NonceVerification -- a view
-				return array( 'view' => 'ideas', 'title' => __( 'Ideas', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'ideas' => \Dispatch\Service\Ideas::page( $actor, $args['project'] ), 'list' => $all ? \Dispatch\Service\Ideas::list( $actor, $args['project'], $get( 'group' ), $get( 'state' ) ) : null );
+			case 'ideas': // DSP-155; ?list shows every idea to read, filtered by ?group and ?state (DSP-161), IDEAS_PAGE at a time (DSP-215)
+				$get  = fn( string $k ) => isset( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- filters
+				$all  = isset( $_GET['list'] ); // phpcs:ignore WordPress.Security.NonceVerification -- a view
+				$from = max( 0, (int) $get( 'from' ) );
+				if ( $all && 'rows' === $get( 'ideas_part' ) ) { // "Load more": the next page of ideas, fetched into the list
+					return array( 'view' => 'idearows', 'title' => '', 'project' => Projects::get( $actor, $args['project'] ), 'ideas' => \Dispatch\Service\Ideas::page( $actor, $args['project'] ), 'list' => \Dispatch\Service\Ideas::list( $actor, $args['project'], $get( 'group' ), $get( 'state' ), $from, IDEAS_PAGE ) );
+				}
+				// Without the script, Load more opens the page with every idea up to there.
+				$list = $all ? \Dispatch\Service\Ideas::list( $actor, $args['project'], $get( 'group' ), $get( 'state' ), 0, $from + IDEAS_PAGE ) : null;
+				return array( 'view' => 'ideas', 'title' => __( 'Ideas', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'ideas' => \Dispatch\Service\Ideas::page( $actor, $args['project'] ), 'list' => $list );
 			case 'releases': // DSP-41
 				return array( 'view' => 'releases', 'title' => __( 'Releases', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'releases' => Releases::list( $actor, $args['project'] ), 'can_ship' => $actor->can( \Dispatch\Roles::MANAGE ) );
 			case 'authorize': // DSP-84: the Claude app asks to connect
@@ -1052,6 +1058,9 @@ function drawn_first( Actor $actor, string $project, array $cards ): array {
 
 /** How many rows the list of every story under the board (DSP-195) draws at first, and how many each "Load more" adds. */
 const EVERY_PAGE = 25;
+
+/** How many ideas the Ideas page's list shows at a time (DSP-215). */
+const IDEAS_PAGE = 25;
 
 /**
  * The list of every story under the board (DSP-195): a tab for each status with its count, the stories in the chosen

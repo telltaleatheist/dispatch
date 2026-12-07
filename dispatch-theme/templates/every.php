@@ -12,12 +12,12 @@ $every_more = function ( array $e ): void {
 	?>
 	<div class="more" data-every-more>
 		<span class="muted"><?php
-			/* translators: 1: how many stories are shown, 2: how many there are */
+			/* translators: 1: how many are shown, 2: how many there are */
 			echo esc_html( sprintf( __( 'Showing %1$s of %2$s', 'dispatch-theme' ), number_format_i18n( $e['next'] ), number_format_i18n( $e['total'] ) ) );
 		?></span>
 		<?php if ( $left > 0 ) : ?>
 			<a class="button quiet" href="<?php echo esc_url( every_url( $e, array( 'from' => $e['next'] ) ) ); ?>"><?php
-				/* translators: %d: how many more stories it loads */
+				/* translators: %d: how many more it loads */
 				printf( esc_html__( 'Load %d more', 'dispatch-theme' ), (int) min( EVERY_PAGE, $left ) );
 			?></a>
 		<?php endif; ?>

@@ -17,11 +17,61 @@ $nonce   = "dispatch_ideas_$key";
 $said    = array( 'yes' => __( 'Yes', 'dispatch-theme' ), 'later' => __( 'Later', 'dispatch-theme' ), 'no' => __( 'No', 'dispatch-theme' ), 'new' => __( 'not sorted', 'dispatch-theme' ), 'removed' => __( 'removed', 'dispatch-theme' ) );
 $list    = $d['list'] ?? null;
 $empty   = __( 'No ideas yet. Ideas get here when an agent adds them with add_ideas: ask one to put in a list of ideas, and they show up here to sort one at a time or read as a list.', 'dispatch-theme' );
+$idea_rows = function ( array $list ) use ( $key, $i, $said, $nonce ): void {
+	foreach ( $list['list'] as $it ) :
+		?>
+			<article class="panel ideaitem">
+				<div class="ideameta">
+					<span class="muted small"><?php /* translators: %d: the idea's number */ printf( esc_html__( 'Idea %d', 'dispatch-theme' ), (int) $it['number'] ); ?></span>
+					<?php if ( '' !== $it['group'] ) : ?><span class="tag"><?php echo esc_html( $it['group'] ); ?></span><?php endif; ?>
+					<span class="tag state <?php echo esc_attr( $it['state'] ); ?>"><?php echo esc_html( $said[ $it['state'] ] ); ?></span>
+					<?php if ( $it['story'] ) : ?><a class="small" href="<?php echo esc_url( url( 'story', $it['story'] ) ); ?>"><?php echo esc_html( $it['story'] ); ?></a><?php endif; ?>
+				</div>
+				<h2><?php echo esc_html( $it['title'] ); ?></h2>
+				<?php if ( '' !== $it['body'] ) : ?><div class="text"><?php echo esc_html( $it['body'] ); ?></div><?php endif; ?>
+				<?php if ( '' !== $it['source'] ) : ?><p class="muted small"><?php /* translators: %s: where the idea came from */ echo esc_html( sprintf( __( 'From: %s', 'dispatch-theme' ), $it['source'] ) ); ?></p><?php endif; ?>
+				<?php if ( 'removed' === $it['state'] ) : ?>
+					<p class="small"><?php /* translators: 1: the agent that removed it, 2: why */ echo esc_html( sprintf( __( 'Removed by %1$s: %2$s', 'dispatch-theme' ), $it['decided_by']['agent'] ?? '', (string) $it['note'] ) ); ?></p>
+					<?php if ( $i['can_sort'] ) : ?>
+						<form method="post" class="restore">
+							<?php wp_nonce_field( $nonce ); ?>
+							<input type="hidden" name="dispatch_form" value="idea_restore">
+							<input type="hidden" name="number" value="<?php echo (int) $it['number']; ?>">
+							<button type="submit" class="button small"><?php esc_html_e( 'Restore', 'dispatch-theme' ); ?></button>
+						</form>
+					<?php endif; ?>
+				<?php elseif ( $it['note'] ) : ?><p class="small"><?php /* translators: %s: the note */ echo esc_html( sprintf( __( 'Note: %s', 'dispatch-theme' ), $it['note'] ) ); ?></p><?php endif; ?>
+			</article>
+		<?php
+	endforeach;
+	$next = $list['offset'] + count( $list['list'] );
+	$left = $list['total'] - $next;
+	if ( $list['total'] > 0 ) :
+		?>
+		<div class="more" data-ideas-more>
+			<span class="muted"><?php
+				/* translators: 1: how many are shown, 2: how many there are */
+				echo esc_html( sprintf( __( 'Showing %1$s of %2$s', 'dispatch-theme' ), number_format_i18n( $next ), number_format_i18n( $list['total'] ) ) );
+			?></span>
+			<?php if ( $left > 0 ) : ?>
+				<a class="button quiet" href="<?php echo esc_url( add_query_arg( array_filter( array( 'list' => 1, 'group' => $list['group'], 'state' => $list['state'], 'from' => $next ), fn( $v ) => '' !== $v ), url( 'ideas', $key ) ) ); ?>"><?php
+					/* translators: %d: how many more it loads */
+					printf( esc_html__( 'Load %d more', 'dispatch-theme' ), (int) min( IDEAS_PAGE, $left ) );
+				?></a>
+			<?php endif; ?>
+		</div>
+		<?php
+	endif;
+};
+if ( ! empty( $idea_rows_only ) ) { // "Load more": only the next ideas and the next button
+	$idea_rows( $list );
+	return;
+}
 ?>
 <p class="crumbs"><a href="<?php echo esc_url( url( 'board', $key ) ); ?>"><?php echo esc_html( $d['project']['name'] ); ?></a></p>
 <?php if ( $list ) : ?>
 <div class="ideas idealist">
-	<h1 class="display"><?php esc_html_e( 'Ideas', 'dispatch-theme' ); ?> <small><?php /* translators: 1: how many ideas are shown, 2: how many there are */ echo esc_html( sprintf( __( '%1$s shown · %2$s in all', 'dispatch-theme' ), number_format_i18n( count( $list['list'] ) ), number_format_i18n( $list['ideas'] ) ) ); ?></small></h1>
+	<h1 class="display"><?php esc_html_e( 'Ideas', 'dispatch-theme' ); ?> <small><?php /* translators: 1: how many ideas match the filters, 2: how many there are */ echo esc_html( sprintf( __( '%1$s shown · %2$s in all', 'dispatch-theme' ), number_format_i18n( $list['total'] ), number_format_i18n( $list['ideas'] ) ) ); ?></small></h1>
 	<p class="small"><a href="<?php echo esc_url( url( 'ideas', $key ) ); ?>"><?php esc_html_e( 'Sort one at a time', 'dispatch-theme' ); ?></a> · <b><?php esc_html_e( 'All as a list', 'dispatch-theme' ); ?></b></p>
 	<?php if ( $list['ideas'] ) : ?>
 		<form method="get" class="ideafilter">
@@ -49,30 +99,7 @@ $empty   = __( 'No ideas yet. Ideas get here when an agent adds them with add_id
 			<noscript><button type="submit" class="button small"><?php esc_html_e( 'Show', 'dispatch-theme' ); ?></button></noscript>
 		</form>
 		<?php if ( ! $list['list'] ) : ?><p class="muted"><?php esc_html_e( 'No ideas match.', 'dispatch-theme' ); ?></p><?php endif; ?>
-		<?php foreach ( $list['list'] as $it ) : ?>
-			<article class="panel ideaitem">
-				<div class="ideameta">
-					<span class="muted small"><?php /* translators: %d: the idea's number */ printf( esc_html__( 'Idea %d', 'dispatch-theme' ), (int) $it['number'] ); ?></span>
-					<?php if ( '' !== $it['group'] ) : ?><span class="tag"><?php echo esc_html( $it['group'] ); ?></span><?php endif; ?>
-					<span class="tag state <?php echo esc_attr( $it['state'] ); ?>"><?php echo esc_html( $said[ $it['state'] ] ); ?></span>
-					<?php if ( $it['story'] ) : ?><a class="small" href="<?php echo esc_url( url( 'story', $it['story'] ) ); ?>"><?php echo esc_html( $it['story'] ); ?></a><?php endif; ?>
-				</div>
-				<h2><?php echo esc_html( $it['title'] ); ?></h2>
-				<?php if ( '' !== $it['body'] ) : ?><div class="text"><?php echo esc_html( $it['body'] ); ?></div><?php endif; ?>
-				<?php if ( '' !== $it['source'] ) : ?><p class="muted small"><?php /* translators: %s: where the idea came from */ echo esc_html( sprintf( __( 'From: %s', 'dispatch-theme' ), $it['source'] ) ); ?></p><?php endif; ?>
-				<?php if ( 'removed' === $it['state'] ) : ?>
-					<p class="small"><?php /* translators: 1: the agent that removed it, 2: why */ echo esc_html( sprintf( __( 'Removed by %1$s: %2$s', 'dispatch-theme' ), $it['decided_by']['agent'] ?? '', (string) $it['note'] ) ); ?></p>
-					<?php if ( $i['can_sort'] ) : ?>
-						<form method="post" class="restore">
-							<?php wp_nonce_field( $nonce ); ?>
-							<input type="hidden" name="dispatch_form" value="idea_restore">
-							<input type="hidden" name="number" value="<?php echo (int) $it['number']; ?>">
-							<button type="submit" class="button small"><?php esc_html_e( 'Restore', 'dispatch-theme' ); ?></button>
-						</form>
-					<?php endif; ?>
-				<?php elseif ( $it['note'] ) : ?><p class="small"><?php /* translators: %s: the note */ echo esc_html( sprintf( __( 'Note: %s', 'dispatch-theme' ), $it['note'] ) ); ?></p><?php endif; ?>
-			</article>
-		<?php endforeach; ?>
+		<div class="idearows"><?php $idea_rows( $list ); ?></div>
 	<?php else : ?>
 		<p class="muted"><?php echo esc_html( $empty ); ?></p>
 	<?php endif; ?>

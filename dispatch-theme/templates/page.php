@@ -14,6 +14,11 @@ if ( 'every' === $d['view'] ) { // a part of the list of every story, fetched in
 	require __DIR__ . '/every.php';
 	return;
 }
+if ( 'idearows' === $d['view'] ) { // the next page of the Ideas page's list, fetched into it (DSP-215)
+	$idea_rows_only = true;
+	require __DIR__ . '/ideas.php';
+	return;
+}
 if ( isset( $d['status'] ) ) {
 	status_header( $d['status'] );
 }

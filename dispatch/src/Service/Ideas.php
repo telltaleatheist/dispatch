@@ -470,9 +470,10 @@ final class Ideas {
 	/**
 	 * Every idea to read (DSP-161), in number order, with the page's groups and counts: one group ("" for all,
 	 * NO_GROUP for the ideas with none) and one state ("" for all but the removed; REMOVED for those alone). A filter
-	 * that matches nothing known falls back to all, so an old link still shows something.
+	 * that matches nothing known falls back to all, so an old link still shows something. With $limit, only that many
+	 * from $offset (DSP-215); total is how many match the filters.
 	 */
-	public static function list( Actor $actor, string $project_key, string $group = '', string $state = '' ): array {
+	public static function list( Actor $actor, string $project_key, string $group = '', string $state = '', int $offset = 0, int $limit = 0 ): array {
 		$actor->must( Roles::READ, 'see ideas' );
 		$project = Projects::row( $actor, $project_key );
 		$pid     = (int) $project['id'];
@@ -487,13 +488,18 @@ final class Ideas {
 		$state = in_array( strtolower( trim( $state ) ), array_merge( self::STATES, array( self::REMOVED ) ), true ) ? strtolower( trim( $state ) ) : '';
 		$where = 'i.project_id = %d' . ( null === $grp ? '' : ' AND i.grp = %s' ) . ( '' === $state ? " AND i.state <> 'removed'" : ' AND i.state = %s' );
 		$args  = array_merge( array( $pid ), null === $grp ? array() : array( $grp ), '' === $state ? array() : array( $state ) );
-		$rows  = Db::rows( "SELECT i.*, s.number story_number FROM {ideas} i LEFT JOIN {stories} s ON s.id = i.story_id WHERE $where ORDER BY i.number", ...$args );
+		$offset = max( 0, $offset );
+		$page   = $limit > 0 ? sprintf( ' LIMIT %d OFFSET %d', $limit, $offset ) : '';
+		$rows   = Db::rows( "SELECT i.*, s.number story_number FROM {ideas} i LEFT JOIN {stories} s ON s.id = i.story_id WHERE $where ORDER BY i.number$page", ...$args );
+		$total  = $limit > 0 ? (int) Db::value( "SELECT COUNT(*) FROM {ideas} i WHERE $where", ...$args ) : count( $rows );
 		return array(
 			'project' => $project['pkey'],
 			'group'   => null === $grp ? '' : ( '' === $grp ? self::NO_GROUP : $grp ),
 			'state'   => $state,
 			'groups'  => $groups,
 			'list'    => array_map( fn( $r ) => self::shape( $r, $project['pkey'] ), $rows ),
+			'offset'  => $limit > 0 ? $offset : 0,
+			'total'   => $total,
 		) + self::counts( $pid );
 	}
 

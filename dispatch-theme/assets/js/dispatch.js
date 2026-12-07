@@ -187,6 +187,29 @@
 		});
 	}
 
+	// The Ideas page's list (DSP-215): "Load more" fetches the next ideas into its place; without the script, the link
+	// opens the page with every idea up to there.
+	document.addEventListener('click', function (e) {
+		var more = e.target.closest('[data-ideas-more] a');
+		if (!more) { return; }
+		e.preventDefault();
+		if (more.getAttribute('aria-busy')) { return; }
+		more.setAttribute('aria-busy', 'true');
+		var u = new URL(more.href, location.href);
+		u.searchParams.set('ideas_part', 'rows');
+		fetch(u, { credentials: 'same-origin' }).then(function (r) {
+			if (!r.ok) { throw new Error(); }
+			return r.text();
+		}).then(function (html) {
+			var page = document.createElement('template');
+			page.innerHTML = html.trim();
+			more.closest('[data-ideas-more]').replaceWith(page.content);
+		}, function () {
+			more.removeAttribute('aria-busy');
+			alertBox(__("The next ideas didn't load. Try again.", 'dispatch-theme'));
+		});
+	});
+
 	// The board.
 	var board = document.querySelector('.columns[data-project]');
 	if (!board) { return; }

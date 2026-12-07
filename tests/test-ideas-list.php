@@ -32,6 +32,8 @@ class Test_Ideas_List extends Dispatch_TestCase {
 
 	private function page( string $path ): string {
 		$this->go_to( home_url( $path ) );
+		$_GET = array();
+		parse_str( (string) wp_parse_url( $path, PHP_URL_QUERY ), $_GET );
 		ob_start();
 		require get_template_directory() . '/templates/page.php';
 		return ob_get_clean();
@@ -83,6 +85,45 @@ class Test_Ideas_List extends Dispatch_TestCase {
 		$this->assertStringContainsString( '<option value="The bar" selected=\'selected\'>The bar (2)</option>', $html );
 		$this->assertStringContainsString( '<option value="(no group)">No group (1)</option>', $html );
 		$this->assertStringContainsString( '2 shown · 4 in all', $html );
+	}
+
+	public function test_the_list_comes_25_at_a_time_with_load_more_and_the_counts_stay_whole() { // DSP-215
+		$more = array();
+		for ( $n = 5; $n <= 60; $n++ ) {
+			$more[] = array( 'title' => "Idea number $n", 'group' => 'Garden' );
+		}
+		Ideas::add( $this->veronica, 'WWK', $more );
+		$titles = fn( string $html ) => preg_match_all( '#<article class="panel ideaitem">.*?<h2>([^<]*)</h2>#s', $html, $m ) ? $m[1] : array();
+		$named  = fn( int $a, int $b ) => array_map( fn( $n ) => "Idea number $n", range( $a, $b ) );
+
+		$html = $this->page( '/p/WWK/ideas/?list=1' );
+		$this->assertSame( array_merge( array( 'A darts league', 'Happy hour', 'Herb garden', 'A jukebox' ), $named( 5, 25 ) ), $titles( $html ), 'The first 25, in number order.' );
+		$this->assertStringContainsString( 'Showing 25 of 60', $html );
+		$this->assertStringContainsString( '<a class="button quiet" href="' . esc_url( home_url( '/p/WWK/ideas/?list=1&from=25' ) ) . '">Load 25 more</a>', $html );
+		$this->assertStringContainsString( '60 shown · 60 in all', $html );
+		$this->assertStringContainsString( '>Garden (57)</option>', $html, 'Each filter counts every idea, not the page.' );
+		$this->assertStringContainsString( '>Not sorted (57)</option>', $html );
+
+		$rows = $this->page( '/p/WWK/ideas/?list=1&from=25&ideas_part=rows' );
+		$this->assertStringNotContainsString( '<html', $rows, 'Load more gets only the ideas.' );
+		$this->assertStringNotContainsString( 'class="crumbs"', $rows );
+		$this->assertSame( $named( 26, 50 ), $titles( $rows ) );
+		$this->assertStringContainsString( 'Showing 50 of 60', $rows );
+		$this->assertStringContainsString( 'Load 10 more', $rows );
+		$last = $this->page( '/p/WWK/ideas/?list=1&from=50&ideas_part=rows' );
+		$this->assertSame( $named( 51, 60 ), $titles( $last ) );
+		$this->assertStringContainsString( 'Showing 60 of 60', $last );
+		$this->assertStringNotContainsString( 'Load ', $last, 'Nothing left to load.' );
+
+		$garden = $this->page( '/p/WWK/ideas/?list=1&group=Garden&state=new' );
+		$this->assertSame( $named( 5, 29 ), $titles( $garden ) );
+		$this->assertStringContainsString( '56 shown · 60 in all', $garden, 'What matches the filters.' );
+		$this->assertStringContainsString( esc_url( home_url( '/p/WWK/ideas/?list=1&group=Garden&state=new&from=25' ) ), $garden, 'Load more keeps the filters.' );
+		$this->assertSame( $named( 55, 60 ), $titles( $this->page( '/p/WWK/ideas/?list=1&group=Garden&state=new&from=50&ideas_part=rows' ) ) );
+
+		$this->assertCount( 50, $titles( $this->page( '/p/WWK/ideas/?list=1&from=25' ) ), 'Without the script, the page shows every idea up to there.' );
+		$page = Ideas::list( $this->veronica, 'WWK', '', '', 25, 25 );
+		$this->assertSame( array( 25, 60, 26 ), array( $page['offset'], $page['total'], $page['list'][0]['number'] ) );
 	}
 
 	public function test_the_projects_page_links_each_project_s_ideas() { // DSP-162
