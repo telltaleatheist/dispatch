@@ -9,14 +9,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T01:26:01+00:00\n"
+"POT-Creation-Date: 2026-12-07T01:33:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: dispatch-theme\n"
 
 #. Theme Name of the theme
 #: style.css
-#: templates/page.php:42
+#: templates/page.php:46
 msgid "Dispatch"
 msgstr ""
 
@@ -42,61 +42,61 @@ msgstr ""
 msgid "Projects"
 msgstr ""
 
-#: functions.php:221
+#: functions.php:225
 #: templates/doc.php:2
 #: templates/docs.php:3
-#: templates/page.php:49
+#: templates/page.php:53
 msgid "Docs"
 msgstr ""
 
-#: functions.php:237
+#: functions.php:241
 #: templates/boardhead.php:33
 #: templates/memory.php:18
 #: templates/memory.php:36
-#: templates/page.php:56
+#: templates/page.php:60
 msgid "Memories"
 msgstr ""
 
 #. translators: %s: a project's key or name
-#: functions.php:237
+#: functions.php:241
 #: templates/memory.php:39
 #, php-format
 msgid "%s memories"
 msgstr ""
 
-#: functions.php:240
-#: templates/page.php:56
+#: functions.php:244
+#: templates/page.php:60
 msgid "Guide"
 msgstr ""
 
-#: functions.php:242
+#: functions.php:246
 #: templates/calibration.php:224
 #: templates/notes.php:3
-#: templates/page.php:50
+#: templates/page.php:54
 #: templates/releases.php:31
 msgid "Notes"
 msgstr ""
 
-#: functions.php:245
-#: templates/page.php:51
+#: functions.php:249
+#: templates/page.php:55
 #: templates/transcript.php:2
 #: templates/transcripts.php:3
 msgid "Transcripts"
 msgstr ""
 
 #. translators: %d: the transcript's number
-#: functions.php:248
+#: functions.php:252
 #, php-format
 msgid "Transcript %d"
 msgstr ""
 
-#: functions.php:250
+#: functions.php:254
 #: templates/calibration.php:9
-#: templates/page.php:53
+#: templates/page.php:57
 msgid "Calibration"
 msgstr ""
 
-#: functions.php:260
+#: functions.php:264
 #: templates/boardhead.php:24
 #: templates/ideas.php:74
 #: templates/ideas.php:116
@@ -104,206 +104,206 @@ msgstr ""
 msgid "Ideas"
 msgstr ""
 
-#: functions.php:262
-#: templates/page.php:52
+#: functions.php:266
+#: templates/page.php:56
 #: templates/releases.php:11
 msgid "Releases"
 msgstr ""
 
 #. translators: %s: the app's name
-#: functions.php:269
+#: functions.php:273
 #, php-format
 msgid "Connect %s"
 msgstr ""
 
-#: functions.php:271
+#: functions.php:275
 #: templates/downloads.php:17
 #: templates/story.php:133
 msgid "Downloads"
 msgstr ""
 
-#: functions.php:273
+#: functions.php:277
 #: templates/boardhead.php:30
 #: templates/core-memory.php:21
 #: templates/presets.php:20
 msgid "Core memory"
 msgstr ""
 
-#: functions.php:275
+#: functions.php:279
 #: templates/presets.php:22
 msgid "Presets"
 msgstr ""
 
-#: functions.php:277
+#: functions.php:281
 #: templates/needs.php:79
 #: templates/questions.php:3
 msgid "Questions"
 msgstr ""
 
-#: functions.php:279
-#: functions.php:281
-#: functions.php:300
+#: functions.php:283
+#: functions.php:285
+#: functions.php:304
 #: templates/error.php:3
 msgid "Not here"
 msgstr ""
 
-#: functions.php:279
+#: functions.php:283
 msgid "There's nothing at this address."
 msgstr ""
 
-#: functions.php:344
+#: functions.php:348
 msgid "The page was open too long; press Allow again."
 msgstr ""
 
-#: functions.php:406
+#: functions.php:410
 msgid "The page was open too long; make it again."
 msgstr ""
 
-#: functions.php:425
-#: functions.php:492
-#: functions.php:523
-#: functions.php:573
+#: functions.php:429
+#: functions.php:496
+#: functions.php:527
+#: functions.php:577
 msgid "The page was open too long; try again."
-msgstr ""
-
-#. translators: %s: the project's key
-#: functions.php:437
-#, php-format
-msgid "%s is private now: only the people on its list and the owner see it."
 msgstr ""
 
 #. translators: %s: the project's key
 #: functions.php:441
 #, php-format
+msgid "%s is private now: only the people on its list and the owner see it."
+msgstr ""
+
+#. translators: %s: the project's key
+#: functions.php:445
+#, php-format
 msgid "%s is shared now: everyone with a Dispatch account sees it."
 msgstr ""
 
 #. translators: 1: a person's name, 2: the project's key
-#: functions.php:445
+#: functions.php:449
 #, php-format
 msgid "%1$s is on %2$s's list now."
 msgstr ""
 
-#: functions.php:446
+#: functions.php:450
 msgid "As the owner, they see every project anyway."
 msgstr ""
 
-#: functions.php:446
+#: functions.php:450
 msgid "They can see it."
 msgstr ""
 
-#: functions.php:446
+#: functions.php:450
 msgid "It is shared, so everyone sees it anyway."
 msgstr ""
 
 #. translators: 1: a person's name, 2: the project's key
-#: functions.php:450
+#: functions.php:454
 #, php-format
 msgid "%1$s is off %2$s's list."
 msgstr ""
 
-#: functions.php:451
+#: functions.php:455
 msgid "As the owner, they still see every project."
 msgstr ""
 
-#: functions.php:451
+#: functions.php:455
 msgid "They don't see it any more."
 msgstr ""
 
-#: functions.php:451
+#: functions.php:455
 msgid "It is shared, so they still see it."
 msgstr ""
 
-#: functions.php:453
-#: functions.php:587
+#: functions.php:457
+#: functions.php:591
 msgid "That isn't something this form does."
 msgstr ""
 
-#: functions.php:465
+#: functions.php:469
 msgid "The page was open too long; attach it again."
 msgstr ""
 
-#: functions.php:469
+#: functions.php:473
 msgid "Choose a file to attach."
 msgstr ""
 
-#: functions.php:472
+#: functions.php:476
 msgid "The file is bigger than this server takes in one go."
 msgstr ""
 
 #. translators: %s: the largest file size, like 10 MB
-#: functions.php:476
+#: functions.php:480
 #, php-format
 msgid "The file didn't arrive whole, or is over %s."
 msgstr ""
 
 #. translators: 1: the file's name, 2: its size
-#: functions.php:480
+#: functions.php:484
 #, php-format
 msgid "Attached %1$s (%2$s)."
 msgstr ""
 
-#: functions.php:496
+#: functions.php:500
 msgid "Its time is a low bound now: left out of the calibration figures."
 msgstr ""
 
-#: functions.php:496
+#: functions.php:500
 msgid "Its time counts in the calibration figures again."
 msgstr ""
 
 #. translators: %s: the idea's title
-#: functions.php:535
+#: functions.php:539
 #, php-format
 msgid "Restored: \"%s\" is back to sort."
 msgstr ""
 
 #. translators: %s: the idea's title
-#: functions.php:540
+#: functions.php:544
 #, php-format
 msgid "Undone: \"%s\" is back to sort."
 msgstr ""
 
-#: functions.php:544
+#: functions.php:548
 #: templates/ideas.php:17
 #: templates/ideas.php:163
 msgid "Yes"
 msgstr ""
 
-#: functions.php:544
+#: functions.php:548
 #: templates/ideas.php:17
 #: templates/ideas.php:164
 msgid "Later"
 msgstr ""
 
-#: functions.php:544
+#: functions.php:548
 #: templates/ideas.php:17
 #: templates/ideas.php:165
 msgid "No"
 msgstr ""
 
 #. translators: %s: the new story's key
-#: functions.php:546
+#: functions.php:550
 #, php-format
 msgid "It is %s in the Inbox now."
 msgstr ""
 
 #. translators: 1: the choice, like Yes, 2: the idea's title
-#: functions.php:548
+#: functions.php:552
 #, php-format
 msgid "%1$s: \"%2$s\"."
 msgstr ""
 
-#: functions.php:557
-#: functions.php:596
+#: functions.php:561
+#: functions.php:600
 msgid "The page was open too long; add it again."
 msgstr ""
 
-#: functions.php:561
+#: functions.php:565
 msgid "Added."
 msgstr ""
 
 #. translators: 1: the release's name, 2: how many stories went out
-#: functions.php:581
+#: functions.php:585
 #, php-format
 msgid "%1$s is shipped: %2$d story went out."
 msgid_plural "%1$s is shipped: %2$d stories went out."
@@ -311,72 +311,72 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the release's name
-#: functions.php:585
+#: functions.php:589
 #, php-format
 msgid "%s's notes are drafted from its stories again."
 msgstr ""
 
 #. translators: %s: the release's name
-#: functions.php:585
+#: functions.php:589
 #, php-format
 msgid "%s's notes are saved."
 msgstr ""
 
-#: functions.php:615
+#: functions.php:619
 msgid "Check it out (start work)"
 msgstr ""
 
-#: functions.php:615
+#: functions.php:619
 msgid "Check it out again"
 msgstr ""
 
-#: functions.php:618
+#: functions.php:622
 msgid "Check in: done"
 msgstr ""
 
-#: functions.php:620
+#: functions.php:624
 msgid "Check in: pause"
 msgstr ""
 
-#: functions.php:622
+#: functions.php:626
 msgid "Check in: hand back"
 msgstr ""
 
-#: functions.php:628
+#: functions.php:632
 msgid "Send it back (say what is missing)"
 msgstr ""
 
 #. translators: %s: a status, like Blocked
-#: functions.php:628
+#: functions.php:632
 #, php-format
 msgid "Move to %s"
 msgstr ""
 
-#: functions.php:695
+#: functions.php:699
 #: templates/story.php:34
 msgid "not measured"
 msgstr ""
 
 #. translators: 1: output tokens, 2: input tokens, 3: cache written, 4: cache read, 5: how many stretches, 6: the models, 7: ", uncertain" or nothing
-#: functions.php:704
+#: functions.php:708
 #, php-format
 msgid "%1$s output, %2$s input, %3$s cache written, %4$s cache read (%5$d stretch%6$s)%7$s"
 msgid_plural "%1$s output, %2$s input, %3$s cache written, %4$s cache read (%5$d stretches%6$s)%7$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: functions.php:705
+#: functions.php:709
 msgid ", uncertain"
 msgstr ""
 
 #. translators: %s: a number of tokens
-#: functions.php:715
+#: functions.php:719
 #, php-format
 msgid "about %s tokens (estimated from the transcript)"
 msgstr ""
 
 #. translators: 1: how many test runs, 2: their time, like 42m
-#: functions.php:727
+#: functions.php:731
 #, php-format
 msgid "%1$d run, %2$s"
 msgid_plural "%1$d runs, %2$s"
@@ -384,39 +384,39 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: the dev's runs, 2: their time, 3: the reviewer's runs, 4: their time
-#: functions.php:730
+#: functions.php:734
 #, php-format
 msgid "(dev %1$d, %2$s; review %3$d, %4$s)"
 msgstr ""
 
 #. translators: %s: a time, like 12m
-#: functions.php:734
+#: functions.php:738
 #, php-format
 msgid "%s of it waiting with nothing else on"
 msgstr ""
 
 #. translators: 1: when, 2: the agent, 3: dev or review, 4: how long it took
-#: functions.php:738
+#: functions.php:742
 #, php-format
 msgid "whole suite passed %1$s by %2$s (%3$s, %4$s)"
 msgstr ""
 
-#: functions.php:739
+#: functions.php:743
 msgid "no whole-suite run known to have passed"
 msgstr ""
 
-#: functions.php:739
+#: functions.php:743
 msgid "filtered runs only"
 msgstr ""
 
 #. translators: %s: how many stretches went over the budget
-#: functions.php:752
+#: functions.php:756
 #, php-format
 msgid "; %s over it"
 msgstr ""
 
 #. translators: %s: a number of stretches
-#: functions.php:754
+#: functions.php:758
 #, php-format
 msgid "%s stretch"
 msgid_plural "%s stretches"
@@ -424,7 +424,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: a number of stories
-#: functions.php:756
+#: functions.php:760
 #, php-format
 msgid "%s story"
 msgid_plural "%s stories"
@@ -432,178 +432,190 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: tokens a stretch, 2: the budget, 3: "; N over it" or nothing, 4: tokens a story, 5: the stretches, 6: the stories
-#: functions.php:758
+#: functions.php:762
 #, php-format
 msgid "Dispatch costs about %1$s tokens a stretch (budget %2$s%3$s) and %4$s a story, over %5$s and %6$s."
 msgstr ""
 
 #. translators: %s: a time, like 26h
-#: functions.php:773
+#: functions.php:777
 #, php-format
 msgid "%s waiting for review"
 msgstr ""
 
 #. translators: %s: a time, like 3h
-#: functions.php:775
+#: functions.php:779
 #, php-format
 msgid "%s blocked"
 msgstr ""
 
 #. translators: %s: a time, like 48m
-#: functions.php:778
+#: functions.php:782
 #, php-format
 msgid ", including %s waiting on tests"
 msgstr ""
 
 #. translators: %s: the waits, joined with "and"
-#: functions.php:780
+#: functions.php:784
 #, php-format
 msgid ", plus %s"
 msgstr ""
 
 #. translators: %s: the waits, joined with "and"
-#: functions.php:780
+#: functions.php:784
 msgid " and "
 msgstr ""
 
 #. translators: %d: how many stories were re-scoped
-#: functions.php:794
+#: functions.php:798
 #, php-format
 msgid "%d re-scoped (counted at their new size)"
 msgstr ""
 
 #. translators: %d: how many stories were mis-estimated
-#: functions.php:797
+#: functions.php:801
 #, php-format
 msgid "%d mis-estimated (under half or over twice their size's typical time)"
 msgstr ""
 
 #. translators: %s: a measured size, like 120 KB ported
-#: functions.php:819
+#: functions.php:823
 #, php-format
 msgid "%s done"
 msgstr ""
 
 #. translators: 1: how much is done, 2: the whole size with its unit, 3: how much is left
-#: functions.php:821
+#: functions.php:825
 #, php-format
 msgid "%1$s of %2$s done, %3$s left"
 msgstr ""
 
 #. translators: %s: a rate, like 4 KB ported
-#: functions.php:823
+#: functions.php:827
 msgid "; no rate until a finished story has a size."
 msgstr ""
 
 #. translators: %s: a rate, like 4 KB ported
-#: functions.php:823
+#: functions.php:827
 #, php-format
 msgid "; %s an hour of wall clock."
 msgstr ""
 
 #. translators: 1: the earliest date, 2: the latest date
-#: functions.php:827
+#: functions.php:831
 #, php-format
 msgid " (%1$s to %2$s)"
 msgstr ""
 
 #. translators: 1: the earliest date, 2: the latest date
-#: functions.php:827
+#: functions.php:831
 msgid "no latest date yet"
 msgstr ""
 
 #. translators: 1: the earliest date, 2: the latest date
-#: functions.php:827
+#: functions.php:831
 msgid " (a range after two full weeks of work)"
 msgstr ""
 
 #. translators: 1: a date, 2: its range
-#: functions.php:829
+#: functions.php:833
 #, php-format
 msgid "Finish about %1$s%2$s."
 msgstr ""
 
 #. translators: %s: the size left, like 880 KB ported
-#: functions.php:851
+#: functions.php:855
 #, php-format
 msgid "Burndown: %s left"
 msgstr ""
 
-#: functions.php:987
+#: functions.php:991
 #: templates/boardhead.php:130
 #: templates/needs.php:81
 msgid "Inbox"
 msgstr ""
 
-#: functions.php:988
+#: functions.php:992
 msgid "Ready"
 msgstr ""
 
-#: functions.php:989
+#: functions.php:993
 msgid "Active"
 msgstr ""
 
-#: functions.php:990
+#: functions.php:994
 msgid "Paused"
 msgstr ""
 
-#: functions.php:991
+#: functions.php:995
 #: templates/story.php:98
 msgid "Review"
 msgstr ""
 
-#: functions.php:992
+#: functions.php:996
+#: templates/lanes.php:12
+#: templates/versions.php:24
 msgid "Blocked"
 msgstr ""
 
-#: functions.php:993
-#: functions.php:1017
+#: functions.php:997
+#: functions.php:1021
+#: templates/versions.php:14
+#: templates/versions.php:24
 msgid "Done"
 msgstr ""
 
-#: functions.php:994
+#: functions.php:998
 msgid "Won't do"
 msgstr ""
 
-#: functions.php:1015
+#: functions.php:1019
+#: templates/versions.php:13
 msgid "Up next"
 msgstr ""
 
-#: functions.php:1015
+#: functions.php:1019
 msgid "No story has started yet."
 msgstr ""
 
-#: functions.php:1016
+#: functions.php:1020
+#: templates/versions.php:12
 msgid "In progress"
 msgstr ""
 
-#: functions.php:1016
+#: functions.php:1020
 msgid "At least one story started or finished."
 msgstr ""
 
-#: functions.php:1017
+#: functions.php:1021
 msgid "Every story is done."
 msgstr ""
 
 #. translators: %s: how many finished cards have no points
-#: functions.php:1252
+#: functions.php:1260
 #, php-format
 msgid "%s finished card has no points"
 msgid_plural "%s finished cards have no points"
 msgstr[0] ""
 msgstr[1] ""
 
-#: functions.php:1311
-#: functions.php:1347
+#: functions.php:1319
+#: functions.php:1389
 msgid "Not in an epic yet"
 msgstr ""
 
-#: functions.php:1349
+#. translators: %s: a story's key
+#: functions.php:1357
+#, php-format
+msgid "%s is not an epic of this project."
+msgstr ""
+
+#: functions.php:1391
 msgid "Stories from before every story had to be in an epic. Their lead puts each one in the epic it belongs to."
 msgstr ""
 
 #. translators: 1: a story's key, 2: its type, like bug
-#: functions.php:1355
+#: functions.php:1397
 #, php-format
 msgid "%1$s is a %2$s, not an epic, so it has no board. Its page is at /s/%1$s/."
 msgstr ""
@@ -1711,6 +1723,7 @@ msgstr ""
 
 #: templates/ecard.php:23
 #: templates/epic.php:29
+#: templates/versions.php:74
 msgid "ongoing"
 msgstr ""
 
@@ -1730,6 +1743,7 @@ msgstr ""
 
 #: templates/ecard.php:37
 #: templates/epic.php:42
+#: templates/versions.php:70
 msgid "No stories yet"
 msgstr ""
 
@@ -1759,7 +1773,7 @@ msgstr ""
 
 #. translators: %s: a project's or epic's key
 #: templates/epic.php:47
-#: templates/page.php:47
+#: templates/page.php:51
 #, php-format
 msgid "%s board"
 msgstr ""
@@ -2012,6 +2026,33 @@ msgstr ""
 msgid "New %1$s · Later %2$s · Yes %3$s · No %4$s"
 msgstr ""
 
+#: templates/lanes.php:10
+#: templates/versions.php:24
+msgid "Being worked on"
+msgstr ""
+
+#: templates/lanes.php:11
+msgid "To check"
+msgstr ""
+
+#: templates/lanes.php:13
+msgid "Next up"
+msgstr ""
+
+#: templates/lanes.php:24
+msgid "None"
+msgstr ""
+
+#. translators: %s: how many more stories are in this lane
+#: templates/lanes.php:28
+#, php-format
+msgid "and %s more"
+msgstr ""
+
+#: templates/lanes.php:34
+msgid "Open this version's board"
+msgstr ""
+
 #: templates/memory.php:19
 msgid "Each project keeps Claude's memories of how work is done on it, shared by every agent on the project, whoever's session it is: every one gets the same MEMORY.md where the Dispatch hook is installed. The project's owner reviews them. Something about you or your machines rather than a project belongs in your own ~/.claude/CLAUDE.md."
 msgstr ""
@@ -2230,6 +2271,7 @@ msgstr ""
 
 #. translators: %s: the project's key
 #: templates/needs.php:83
+#: templates/versions.php:24
 msgid "Waiting to be checked"
 msgstr ""
 
@@ -2357,6 +2399,7 @@ msgstr ""
 
 #. translators: %s: how many stories are blocked
 #: templates/needs.php:148
+#: templates/versions.php:67
 #, php-format
 msgctxt "how many stories"
 msgid "%s blocked"
@@ -2421,11 +2464,11 @@ msgstr ""
 msgid "Replaces <a href=\"%1$s\">#%2$d</a>"
 msgstr ""
 
-#: templates/page.php:56
+#: templates/page.php:60
 msgid "Your home"
 msgstr ""
 
-#: templates/page.php:57
+#: templates/page.php:61
 msgid "Log out"
 msgstr ""
 
@@ -3053,6 +3096,60 @@ msgstr ""
 msgid "cut to fit"
 msgstr ""
 
+#: templates/versions.php:13
+msgid "nothing started yet"
+msgstr ""
+
+#: templates/versions.php:23
+msgid "Where each version stands"
+msgstr ""
+
+#: templates/versions.php:24
+msgid "Not started"
+msgstr ""
+
+#: templates/versions.php:27
+msgid "No epics yet. A lead groups the stories into epics, one for each version."
+msgstr ""
+
+#. translators: 1: the share of stories done, like 40%; 2: how many stories are done; 3: how many there are
+#: templates/versions.php:44
+#, php-format
+msgid "<b>%1$s</b> · %2$s of %3$s story done"
+msgid_plural "<b>%1$s</b> · %2$s of %3$s stories done"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: points done, 2: points in all
+#: templates/versions.php:51
+#, php-format
+msgid "%1$s of %2$s points"
+msgstr ""
+
+#. translators: %s: how many stories are being worked on
+#: templates/versions.php:59
+#, php-format
+msgid "%s being worked on"
+msgstr ""
+
+#. translators: %s: how many stories wait to be checked
+#: templates/versions.php:63
+#, php-format
+msgid "%s to check"
+msgstr ""
+
+#. translators: 1: how many versions are shown, 2: how many there are
+#: templates/versions.php:87
+#, php-format
+msgid "%1$s of %2$s versions"
+msgstr ""
+
+#. translators: %s: how many more versions there are
+#: templates/versions.php:90
+#, php-format
+msgid "Show the other %s"
+msgstr ""
+
 #. translators: %d: the HTTP status
 #: assets/js/dispatch.js:28
 #, js-format
@@ -3060,19 +3157,23 @@ msgid "The server answered %d."
 msgstr ""
 
 #: assets/js/dispatch.js:127
-#: assets/js/dispatch.js:218
+#: assets/js/dispatch.js:256
 msgid "The stories didn't load. Try again."
 msgstr ""
 
 #: assets/js/dispatch.js:185
-#: assets/js/dispatch.js:244
+#: assets/js/dispatch.js:282
 msgid "The next stories didn't load. Try again."
 msgstr ""
 
-#: assets/js/dispatch.js:268
+#: assets/js/dispatch.js:222
+msgid "This version's stories didn't load. Try again."
+msgstr ""
+
+#: assets/js/dispatch.js:306
 msgid "The next ideas didn't load. Try again."
 msgstr ""
 
-#: assets/js/dispatch.js:336
+#: assets/js/dispatch.js:374
 msgid "The next cards didn't load. Try again."
 msgstr ""

@@ -19,6 +19,10 @@ if ( 'every' === $d['view'] ) { // a part of the list of every story, fetched in
 	require __DIR__ . '/every.php';
 	return;
 }
+if ( 'epiclanes' === $d['view'] ) { // an epic row opening in place under Where each version stands (DSP-194)
+	require __DIR__ . '/lanes.php';
+	return;
+}
 if ( 'idearows' === $d['view'] ) { // the next page of the Ideas page's list, fetched into it (DSP-215)
 	$idea_rows_only = true;
 	require __DIR__ . '/ideas.php';

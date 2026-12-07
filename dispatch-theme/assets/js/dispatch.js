@@ -187,6 +187,44 @@
 		});
 	}
 
+	// Where each version stands (DSP-194): a row opens its lanes in place, fetched the first time; the rest show on ask.
+	var versions = document.getElementById('versions');
+	if (versions) {
+		versions.addEventListener('click', function (ev) {
+			var all = ev.target.closest('[data-epics-more] a');
+			if (all) {
+				ev.preventDefault();
+				versions.querySelectorAll('[data-later]').forEach(function (el) { el.hidden = false; });
+				all.closest('[data-epics-more]').remove();
+				return;
+			}
+			var row = ev.target.closest('a.ep[data-epx]');
+			if (!row || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) {
+				return; // a new tab still opens the epic's own board
+			}
+			ev.preventDefault();
+			var drawer = document.getElementById(row.getAttribute('aria-controls'));
+			var open = drawer.hidden;
+			drawer.hidden = !open;
+			row.setAttribute('aria-expanded', open ? 'true' : 'false');
+			if (open && !drawer.innerHTML.trim()) {
+				drawer.setAttribute('aria-busy', 'true');
+				fetch(drawer.getAttribute('data-epx-load'), { credentials: 'same-origin' }).then(function (r) {
+					if (!r.ok) { throw new Error(); }
+					return r.text();
+				}).then(function (html) {
+					drawer.innerHTML = html;
+					drawer.removeAttribute('aria-busy');
+				}, function () {
+					drawer.removeAttribute('aria-busy');
+					drawer.hidden = true;
+					row.setAttribute('aria-expanded', 'false');
+					alertBox(__("This version's stories didn't load. Try again.", 'dispatch-theme'));
+				});
+			}
+		});
+	}
+
 	// Needs you on the board (DSP-192): a tile opens its list in place (a second click closes it) and the address
 	// keeps which, so a reload after answering a question comes back to it; Load more fetches the next rows into
 	// its place. Without the script, each is a link to the board with that list open.

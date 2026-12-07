@@ -180,6 +180,10 @@ function screen( string $view, array $args ): array {
 					$from = max( 0, (int) ( $_GET['from'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification
 					return array( 'view' => 'needs', 'title' => '', 'project' => $args['project'], 'total' => Stories::count_by_status( $actor, $args['project'] )[ NEEDS_LISTS[ $need ] ] ) + needs_rows( $actor, $args['project'], $need, $from );
 				}
+				$epic_part = isset( $_GET['epic_part'] ) ? sanitize_key( wp_unslash( $_GET['epic_part'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- an epic row opening in place (DSP-194)
+				if ( '' !== $epic_part ) {
+					return epic_lanes( $actor, $args['project'], $epic_part );
+				}
 				if ( isset( $_GET['every_part'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- a part of the list of every story, fetched into the board
 					return array( 'view' => 'every', 'title' => '', 'part' => 'rows' === $_GET['every_part'] ? 'rows' : 'section' ) + every_story( $actor, $args['project'], 'rows' === $_GET['every_part'] ); // phpcs:ignore WordPress.Security.NonceVerification
 				}
@@ -1104,6 +1108,10 @@ const NEEDS_PAGE = 25;
 // AGENT_HEAVY stories besides its first shows red.
 const AGENT_IDLE_MINUTES = 180;
 const AGENT_HEAVY        = 10;
+// Where each version stands (DSP-194): the epic rows shown before "Show the other N", and the stories each lane shows
+// when a row opens in place (its own board has the rest).
+const EPIC_ROWS  = 12;
+const LANE_CARDS = 8;
 
 /** The lists under "Needs you" that page with Load more, and the status each lists. */
 const NEEDS_LISTS = array( 'inbox' => 'inbox', 'review' => 'review', 'blocked' => 'blocked' );
@@ -1329,6 +1337,40 @@ function epics_board( array $all, array $project ): array {
 	}
 	$stories = count( array_filter( $all, fn( $s ) => 'epic' !== $s['type'] && 'wontdo' !== $s['status'] ) );
 	return array( 'epic_columns' => $cols, 'epic_count' => $count, 'story_count' => $stories );
+}
+
+/**
+ * An epic's row opened in place (DSP-194): its stories not done yet, through its sub-epics, in four lanes (being
+ * worked on, to check, blocked, next up), LANE_CARDS each with how many there are, and where its own board is.
+ * $slug is the epic's number, or "none" for the stories in no epic. The board's area filter applies.
+ */
+function epic_lanes( Actor $actor, string $project_key, string $slug ): array {
+	$project = Projects::get( $actor, $project_key );
+	$all     = in_area( Stories::list( $actor, $project_key, array( 'board' => true ) ), board_area( $project ) );
+	if ( 'none' === $slug ) {
+		$stories = loose_stories( $all );
+	} else {
+		$key  = $project['key'] . '-' . (int) $slug;
+		$tree = epic_tree( $all );
+		if ( 'epic' !== ( $tree['by'][ $key ]['type'] ?? '' ) ) {
+			/* translators: %s: a story's key */
+			throw new Error( 'not_found', sprintf( __( '%s is not an epic of this project.', 'dispatch-theme' ), $key ), 404 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the error page escapes it
+		}
+		$stories = stories_under( $key, $tree['kids'] );
+	}
+	$lanes = array_fill_keys( array( 'active', 'review', 'blocked', 'ready' ), array() );
+	foreach ( $stories as $s ) {
+		$lane = EPIC_BUCKETS[ $s['status'] ] ?? '';
+		if ( isset( $lanes[ $lane ] ) ) {
+			$lanes[ $lane ][] = $s;
+		}
+	}
+	return array(
+		'view'  => 'epiclanes',
+		'title' => '',
+		'href'  => url( 'epic', $project['key'], 'none' === $slug ? 'none' : (string) (int) $slug ),
+		'lanes' => array_map( fn( $l ) => array( 'total' => count( $l ), 'cards' => array_slice( $l, 0, LANE_CARDS ) ), $lanes ),
+	);
 }
 
 /**
