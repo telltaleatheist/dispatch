@@ -7,7 +7,7 @@
 namespace DispatchTheme;
 defined( 'ABSPATH' ) || exit;
 
-$epics_mode = 'epics' === $d['mode'];
+$epics_mode = 'all' !== $d['mode']; // the list and the board of epics: counted by epics
 $sh         = $d['sharing'];
 $sh_done    = isset( $_GET['sharing_done'] ) ? sanitize_text_field( wp_unslash( $_GET['sharing_done'] ) ) : '';
 $sh_error   = isset( $_GET['sharing_error'] ) ? sanitize_text_field( wp_unslash( $_GET['sharing_error'] ) ) : '';
@@ -189,5 +189,15 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 	<?php endif; ?>
 </section>
 <nav class="viewtoggle" aria-label="<?php esc_attr_e( 'What the board shows', 'dispatch-theme' ); ?>">
-	<a href="<?php echo esc_url( url( 'view', $p['key'], 'epics' ) ); ?>"<?php echo $epics_mode ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Epics', 'dispatch-theme' ); ?></a><a href="<?php echo esc_url( url( 'view', $p['key'], 'all' ) ); ?>"<?php echo $epics_mode ? '' : ' aria-current="page"'; ?>><?php esc_html_e( 'All stories', 'dispatch-theme' ); ?></a>
+	<?php
+	// The list, or the kanban board of epics or of every story (DSP-196); each is remembered for the person.
+	$layouts = array(
+		'list'  => __( 'List', 'dispatch-theme' ),
+		'epics' => __( 'Epics board', 'dispatch-theme' ),
+		'all'   => __( 'All stories', 'dispatch-theme' ),
+	);
+	foreach ( $layouts as $layout => $label ) :
+		?><a href="<?php echo esc_url( url( 'view', $p['key'], $layout ) ); ?>"<?php echo $layout === $d['mode'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a><?php
+	endforeach;
+	?>
 </nav>

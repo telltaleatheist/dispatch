@@ -9,8 +9,10 @@ $problem = isset( $_GET['error'] ) ? sanitize_text_field( wp_unslash( $_GET['err
 ?>
 <?php require __DIR__ . '/boardhead.php'; ?>
 
-<?php if ( 'epics' === $d['mode'] ) : ?>
-	<?php require __DIR__ . '/versions.php'; // DSP-194; epics.php is the kanban board's, DSP-196 ?>
+<?php if ( 'list' === $d['mode'] ) : ?>
+	<?php require __DIR__ . '/versions.php'; // DSP-194 ?>
+<?php elseif ( 'epics' === $d['mode'] ) : ?>
+	<?php require __DIR__ . '/epics.php'; ?>
 <?php else : ?>
 <p class="boardmsg bad" hidden></p>
 <p class="hint"><span class="desk"><?php esc_html_e( 'Drag a card to another column to move it, or within Ready to change what comes next. Click a card for the whole story.', 'dispatch-theme' ); ?></span><span class="phone"><?php esc_html_e( 'Tap a card for the whole story and its moves.', 'dispatch-theme' ); ?></span></p>

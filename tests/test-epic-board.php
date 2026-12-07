@@ -208,25 +208,38 @@ class Test_Epic_Board extends Dispatch_TestCase {
 		$this->assertStringContainsString( 'class="back" href="' . home_url( '/p/MW3/' ) . '">&larr; Main board', $top );
 	}
 
-	public function test_the_toggle_switches_to_the_flat_board_and_remembers() {
-		$epics = $this->page( '/p/MW3/' );
-		$this->assertStringContainsString( 'id="versions"', $epics, 'The board does not open on epics.' );
-		$this->assertStringNotContainsString( 'class="columns"', $epics );
-		$this->assertStringContainsString( '<a href="' . esc_url( home_url( '/p/MW3/?view=epics' ) ) . '" aria-current="page">Epics</a>', $epics );
-		$this->assertStringContainsString( '<a href="' . esc_url( home_url( '/p/MW3/?view=all' ) ) . '">All stories</a>', $epics );
-		$this->assertStringContainsString( 'name="_wpnonce"', $epics, 'The quick add is gone from the board of epics.' );
+	public function test_the_list_is_the_default_and_the_switch_to_each_board_is_remembered() {
+		$nav = function ( string $html, string $current ): void {
+			foreach ( array( 'list' => 'List', 'epics' => 'Epics board', 'all' => 'All stories' ) as $view => $label ) {
+				$this->assertStringContainsString( '<a href="' . esc_url( home_url( "/p/MW3/?view=$view" ) ) . '"' . ( $view === $current ? ' aria-current="page"' : '' ) . ">$label</a>", $html );
+			}
+		};
+		update_user_meta( $this->omar, 'dispatch_board_view', 'epics' ); // chosen before the list existed
+		$list = $this->page( '/p/MW3/' );
+		$this->assertStringContainsString( 'id="versions"', $list, 'The board does not open on the list, whatever was chosen before it.' );
+		$this->assertStringNotContainsString( 'class="eboard"', $list );
+		$this->assertStringNotContainsString( 'class="columns"', $list );
+		$nav( $list, 'list' );
+		$this->assertStringContainsString( 'name="_wpnonce"', $list, 'The quick add is on the list too.' );
+
+		$epics = $this->page( '/p/MW3/?view=epics' );
+		$this->assertStringContainsString( 'class="eboard"', $epics, 'The kanban board of epics is back behind the switch.' );
+		$this->assertStringContainsString( 'data-epic="MW3-1"', $this->column( $epics, 'c-next' ) );
+		$this->assertStringNotContainsString( 'id="versions"', $epics );
+		$nav( $epics, 'epics' );
+		$this->assertStringContainsString( 'class="eboard"', $this->page( '/p/MW3/' ), 'The board of epics was not remembered.' );
 
 		$all = $this->page( '/p/MW3/?view=all' );
 		$this->assertStringContainsString( 'class="columns" data-project="MW3"', $all, 'All stories is not the flat board.' );
 		$this->assertStringContainsString( 'draggable="true" data-key="MW3-7" data-status="inbox"', $all );
 		$this->assertStringContainsString( 'class="statustabs"', $all );
 		$this->assertStringContainsString( '<dialog id="move-dialog">', $all );
-		$this->assertStringContainsString( '>All stories</a>', $all );
 		$this->assertStringNotContainsString( 'id="versions"', $all );
-
+		$nav( $all, 'all' );
 		$this->assertStringContainsString( 'class="columns" data-project="MW3"', $this->page( '/p/MW3/' ), 'The choice of All stories was not remembered.' );
-		$this->assertStringContainsString( 'id="versions"', $this->page( '/p/MW3/?view=epics' ) );
-		$this->assertStringContainsString( 'id="versions"', $this->page( '/p/MW3/' ), 'The choice of Epics was not remembered.' );
+
+		$this->page( '/p/MW3/?view=list' );
+		$this->assertStringContainsString( 'id="versions"', $this->page( '/p/MW3/' ), 'The list was not remembered.' );
 	}
 
 	public function test_the_inbox_count_links_to_the_inbox() {

@@ -195,8 +195,9 @@ function screen( string $view, array $args ): array {
 				// Who's on what from the board's own cards, every agent: the short briefing is trimmed to its size.
 				$brief['team'] = \Dispatch\Service\Team::from( $list );
 				$all   = in_release( in_area( $list, $area ), $in );
-				if ( 'epics' === board_view( $args['view'] ?? '' ) ) {
-					return array( 'view' => 'board', 'mode' => 'epics', 'title' => $brief['project']['name'], 'brief' => $brief, 'sharing' => Projects::sharing( $actor, $args['project'] ), 'every' => every_story( $actor, $args['project'] ), 'needs' => needs_you( $actor, $brief['project'], $need ) ) + epics_board( $all, $brief['project'] );
+				$mode  = board_view( $args['view'] ?? '' );
+				if ( 'all' !== $mode ) { // the list and the board of epics both draw the epics
+					return array( 'view' => 'board', 'mode' => $mode, 'title' => $brief['project']['name'], 'brief' => $brief, 'sharing' => Projects::sharing( $actor, $args['project'] ), 'every' => every_story( $actor, $args['project'] ), 'needs' => needs_you( $actor, $brief['project'], $need ) ) + epics_board( $all, $brief['project'] );
 				}
 				$cols  = array( 'inbox' => array(), 'ready' => array(), 'active' => array(), 'review' => array(), 'blocked' => array(), 'done' => array(), 'wontdo' => array() );
 				foreach ( $all as $s ) {
@@ -1174,18 +1175,25 @@ const EPIC_BUCKETS = array(
 );
 
 /**
- * Which board the person sees at /p/KEY/: "epics" (the default) or "all" (the flat board). Asking for one with
- * ?view= remembers it for that person, so the next visit opens the same way.
+ * Which board a person sees (DSP-196): the list ("list", the default: Needs you, Who's working, Where each version
+ * stands, Every story), or the kanban board of epic columns ("epics") or of every story ("all"). ?view= picks one and
+ * is remembered for that person: the layout (list or board) and, for the board, which of the two.
  */
 function board_view( string $asked ): string {
 	$user = get_current_user_id();
-	if ( in_array( $asked, array( 'epics', 'all' ), true ) ) {
-		if ( $user && get_user_meta( $user, 'dispatch_board_view', true ) !== $asked ) {
-			update_user_meta( $user, 'dispatch_board_view', $asked );
+	if ( in_array( $asked, array( 'list', 'epics', 'all' ), true ) ) {
+		if ( $user ) {
+			update_user_meta( $user, 'dispatch_board_layout', 'list' === $asked ? 'list' : 'board' );
+			if ( 'list' !== $asked ) {
+				update_user_meta( $user, 'dispatch_board_view', $asked );
+			}
 		}
 		return $asked;
 	}
-	return $user && 'all' === get_user_meta( $user, 'dispatch_board_view', true ) ? 'all' : 'epics';
+	if ( ! $user || 'board' !== get_user_meta( $user, 'dispatch_board_layout', true ) ) {
+		return 'list';
+	}
+	return 'all' === get_user_meta( $user, 'dispatch_board_view', true ) ? 'all' : 'epics';
 }
 
 /** A project's stories as a tree: by key, and each epic's direct pieces in board order. */
