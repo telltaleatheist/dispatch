@@ -1100,6 +1100,10 @@ function every_story( Actor $actor, string $project, bool $rows_only = false ): 
 
 /** How many rows each list under "Needs you" shows at a time (DSP-192). */
 const NEEDS_PAGE = 25;
+// Who's working (DSP-193): an agent stopped under this many minutes ago shows amber, longer grey; holding more than
+// AGENT_HEAVY stories besides its first shows red.
+const AGENT_IDLE_MINUTES = 180;
+const AGENT_HEAVY        = 10;
 
 /** The lists under "Needs you" that page with Load more, and the status each lists. */
 const NEEDS_LISTS = array( 'inbox' => 'inbox', 'review' => 'review', 'blocked' => 'blocked' );

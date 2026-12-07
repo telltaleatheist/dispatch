@@ -83,7 +83,7 @@ class Test_Team extends Dispatch_TestCase {
 		$this->assertSame( $team, Briefing::get( $this->dev2, 'MW3' )['team'] );
 	}
 
-	public function test_the_board_shows_who_is_on_what() {
+	public function test_the_board_shows_a_card_per_agent_working_or_paused_with_what_it_holds() {
 		$this->set_permalink_structure( '/%postname%/' );
 		wp_set_current_user( $this->dev1->user_id );
 		$page = function () {
@@ -95,11 +95,42 @@ class Test_Team extends Dispatch_TestCase {
 		$this->assertStringContainsString( 'No agent holds a story here right now.', $page() );
 
 		Workflow::check_out( $this->dev2, 'MW3-3' );
-		$this->age( 'MW3-3', 135, 12 );
+		$this->age( 'MW3-3', 135, 1 );
+		$hold = function ( string $key, string $agent, string $status, int $quiet ): void {
+			Db::update( 'stories', array(
+				'status'           => $status,
+				'claimed_by_user'  => $this->dev1->user_id,
+				'claimed_by_agent' => $agent,
+			), array( 'project_id' => Projects::row( $this->dev1, 'MW3' )['id'], 'number' => (int) explode( '-', $key )[1] ) );
+			$this->age( $key, $quiet + 30, $quiet );
+		};
+		$hold( 'MW3-1', 'bt dev 1', 'paused', 106 ); // an hour and 46 minutes ago: amber
+		$hold( 'MW3-2', 'bt dev 1', 'paused', 200 );
+		$hold( 'MW3-4', 'bt dev 3', 'blocked', 18 * 60 ); // 18 hours: grey, and holding 12
+		for ( $i = 5; $i <= 15; $i++ ) {
+			Stories::add( $this->dev1, 'MW3', "Story $i" );
+			$hold( "MW3-$i", 'bt dev 3', 'paused', 20 * 60 );
+		}
 		$html = $page();
-		$this->assertStringContainsString( esc_html( "Who's on what" ), $html );
-		$this->assertMatchesRegularExpression( '#<b class="who"[^>]*>bt dev 2</b>\s*<a href="[^"]*/s/MW3-3/"#', $html );
-		$this->assertMatchesRegularExpression( '/working\s*· held 2h 1[56]m\s*· last active 1[23]m ago/', $html );
+		$this->assertStringContainsString( esc_html( "Who's working" ), $html );
+		$this->assertStringNotContainsString( esc_html( "Who's on what" ), $html );
+		preg_match_all( '#<div class="agent">.*?<div class="holds">\s*(.*?)\s*</div>#s', $html, $cards );
+		$this->assertCount( 3, $cards[0], 'A card per agent, the one working first.' );
+		[ $working, $paused, $cold ] = $cards[0];
+
+		$this->assertStringContainsString( '<span class="dot live" aria-hidden="true"></span><b class="name display"', $working );
+		$this->assertMatchesRegularExpression( '#>bt dev 2</b><span class="state">working, 2h 1[56]m</span>#', $working );
+		$this->assertMatchesRegularExpression( '#<a class="key" href="[^"]*/s/MW3-3/">MW3-3</a> Story 3#', $working );
+		$this->assertSame( 'Holds only this one', $cards[1][0] );
+
+		$this->assertStringContainsString( '<span class="dot idle"', $paused, 'Stopped under a few hours ago.' );
+		$this->assertMatchesRegularExpression( '#>bt dev 1</b><span class="state">paused 1h 4[67]m ago</span>#', $paused );
+		$this->assertMatchesRegularExpression( '#>MW3-1</a> Story 1#', $paused, 'The one it touched last.' );
+		$this->assertSame( 'Also holds 1 more', $cards[1][1] );
+
+		$this->assertStringContainsString( '<span class="dot cold"', $cold );
+		$this->assertMatchesRegularExpression( '#>bt dev 3</b><span class="state">blocked 18h ago</span>#', $cold );
+		$this->assertSame( 'Also holds <span class="heavy">11 more</span>, which keeps them from anyone else', $cards[1][2], 'Red over 10.' );
 		$this->assertStringNotContainsString( 'No agent holds a story', $html );
 	}
 }

@@ -94,14 +94,22 @@ th { color: var(--muted); font-weight: 600; }
                                     border-radius: 7px; padding: 7px 10px; font: inherit; }
 .quickadd input { width: min(420px, 80vw); }
 .quickadd input:focus { outline: 1px solid var(--accent); }
-.team { margin: 12px 0 4px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.team h2 { margin: 0 0 4px; font-size: 15px; }
-.team ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
-.team li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: 13.5px; min-width: 0; max-width: 100%; }
-.team li .who { color: var(--accent2); }
-.team li.off .who { color: var(--muted); }
-.team li .what { overflow-wrap: anywhere; max-width: 36ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 700px) { .team ul { flex-direction: column; } .team li .what { max-width: 100%; white-space: normal; } }
+/* Who's working (DSP-193) */
+.agents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.agent { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; display: grid; gap: 5px; align-content: start; min-width: 0; }
+.agent .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agent .name { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.agent .state { margin-left: auto; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.agent .on { font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.agent .holds { font-size: 12.5px; color: var(--muted); }
+.agent .holds .heavy { color: var(--red); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #3a404b; }
+.dot.live { background: var(--green); box-shadow: 0 0 0 3px #1d3220; animation: livepulse 2.4s ease-in-out infinite; }
+.dot.idle { background: #a07a2c; }
+@keyframes livepulse { 50% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .dot.live { animation: none; } }
+@media (max-width: 960px) { .agents { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .agents { grid-template-columns: minmax(0, 1fr); } }
 .ok { color: var(--green); } .bad { color: var(--red); }
 .columns { display: grid; grid-template-columns: repeat(6, minmax(210px, 1fr)); gap: 12px; margin-top: 14px;
            overflow-x: auto; padding-bottom: 8px; }

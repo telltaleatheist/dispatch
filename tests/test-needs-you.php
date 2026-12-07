@@ -77,7 +77,7 @@ class Test_Needs_You extends Dispatch_TestCase {
 	public function test_the_board_starts_with_what_needs_the_owner_and_the_questions_open() {
 		$html = $this->page( '/p/WWK/' );
 		$this->assertStringContainsString( 'id="needs"', $html );
-		$this->assertLessThan( strpos( $html, 'class="team"' ), strpos( $html, 'id="needs"' ), 'Before who\'s working.' );
+		$this->assertLessThan( strpos( $html, 'id="team-h"' ), strpos( $html, 'id="needs"' ), 'Before who\'s working.' );
 
 		$q = $this->tile( $html, 'questions' );
 		$this->assertStringContainsString( 'class="need hot"', $q );

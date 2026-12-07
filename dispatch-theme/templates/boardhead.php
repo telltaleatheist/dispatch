@@ -142,24 +142,50 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 	</div>
 </div>
 <?php $n = $d['needs']; require __DIR__ . '/needs.php'; // DSP-192 ?>
-<section class="team" aria-label="<?php esc_attr_e( 'Who\'s on what', 'dispatch-theme' ); ?>">
-	<h2 class="display"><?php esc_html_e( 'Who\'s on what', 'dispatch-theme' ); ?></h2>
+<section class="every team" aria-labelledby="team-h">
+	<div class="sh"><h2 class="display" id="team-h"><?php esc_html_e( 'Who\'s working', 'dispatch-theme' ); ?></h2><p class="muted small"><?php esc_html_e( 'Green is working now. A story held but paused still keeps other agents off it.', 'dispatch-theme' ); ?></p></div>
 	<?php if ( ! $b['team'] ) : ?>
 		<p class="muted small"><?php esc_html_e( 'No agent holds a story here right now.', 'dispatch-theme' ); ?></p>
 	<?php else : ?>
-		<ul>
+		<div class="agents">
 			<?php foreach ( $b['team'] as $t ) : ?>
-				<?php $ts = $t['stories'][0]; ?>
-				<li class="<?php echo $t['working_on'] ? 'on' : 'off'; ?>">
-					<b class="who" title="<?php echo esc_attr( (string) $t['user'] ); ?>"><?php echo esc_html( $t['agent'] ); ?></b>
-					<a href="<?php echo esc_url( url( 'story', $ts['key'] ) ); ?>" title="<?php echo esc_attr( $ts['title'] ); ?>"><?php echo esc_html( $ts['key'] ); ?></a>
-					<span class="what"><?php echo esc_html( $ts['title'] ); ?></span>
-					<span class="muted small"><?php echo esc_html( $t['working_on'] ? __( 'working', 'dispatch-theme' ) : strtolower( status_label( $ts['status'] ) ) ); ?><?php if ( count( $t['stories'] ) > 1 ) : ?> · <?php /* translators: %d: how many more stories the agent holds */ printf( esc_html__( '%d more held', 'dispatch-theme' ), (int) count( $t['stories'] ) - 1 ); ?><?php endif; ?>
-						· <?php /* translators: %s: how long it has held the story */ echo esc_html( sprintf( __( 'held %s', 'dispatch-theme' ), minutes( $t['held_minutes'] ) ) ); ?>
-						· <?php /* translators: %s: how long ago it was last active, like 5m ago */ echo esc_html( sprintf( __( 'last active %s', 'dispatch-theme' ), null === $t['quiet_minutes'] ? __( 'unknown', 'dispatch-theme' ) : ( $t['quiet_minutes'] < 1 ? __( 'just now', 'dispatch-theme' ) : sprintf( /* translators: %s: a time, like 5m */ __( '%s ago', 'dispatch-theme' ), minutes( $t['quiet_minutes'] ) ) ) ) ); ?></span>
-				</li>
+				<?php
+				$ts    = $t['stories'][0];
+				$quiet = $t['quiet_minutes'];
+				// Green while it works; amber when it stopped under AGENT_IDLE_MINUTES ago; grey after that, or never seen.
+				$dot = $t['working_on'] ? 'live' : ( null !== $quiet && $quiet < AGENT_IDLE_MINUTES ? 'idle' : 'cold' );
+				if ( $t['working_on'] ) {
+					/* translators: %s: how long it has held the story, like 1h 5m */
+					$state = sprintf( __( 'working, %s', 'dispatch-theme' ), minutes( $t['held_minutes'] ) );
+				} elseif ( null === $quiet ) {
+					$state = strtolower( status_label( $ts['status'] ) );
+				} else {
+					/* translators: 1: what the story is now, like paused or blocked; 2: how long ago, like 1h 46m */
+					$state = sprintf( __( '%1$s %2$s ago', 'dispatch-theme' ), strtolower( status_label( $ts['status'] ) ), minutes( $quiet ) );
+				}
+				$more = count( $t['stories'] ) - 1;
+				?>
+				<div class="agent">
+					<div class="top"><span class="dot <?php echo esc_attr( $dot ); ?>" aria-hidden="true"></span><b class="name display" title="<?php echo esc_attr( (string) $t['user'] ); ?>"><?php echo esc_html( $t['agent'] ); ?></b><span class="state"><?php echo esc_html( $state ); ?></span></div>
+					<div class="on"><a class="key" href="<?php echo esc_url( url( 'story', $ts['key'] ) ); ?>"><?php echo esc_html( $ts['key'] ); ?></a> <?php echo esc_html( $ts['title'] ); ?></div>
+					<div class="holds">
+						<?php if ( ! $more ) : ?>
+							<?php esc_html_e( 'Holds only this one', 'dispatch-theme' ); ?>
+						<?php elseif ( $more > AGENT_HEAVY ) : ?>
+							<?php
+							/* translators: %s: how many more stories the agent holds */
+							echo wp_kses( sprintf( __( 'Also holds <span class="heavy">%s more</span>, which keeps them from anyone else', 'dispatch-theme' ), number_format_i18n( $more ) ), INLINE );
+							?>
+						<?php else : ?>
+							<?php
+							/* translators: %s: how many more stories the agent holds */
+							echo esc_html( sprintf( __( 'Also holds %s more', 'dispatch-theme' ), number_format_i18n( $more ) ) );
+							?>
+						<?php endif; ?>
+					</div>
+				</div>
 			<?php endforeach; ?>
-		</ul>
+		</div>
 	<?php endif; ?>
 </section>
 <nav class="viewtoggle" aria-label="<?php esc_attr_e( 'What the board shows', 'dispatch-theme' ); ?>">

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T01:20:55+00:00\n"
+"POT-Creation-Date: 2026-12-07T01:26:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: dispatch-theme\n"
@@ -586,24 +586,24 @@ msgid "Every story is done."
 msgstr ""
 
 #. translators: %s: how many finished cards have no points
-#: functions.php:1248
+#: functions.php:1252
 #, php-format
 msgid "%s finished card has no points"
 msgid_plural "%s finished cards have no points"
 msgstr[0] ""
 msgstr[1] ""
 
-#: functions.php:1307
-#: functions.php:1343
+#: functions.php:1311
+#: functions.php:1347
 msgid "Not in an epic yet"
 msgstr ""
 
-#: functions.php:1345
+#: functions.php:1349
 msgid "Stories from before every story had to be in an epic. Their lead puts each one in the epic it belongs to."
 msgstr ""
 
 #. translators: 1: a story's key, 2: its type, like bug
-#: functions.php:1351
+#: functions.php:1355
 #, php-format
 msgid "%1$s is a %2$s, not an epic, so it has no board. Its page is at /s/%1$s/."
 msgstr ""
@@ -866,62 +866,55 @@ msgstr ""
 msgid "Added <a href=\"%1$s\">%2$s</a>"
 msgstr ""
 
-#: templates/boardhead.php:145
 #: templates/boardhead.php:146
-msgid "Who's on what"
+msgid "Who's working"
+msgstr ""
+
+#: templates/boardhead.php:146
+msgid "Green is working now. A story held but paused still keeps other agents off it."
 msgstr ""
 
 #: templates/boardhead.php:148
 msgid "No agent holds a story here right now."
 msgstr ""
 
-#: templates/boardhead.php:157
-msgid "working"
-msgstr ""
-
-#. translators: %d: how many more stories the agent holds
-#: templates/boardhead.php:157
-#, php-format
-msgid "%d more held"
-msgstr ""
-
-#. translators: %s: how long it has held the story
-#: templates/boardhead.php:158
-#, php-format
-msgid "held %s"
-msgstr ""
-
-#. translators: %s: how long ago it was last active, like 5m ago
+#. translators: %s: how long it has held the story, like 1h 5m
 #: templates/boardhead.php:159
 #, php-format
-msgid "last active %s"
+msgid "working, %s"
 msgstr ""
 
-#. translators: %s: how long ago it was last active, like 5m ago
-#: templates/boardhead.php:159
-msgid "unknown"
-msgstr ""
-
-#. translators: %s: how long ago it was last active, like 5m ago
-#: templates/boardhead.php:159
-msgid "just now"
-msgstr ""
-
-#. translators: %s: a time, like 5m
-#: templates/boardhead.php:159
+#. translators: 1: what the story is now, like paused or blocked; 2: how long ago, like 1h 46m
+#: templates/boardhead.php:164
 #, php-format
-msgid "%s ago"
+msgid "%1$s %2$s ago"
 msgstr ""
 
-#: templates/boardhead.php:165
+#: templates/boardhead.php:173
+msgid "Holds only this one"
+msgstr ""
+
+#. translators: %s: how many more stories the agent holds
+#: templates/boardhead.php:177
+#, php-format
+msgid "Also holds <span class=\"heavy\">%s more</span>, which keeps them from anyone else"
+msgstr ""
+
+#. translators: %s: how many more stories the agent holds
+#: templates/boardhead.php:182
+#, php-format
+msgid "Also holds %s more"
+msgstr ""
+
+#: templates/boardhead.php:191
 msgid "What the board shows"
 msgstr ""
 
-#: templates/boardhead.php:166
+#: templates/boardhead.php:192
 msgid "Epics"
 msgstr ""
 
-#: templates/boardhead.php:166
+#: templates/boardhead.php:192
 msgid "All stories"
 msgstr ""
 
