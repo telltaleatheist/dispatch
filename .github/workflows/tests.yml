@@ -1,5 +1,5 @@
-# Every push and pull request: the privacy check, the Python suites (the hook, plan-window, the watcher, the check
-# itself), the PHPUnit suite against a MariaDB service (the same script bin/test runs in its container), and
+# Every push and pull request: the privacy check, the Python suites (the hook, plan-window, the watcher, the check,
+# the deploy scripts), the PHPUnit suite against a MariaDB service (the same script bin/test runs in its container), and
 # WordPress's Plugin Check on the plugin, with the runtime checks that need a running WordPress.
 name: Tests
 on:
@@ -22,7 +22,7 @@ jobs:
         run: bin/check-public
       - name: Python suites
         run: |
-          for suite in hook plan watch public; do python3 -m unittest discover -s "tests/$suite" -v; done
+          for suite in hook plan watch public deploy; do python3 -m unittest discover -s "tests/$suite" -v; done
   phpunit:
     runs-on: ubuntu-24.04
     services:

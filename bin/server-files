@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Fills in the server's files in server/ for one site and writes them to a new folder, laid out by where each goes:
+#   bin/server-files <folder>
+# The settings come from deploy.env or the environment (server/deploy.env.example). It only writes the folder;
+# docs/hosting.md has the steps that put each file in place, most of them as root.
+#   <folder>/site-root/robots.txt, .htaccess    the WordPress folder
+#   <folder>/nginx/hardening.conf               included in the site's server blocks
+#   <folder>/fail2ban/jail.d/wordpress-dispatch.local, filter.d/dispatch-wordpress.conf
+#   <folder>/cron.d/dispatch                    /etc/cron.d/
+#   <folder>/bin/dispatch-db-backup             where DISPATCH_BACKUP_SCRIPT says
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. bin/lib/deploy-env.sh
+load_deploy_env
+
+OUT="${1:-}"
+[ -n "$OUT" ] || { sed -n '2,10p' "$0"; exit 2; }
+if [ -e "$OUT" ] && [ -n "$(ls -A "$OUT")" ]; then
+	echo "$OUT isn't empty: give a new folder." >&2
+	exit 2
+fi
+: "${DISPATCH_WP:=/usr/local/bin/wp}"
+: "${DISPATCH_FAIL2BAN_FILTER:=dispatch-wordpress}"
+: "${DISPATCH_FAIL2BAN_ACTION:=iptables-multiport[name=dispatch, port=\"http,https\"]}"
+: "${DISPATCH_FAIL2BAN_IGNOREIP:=127.0.0.1/8 ::1}"
+missing=()
+for name in DISPATCH_SITE_ROOT DISPATCH_USER DISPATCH_BACKUPS DISPATCH_BACKUP_SCRIPT DISPATCH_ACCESS_LOG DISPATCH_WP \
+	DISPATCH_FAIL2BAN_FILTER DISPATCH_FAIL2BAN_ACTION DISPATCH_FAIL2BAN_IGNOREIP; do
+	val="${!name:-}"
+	if [ -z "$val" ]; then missing+=("$name"); continue; fi
+	[[ "$val" != *$'\n'* ]] || { echo "$name has more than one line." >&2; exit 2; }
+	export "$name"
+done
+if [ ${#missing[@]} -gt 0 ]; then
+	echo "Set ${missing[*]} in deploy.env or the environment (server/deploy.env.example)." >&2
+	exit 2
+fi
+
+# fill <template> <dest> [mode]: every {{DISPATCH_NAME}} replaced by that setting; a name with no setting stops it.
+fill() {
+	mkdir -p "$(dirname "$OUT/$2")"
+	perl -pe 's/\{\{(DISPATCH_[A-Z0-9_]+)\}\}/exists $ENV{$1} ? $ENV{$1} : die "server\/$ARGV: no setting for $1\n"/ge' \
+		"server/$1" > "$OUT/$2"
+	chmod "${3:-644}" "$OUT/$2"
+}
+fill robots.txt site-root/robots.txt
+fill htaccess site-root/.htaccess
+fill nginx/hardening.conf nginx/hardening.conf
+fill fail2ban/wordpress-dispatch.local fail2ban/jail.d/wordpress-dispatch.local
+fill fail2ban/dispatch-wordpress.conf fail2ban/filter.d/dispatch-wordpress.conf
+fill cron.d/dispatch cron.d/dispatch
+fill backup/dispatch-db-backup bin/dispatch-db-backup 755
+echo "$OUT"

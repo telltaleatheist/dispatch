@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Puts one commit of this repo on a live Dispatch site over ssh, then checks the site from outside (docs/hosting.md):
+#   bin/deploy [<commit or tag>]     HEAD when left out; it must be on origin's main branch
+# The site's settings come from deploy.env or the environment (server/deploy.env.example): DISPATCH_DOMAIN,
+# DISPATCH_SSH (logs in as the site's user) and DISPATCH_SITE_ROOT are needed; DISPATCH_ROOT_SSH, to reload nginx,
+# and DISPATCH_INSTALLERS (with DISPATCH_SIGN_IDENTITY and DISPATCH_NOTARY_PROFILE for a Mac build) are optional.
+# From a checkout kept at that commit (bin/deploy-checkout) it:
+# - builds the setup programs DISPATCH_INSTALLERS names for the site (bin/build-installer), which go with the plugin;
+# - copies dispatch/ to wp-content/plugins/dispatch/, dispatch-meaning/ (when the commit has it) to
+#   wp-content/plugins/dispatch-meaning/ and dispatch-theme/ to wp-content/themes/dispatch-theme/ with rsync, each
+#   folder alone, deleting files no longer in the repo; a link is sent as the file it points to;
+# - checks every file arrived intact, switches the site to the dispatch-theme theme if another is active, and checks
+#   the server accepts each installer it built;
+# - reloads nginx (its open_file_cache can otherwise serve old files for a while) and runs bin/check-site.
+# The plugin keeps the site private (its Private site setting). A commit from before that setting carries the lockdown
+# mu-plugin, which then goes to wp-content/mu-plugins/; one with neither is refused unless the server has a lockdown
+# file of its own, so the site is never open.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. bin/lib/deploy-env.sh
+load_deploy_env
+# Some servers' shells print this on every non-interactive login; keep it out of the output.
+exec > >(grep --line-buffered -v 'line editing not enabled') 2>&1
+
+need() { [ -n "${!1:-}" ] || { echo "Set $1 in deploy.env or the environment (server/deploy.env.example)."; exit 2; }; }
+need DISPATCH_DOMAIN
+need DISPATCH_SSH
+need DISPATCH_SITE_ROOT
+[[ "$DISPATCH_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "DISPATCH_DOMAIN must be a plain domain (got: '$DISPATCH_DOMAIN')."; exit 2; }
+HOST="$DISPATCH_SSH"
+ROOT="${DISPATCH_SITE_ROOT%/}"
+WP="$ROOT/wp-content"
+DOMAIN="$DISPATCH_DOMAIN"
+INSTALLERS="${DISPATCH_INSTALLERS-windows}"
+for p in $INSTALLERS; do
+	[ "$p" = windows ] || [ "$p" = mac ] || { echo "DISPATCH_INSTALLERS takes windows and mac (got: '$p')."; exit 2; }
+done
+
+REF="${1:-HEAD}"
+PUB="$(bin/deploy-checkout "$REF")"
+echo "Deploying $REF ($(git -C "$PUB" rev-parse --short HEAD)) to $DOMAIN"
+# The theme goes last, so the switch to it follows at once.
+PARTS=( "$PUB/dispatch/:$WP/plugins/dispatch/" )
+LOCKDOWN="$PUB/dispatch/mu-plugins/dispatch-lockdown.php"
+if [ -f "$LOCKDOWN" ]; then
+	PARTS+=( "$LOCKDOWN:$WP/mu-plugins/dispatch-lockdown.php" )
+elif [ ! -f "$PUB/dispatch/src/PrivateSite.php" ] && ! ssh "$HOST" "test -f '$WP/mu-plugins/dispatch-lockdown.php'"; then
+	echo "This commit keeps the site private neither way (no Private site setting, no lockdown mu-plugin), and the server has no lockdown: deploying it would open the site."
+	exit 1
+fi
+# What Dispatch Meaning Search installs (llama.cpp, the model) is outside the plugin's folder, so the copy never touches it.
+if [ -f "$PUB/dispatch-meaning/dispatch-meaning.php" ]; then
+	PARTS+=( "$PUB/dispatch-meaning/:$WP/plugins/dispatch-meaning/" )
+fi
+PARTS+=( "$PUB/dispatch-theme/:$WP/themes/dispatch-theme/" )
+
+for p in $INSTALLERS; do
+	(cd "$PUB" && bin/build-installer "$p" "https://$DOMAIN")
+done
+for part in "${PARTS[@]}"; do
+	src="${part%%:*}"; dest="${part#*:}"
+	# A folder is copied whole, deleting what is gone; the mu-plugin is one file beside others', so nothing is deleted.
+	if [ -d "$src" ]; then del=(--delete); else del=(); fi
+	COPYFILE_DISABLE=1 rsync -a --copy-links ${del[@]+"${del[@]}"} --exclude=.DS_Store "$src" "$HOST:$dest"
+	# A checksum pass that finds nothing to send means every file matches byte for byte.
+	left="$(COPYFILE_DISABLE=1 rsync -anc --copy-links ${del[@]+"${del[@]}"} --exclude=.DS_Store --out-format='%n' "$src" "$HOST:$dest")"
+	if [ -n "$left" ]; then echo "These files in $src differ on the server after copying:"; echo "$left"; exit 1; fi
+	echo "$src: every file matches."
+done
+active="$(ssh "$HOST" "cd '$ROOT' && wp theme list --status=active --field=name")"
+if [ "$active" != dispatch-theme ]; then
+	ssh "$HOST" "cd '$ROOT' && wp theme activate dispatch-theme"
+	active="$(ssh "$HOST" "cd '$ROOT' && wp theme list --status=active --field=name")"
+	[ "$active" = dispatch-theme ] || { echo "The active theme is '$active', not dispatch-theme."; exit 1; }
+fi
+echo "The active theme is dispatch-theme."
+# The server sends a built installer only when it was built for it from the steps it fills in now.
+for p in $INSTALLERS; do
+	accepted="$(ssh "$HOST" "cd '$ROOT' && wp eval 'Dispatch\\Installer::built(\"$p\"); echo \"accepted\";'" 2>&1 || true)"
+	if grep -qx accepted <<<"$accepted"; then
+		echo "The server accepts the $p installer build."
+	else
+		echo "The server refuses the $p installer build:"; echo "$accepted"; exit 1
+	fi
+done
+if [ -n "${DISPATCH_ROOT_SSH:-}" ]; then
+	ssh "$DISPATCH_ROOT_SSH" 'systemctl reload nginx'
+else
+	echo "DISPATCH_ROOT_SSH isn't set: reload nginx yourself if it serves the site, or it may serve old files for a while."
+fi
+# Without the mail checks, which depend on the server's mail setup: run bin/check-site with DISPATCH_SSH for those.
+env -u DISPATCH_SSH DISPATCH_URL="https://$DOMAIN" "$PUB/bin/check-site"

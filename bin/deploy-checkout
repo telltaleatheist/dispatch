@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Puts a checkout kept only for deploying at one commit of this repo, and prints the checkout's path:
+#   bin/deploy-checkout <commit or tag>
+#   DISPATCH_DEPLOY_CHECKOUT   where the checkout is kept (default ~/.cache/dispatch-deploy/dispatch); made on first use
+# The commit must be on origin's main branch (fetched first), so a site only runs code that is pushed and on main. A
+# file changed in the checkout stops it. Ignored files stay between deploys (the installers bin/build-installer makes
+# in dispatch/installers/.build), so an unchanged Mac installer isn't notarized again.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+TOP="$(pwd)"
+REF="${1:-}"
+[ -n "$REF" ] || { sed -n '2,4p' "$0" >&2; exit 2; }
+COMMIT="$(git rev-parse -q --verify "$REF^{commit}")" || { echo "$REF isn't a commit or tag here." >&2; exit 1; }
+
+git fetch -q origin '+refs/heads/main:refs/remotes/origin/main'
+if ! git merge-base --is-ancestor "$COMMIT" origin/main; then
+	echo "$REF ($COMMIT) isn't on origin's main branch: push it to main first, or deploy a commit that is." >&2
+	exit 1
+fi
+
+CHECKOUT="${DISPATCH_DEPLOY_CHECKOUT:-$HOME/.cache/dispatch-deploy/dispatch}"
+if [ ! -d "$CHECKOUT/.git" ]; then
+	mkdir -p "$(dirname "$CHECKOUT")"
+	git clone -q "$TOP" "$CHECKOUT" >&2
+fi
+if [ -n "$(git -C "$CHECKOUT" status --porcelain)" ]; then
+	echo "$CHECKOUT has changes of its own; it is only for deploying. Look at them (git -C $CHECKOUT status), then discard them." >&2
+	exit 1
+fi
+# Straight from this repo, so the checkout needs no access of its own to the remote.
+git -C "$CHECKOUT" fetch -q "$TOP" '+refs/remotes/origin/main:refs/remotes/deploy/main'
+git -C "$CHECKOUT" checkout -q --detach "$COMMIT"
+[ "$(git -C "$CHECKOUT" rev-parse HEAD)" = "$COMMIT" ] || { echo "$CHECKOUT isn't at $COMMIT after checking it out." >&2; exit 1; }
+echo "$CHECKOUT"

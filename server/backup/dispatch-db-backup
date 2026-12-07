@@ -1,0 +1,17 @@
+#!/bin/sh
+# Dispatch: a nightly dump of the site's database, kept 14 days.
+# Usage: dispatch-db-backup <site root> <backup folder>
+# Goes where DISPATCH_BACKUP_SCRIPT says, run by the site's user from server/cron.d/dispatch (docs/hosting.md).
+set -eu
+ROOT="$1"; DEST="$2"
+mkdir -p "$DEST"; chmod 700 "$DEST"
+OUT="$DEST/dispatch-db-$(date +%Y-%m-%d).sql.gz"
+cd "$ROOT"
+/usr/local/bin/wp db export - --quiet | gzip -9 > "$OUT.part"
+# A dump that doesn't end with MariaDB's completion line is cut short: keep yesterday's instead.
+if gzip -dc "$OUT.part" | tail -1 | grep -q '^-- Dump completed'; then
+	mv "$OUT.part" "$OUT"; chmod 600 "$OUT"
+else
+	rm -f "$OUT.part"; logger -t dispatch "database dump incomplete"; exit 1
+fi
+find "$DEST" -name 'dispatch-db-*.sql.gz' -mtime +14 -delete

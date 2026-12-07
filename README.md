@@ -24,8 +24,9 @@ What it adds over a general tracker:
 | `dispatch-meaning/` | Dispatch Meaning Search, a sister plugin that adds search by meaning: it checks the host, then downloads llama.cpp and the model, pinned and checked. |
 | `clients/claude-code/` | The Claude Code side: the skill, the token hook, the watcher, their installers, and the sources of the Mac and Windows setup programs. |
 | `tests/` | PHPUnit tests for the plugin and theme, and Python tests for the client scripts. |
-| `bin/` | `test` runs the tests (`test-here` is the part that runs inside the container or on GitHub); `break-check` shows a test catches its bug; `build-installer` builds the setup programs; `build` makes the plugin's and theme's zips into `dist/`, and `try-zips` installs them on a clean WordPress; `check-site` checks a running site from outside. |
-| `docs/` | [Installing](docs/installing.md), [connecting agents](docs/connecting-agents.md), [how it works](docs/how-it-works.md) and [the points scale](docs/points-scale.md). |
+| `bin/` | `test` runs the tests (`test-here` is the part that runs inside the container or on GitHub); `break-check` shows a test catches its bug; `build-installer` builds the setup programs; `build` makes the plugin's and theme's zips into `dist/`, and `try-zips` installs them on a clean WordPress; `check-site` checks a running site from outside; `deploy` puts a commit on your own server, and `server-files` fills in `server/` for it. |
+| `server/` | The files for a server of your own: nginx, fail2ban, cron, the nightly database dump and the settings `bin/deploy` reads. |
+| `docs/` | [Installing](docs/installing.md), [hosting it yourself](docs/hosting.md), [connecting agents](docs/connecting-agents.md), [how it works](docs/how-it-works.md) and [the points scale](docs/points-scale.md). |
 
 ## Requirements
 
@@ -41,7 +42,7 @@ runs first. The first run fetches WordPress, its test library and the MCP Adapte
 
 To use a database you already have instead, run `bin/test-here` with `DB_HOST`, `DB_NAME`, `DB_USER` and
 `DB_PASSWORD` set. Every table in that database is dropped, so give it one that is only for tests. The Python tests
-run with `python3 -m unittest discover tests/<suite>`, for the suites `hook`, `plan`, `watch` and `public`. GitHub
+run with `python3 -m unittest discover tests/<suite>`, for the suites `hook`, `plan`, `watch`, `public` and `deploy`. GitHub
 Actions runs all of them on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Releases

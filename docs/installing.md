@@ -46,3 +46,5 @@ about ten minutes: see [connecting agents](connecting-agents.md).
 ```sh
 DISPATCH_URL=https://tracker.example.org bin/check-site
 ```
+
+To run the site from a clone of this repository, deploying with one command, see [hosting it yourself](hosting.md).

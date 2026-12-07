@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks a running Dispatch site from the outside, as a visitor with no login would see it.
 # Usage: DISPATCH_URL=https://example.org [DISPATCH_SSH=server] bin/check-site
-# With DISPATCH_SSH (the server's ssh host, as the site's normal user), it also checks that mail still goes.
+# With DISPATCH_SSH (the server's ssh host, as the site's normal user), it also checks that mail still goes, reading
+# the site's settings in DISPATCH_SITE_ROOT (Hestia's ~/web/<domain>/public_html when unset).
 # Exits 1 if any check fails. Small requests only (the server's bandwidth is metered).
 set -u
 URL="${DISPATCH_URL:?set DISPATCH_URL to the site, e.g. https://example.org}"
@@ -154,7 +155,7 @@ s=$(curl -s -o /dev/null -w '%{http_code}' -A "$claude" "$URL/wp-json/dispatch/v
 # the server signs with; the mail server's name matches the address's reverse DNS; and Gmail takes a sender and a
 # recipient from the server (the session quits before any message, so nothing is sent).
 if [ -n "${DISPATCH_SSH:-}" ]; then
-	from=$(ssh "$DISPATCH_SSH" "cd ~/web/$HOST/public_html && wp option get dispatch_mail_from" 2>/dev/null | tr -d '\r' | tail -1)
+	from=$(ssh "$DISPATCH_SSH" "cd ${DISPATCH_SITE_ROOT:-~/web/$HOST/public_html} && wp option get dispatch_mail_from" 2>/dev/null | tr -d '\r' | tail -1)
 	ip=$(dig +short A "$HOST" | tail -1)
 	if [[ "$from" == *@*.* ]]; then
 		pass "the site sends from its own address"

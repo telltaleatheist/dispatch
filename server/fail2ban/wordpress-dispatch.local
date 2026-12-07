@@ -1,0 +1,11 @@
+# Dispatch: 6 failed logins in 10 minutes bans the address from the web ports for a day. Goes in
+# /etc/fail2ban/jail.d/, filled in by bin/server-files (docs/hosting.md).
+[wordpress-dispatch]
+enabled  = true
+filter   = {{DISPATCH_FAIL2BAN_FILTER}}
+action   = {{DISPATCH_FAIL2BAN_ACTION}}
+logpath  = {{DISPATCH_ACCESS_LOG}}
+maxretry = 6
+findtime = 600
+bantime  = 86400
+ignoreip = {{DISPATCH_FAIL2BAN_IGNOREIP}}

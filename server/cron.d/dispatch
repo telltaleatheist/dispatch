@@ -1,0 +1,5 @@
+# Dispatch: runs WordPress's due scheduled events every 5 minutes (wp-config sets DISABLE_WP_CRON, so visits never
+# do), and dumps the database nightly at 3:20 AM server time, kept 14 days. Goes in /etc/cron.d/, filled in by
+# bin/server-files (docs/hosting.md).
+*/5 * * * * {{DISPATCH_USER}} cd {{DISPATCH_SITE_ROOT}} && {{DISPATCH_WP}} cron event run --due-now --quiet >/dev/null 2>&1 || logger -t dispatch "wp cron failed"
+20 3 * * * {{DISPATCH_USER}} {{DISPATCH_BACKUP_SCRIPT}} {{DISPATCH_SITE_ROOT}} {{DISPATCH_BACKUPS}} || logger -t dispatch "database backup failed"
