@@ -15,15 +15,24 @@ use Dispatch\Workflow;
  * the work (review; off by default, so the agent that did a story closes it and it is marked self-reviewed; stored as
  * its opposite, one_agent, DSP-51 and DSP-127), and its standing epic for small fixes (DSP-71).
  *
- * Who sees a project (DSP-59): a shared project is seen by everyone with a Dispatch role; a private one only by the
- * people on its members list, and by the owner (dispatch_manage), who sees everything. A person's agents use that
- * person's key, so they see exactly what the person sees. It is enforced here, in row(): every service finds its
+ * Who sees a project (DSP-59): a private one only the people on its members list (its maker always is); a shared one
+ * them and its maker's friends too, read only (DSP-230, decision 611; before, every Dispatch user); the owner
+ * (dispatch_manage) sees everything. A person's agents use that person's key, so they see exactly what the person
+ * sees. A friend's write is refused in row(), as read_only, once the call has asked to write (Actor::must). It is enforced here, in row(): every service finds its
  * project (and Stories::row a story's project) through it, and a project the actor can't see gets the same "no
  * project" refusal as a key that doesn't exist, so nothing says it is there.
  */
 final class Projects {
 
 	const STATUSES = array( 'active', 'paused', 'archived' );
+
+	/** Who sees a shared project (DSP-230): 'friends' (the default) or 'everyone' with a Dispatch role, as before. */
+	const SHARED_WITH = 'dispatch_shared_with';
+
+	/** Whether this site shows shared projects to every Dispatch user (Settings → General), for a team that wants that. */
+	public static function shared_with_everyone(): bool {
+		return 'everyone' === get_option( self::SHARED_WITH, 'friends' );
+	}
 
 	/**
 	 * Every story belongs to an epic (owner, 2026-12-01; DSP-71), so every project has one standing epic for bugs and
@@ -100,9 +109,15 @@ final class Projects {
 			$counts[ (int) $c['project_id'] ][ $c['status'] ] = (int) $c['n'];
 		}
 		return array_map(
-			fn( $row ) => self::shape( $row ) + array( 'counts' => array_merge( Workflow::zero_counts(), $counts[ (int) $row['id'] ] ?? array() ) ),
+			fn( $row ) => self::shape( $row ) + array( 'counts' => array_merge( Workflow::zero_counts(), $counts[ (int) $row['id'] ] ?? array() ) ) + self::friend_mark( $actor, $row ),
 			$all ? self::visible_rows( $actor ) : array_values( array_filter( self::visible_rows( $actor ), fn( $r ) => self::is_mine( $actor, $r ) ) )
 		);
+	}
+
+	/** A friend's shared project says whose it is and that it is read only (DSP-230); the actor's own say nothing. */
+	public static function friend_mark( Actor $actor, array $row ): array {
+		$whose = self::friend_only( $actor, $row );
+		return null === $whose ? array() : array( 'friend' => $whose, 'read_only' => true );
 	}
 
 	/** Other people's private projects the owner can open but that aren't in their lists (DSP-116): none for anyone else. */
@@ -111,25 +126,47 @@ final class Projects {
 		return array_values( array_filter( self::list( $actor, true ), fn( $p ) => ! in_array( $p['key'], $mine, true ) ) );
 	}
 
-	/** Whether a project is the actor's own: shared, or with them on its list (its maker always is). */
+	/** Whether a project is in the actor's own list: shared (seen as theirs, or a friend's), or with them on its list. */
 	private static function is_mine( Actor $actor, array $row ): bool {
-		return ! (int) $row['private'] || null !== Db::value( 'SELECT user_id FROM {project_members} WHERE project_id = %d AND user_id = %d', $row['id'], $actor->user_id );
+		return ! (int) $row['private'] || self::on_it( $actor, $row );
 	}
 
-	/** The projects this actor can see, by key: all for the owner; otherwise the shared ones and those they are on. */
+	/** The projects this actor can see, by key: all for the owner; otherwise theirs, those they are on and their friends' shared ones. */
 	public static function visible_rows( Actor $actor ): array {
 		if ( $actor->is_owner() ) {
 			return Db::rows( 'SELECT * FROM {projects} ORDER BY pkey' );
 		}
-		return Db::rows( 'SELECT p.* FROM {projects} p WHERE p.private = 0 OR EXISTS (SELECT 1 FROM {project_members} m WHERE m.project_id = p.id AND m.user_id = %d) ORDER BY p.pkey', $actor->user_id );
+		if ( self::shared_with_everyone() ) {
+			return Db::rows( 'SELECT p.* FROM {projects} p WHERE p.private = 0 OR p.created_by_user = %d OR EXISTS (SELECT 1 FROM {project_members} m WHERE m.project_id = p.id AND m.user_id = %d) ORDER BY p.pkey', $actor->user_id, $actor->user_id );
+		}
+		$friends = Friends::ids( $actor->user_id );
+		$in      = $friends ? ' OR ( p.private = 0 AND p.created_by_user IN (' . implode( ',', array_fill( 0, count( $friends ), '%d' ) ) . ') )' : '';
+		return Db::rows( 'SELECT p.* FROM {projects} p WHERE p.created_by_user = %d OR EXISTS (SELECT 1 FROM {project_members} m WHERE m.project_id = p.id AND m.user_id = %d)' . $in . ' ORDER BY p.pkey', $actor->user_id, $actor->user_id, ...$friends );
 	}
 
-	/** Whether the actor sees this project: a shared one, one they are a member of, or any, for the owner. */
+	/** Whether the actor sees this project: theirs, one they are on, a friend's shared one, or any, for the owner. */
 	public static function can_see( Actor $actor, array $row ): bool {
-		if ( ! (int) $row['private'] || $actor->is_owner() ) {
+		if ( $actor->is_owner() || ( ! (int) $row['private'] && self::shared_with_everyone() ) || self::on_it( $actor, $row ) ) {
 			return true;
 		}
-		return null !== Db::value( 'SELECT user_id FROM {project_members} WHERE project_id = %d AND user_id = %d', $row['id'], $actor->user_id );
+		return ! (int) $row['private'] && Friends::are( $actor->user_id, (int) ( $row['created_by_user'] ?? 0 ) );
+	}
+
+	/** Whether the actor made the project or is on its list. */
+	private static function on_it( Actor $actor, array $row ): bool {
+		return (int) ( $row['created_by_user'] ?? 0 ) === $actor->user_id
+			|| null !== Db::value( 'SELECT user_id FROM {project_members} WHERE project_id = %d AND user_id = %d', $row['id'], $actor->user_id );
+	}
+
+	/**
+	 * The name of the friend whose shared project this is, when the actor sees it only as their friend (DSP-230): read
+	 * only. Null when it is the actor's own, they are on it, or they are the owner.
+	 */
+	public static function friend_only( Actor $actor, array $row ): ?string {
+		if ( $actor->is_owner() || self::shared_with_everyone() || self::on_it( $actor, $row ) || ! self::can_see( $actor, $row ) ) {
+			return null;
+		}
+		return Stories::user_name( (int) $row['created_by_user'] );
 	}
 
 	/**
@@ -468,6 +505,9 @@ final class Projects {
 			$have = $keys ? 'Projects: ' . implode( ', ', $keys ) . '.' : 'There are no projects yet.';
 			throw new Error( 'not_found', "There's no project $key. $have", 404 );
 		}
+		if ( $actor->writing && null !== ( $whose = self::friend_only( $actor, $row ) ) ) {
+			throw new Error( 'read_only', "$key is $whose's, shared with you as a friend: you can read it, not change it.", 403 );
+		}
 		return $row;
 	}
 
@@ -489,7 +529,7 @@ final class Projects {
 			'lead'        => (string) ( $row['lead'] ?? '' ),
 			// Who owns it: the person who made it. They (and the site's owner) do its owner-or-lead actions.
 			'owner'       => Stories::user_name( (int) $row['created_by_user'] ),
-			// Private: only its members (and the owner) see it; shared: everyone with a Dispatch role does (DSP-59).
+			// Private: only its members (and the owner) see it; shared: its maker's friends too, read only (DSP-230).
 			'private'     => (bool) $row['private'],
 			'members'     => self::members( (int) $row['id'] ),
 			// The standing epic for bugs and small things (DSP-71): where a bug triaged without an epic goes.

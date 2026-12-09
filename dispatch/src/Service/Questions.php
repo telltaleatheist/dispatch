@@ -277,7 +277,7 @@ final class Questions {
 		$actor->must( Roles::READ, 'see questions' );
 		$q = self::row( $id );
 		// A question in a project the actor can't see is no question to them (DSP-59).
-		if ( ! Projects::can_see( $actor, array( 'id' => $q['project_id'], 'private' => $q['private'] ) ) ) {
+		if ( ! Projects::can_see( $actor, array( 'id' => $q['project_id'], 'private' => $q['private'], 'created_by_user' => $q['project_maker'] ) ) ) {
 			throw new Error( 'not_found', "There's no question $id.", 404 );
 		}
 		return self::with_stories( array( self::shape( $q ) ) )[0];
@@ -330,7 +330,7 @@ final class Questions {
 	}
 
 	private static function row( int $id ): array {
-		$q = Db::row( 'SELECT q.*, p.pkey, p.private, s.number, s.title AS story_title FROM {questions} q JOIN {projects} p ON p.id = q.project_id JOIN {stories} s ON s.id = q.story_id WHERE q.id = %d', $id );
+		$q = Db::row( 'SELECT q.*, p.pkey, p.private, p.created_by_user AS project_maker, s.number, s.title AS story_title FROM {questions} q JOIN {projects} p ON p.id = q.project_id JOIN {stories} s ON s.id = q.story_id WHERE q.id = %d', $id );
 		if ( ! $q ) {
 			throw new Error( 'not_found', "There's no question $id.", 404 );
 		}

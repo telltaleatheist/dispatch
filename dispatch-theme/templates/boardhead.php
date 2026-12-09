@@ -13,6 +13,8 @@ $sh_done    = isset( $_GET['sharing_done'] ) ? sanitize_text_field( wp_unslash( 
 $sh_error   = isset( $_GET['sharing_error'] ) ? sanitize_text_field( wp_unslash( $_GET['sharing_error'] ) ) : '';
 // The owner is left out of the names: the line already ends "and the owner" (DSP-92).
 $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn( $m ) => ! $m['owner'] ) );
+// A friend's shared project (DSP-230): read only, so it says whose it is and offers nothing to change.
+$friend_of  = \Dispatch\Service\Projects::friend_only( \Dispatch\Actor::current(), \Dispatch\Service\Projects::row( \Dispatch\Actor::current(), $p['key'] ) );
 ?>
 <nav class="crumbs" aria-label="<?php esc_attr_e( 'Where you are', 'dispatch-theme' ); ?>"><a href="<?php echo esc_url( url( 'projects' ) ); ?>"><?php esc_html_e( 'Projects', 'dispatch-theme' ); ?></a><span class="sep">›</span><span class="here"><?php echo esc_html( $p['key'] ); ?></span></nav>
 <div class="boardhead">
@@ -74,7 +76,7 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 				echo wp_kses( sprintf( __( '<b>Private:</b> seen by %s.', 'dispatch-theme' ), esc_html( $sh_names ? sprintf( /* translators: %s: people's names */ __( '%s and the owner', 'dispatch-theme' ), implode( ', ', $sh_names ) ) : __( 'the owner', 'dispatch-theme' ) ) ), INLINE );
 				?>
 			<?php else : ?>
-				<?php echo wp_kses( __( '<b>Shared:</b> everyone with a Dispatch account sees it.', 'dispatch-theme' ), INLINE ); ?>
+				<?php echo wp_kses( \Dispatch\Service\Projects::shared_with_everyone() ? __( '<b>Shared:</b> everyone with a Dispatch account sees it.', 'dispatch-theme' ) : __( '<b>Shared:</b> the people on it and its maker\'s friends (read only) see it.', 'dispatch-theme' ), INLINE ); ?>
 			<?php endif; ?>
 		</p>
 		<?php if ( $sh['can_change'] ) : ?>
@@ -103,9 +105,9 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 				<?php if ( $sh_error ) : ?><p class="bad" role="alert"><?php echo esc_html( $sh_error ); ?></p><?php endif; ?>
 				<?php if ( $sh['private'] ) : ?>
 					<p><?php echo wp_kses( __( '<b>Private.</b> Only the people below and the owner see it, their agents too.', 'dispatch-theme' ), INLINE ); ?></p>
-					<?php $sh_form( 'shared', __( 'Share it with everyone', 'dispatch-theme' ) ); ?>
+					<?php $sh_form( 'shared', \Dispatch\Service\Projects::shared_with_everyone() ? __( 'Share it with everyone', 'dispatch-theme' ) : __( 'Share it with your friends', 'dispatch-theme' ) ); ?>
 				<?php else : ?>
-					<p><?php echo wp_kses( __( '<b>Shared.</b> Everyone with a Dispatch account sees it, and their agents. Make it private and only the people below (and the owner) do.', 'dispatch-theme' ), INLINE ); ?></p>
+					<p><?php echo wp_kses( \Dispatch\Service\Projects::shared_with_everyone() ? __( '<b>Shared.</b> Everyone with a Dispatch account sees it, and their agents. Make it private and only the people below (and the owner) do.', 'dispatch-theme' ) : __( '<b>Shared.</b> The people below and your friends see it, and their agents; friends only read it. Make it private and only the people below (and the owner) do.', 'dispatch-theme' ), INLINE ); ?></p>
 					<?php $sh_form( 'private', __( 'Make it private', 'dispatch-theme' ) ); ?>
 				<?php endif; ?>
 				<h3 class="display"><?php esc_html_e( 'People on it', 'dispatch-theme' ); ?></h3>
@@ -129,6 +131,9 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 			<?php $inbox = (int) $p['counts']['inbox']; ?>
 			<a class="inboxlink" href="<?php echo esc_url( url( 'view', $p['key'], 'all' ) . '#inbox' ); ?>"><?php esc_html_e( 'Inbox', 'dispatch-theme' ); ?> <b><?php echo (int) $inbox; ?></b> · <?php echo esc_html( $inbox ? __( 'waiting for triage', 'dispatch-theme' ) : __( 'nothing waiting for triage', 'dispatch-theme' ) ); ?></a>
 		<?php endif; ?>
+		<?php if ( null !== $friend_of ) : ?>
+			<p class="muted small readonly"><?php /* translators: %s: a friend's name */ echo esc_html( sprintf( __( '%s\'s board, shared with you as a friend: you can read it, not change it.', 'dispatch-theme' ), $friend_of ) ); ?></p>
+		<?php else : ?>
 		<form class="quickadd" method="post" action="<?php echo esc_url( url( 'board', $p['key'] ) ); ?>">
 			<?php wp_nonce_field( 'dispatch_add_' . $p['key'] ); ?>
 			<input type="text" id="qa-title" name="title" placeholder="<?php esc_attr_e( 'Add to the Inbox: one line, plain words', 'dispatch-theme' ); ?>" maxlength="200" required aria-label="<?php esc_attr_e( 'New story', 'dispatch-theme' ); ?>">
@@ -139,6 +144,7 @@ $sh_names   = array_map( fn( $m ) => $m['name'], array_filter( $sh['people'], fn
 			<?php if ( $added ) : ?><span class="ok"><?php /* translators: 1: the new story's address, 2: its key */ echo wp_kses( sprintf( __( 'Added <a href="%1$s">%2$s</a>', 'dispatch-theme' ), esc_url( url( 'story', $added ) ), esc_html( $added ) ), INLINE ); ?></span><?php endif; ?>
 			<?php if ( $problem ) : ?><span class="bad"><?php echo esc_html( $problem ); ?></span><?php endif; ?>
 		</form>
+		<?php endif; ?>
 	</div>
 </div>
 <?php $n = $d['needs']; require __DIR__ . '/needs.php'; // DSP-192 ?>

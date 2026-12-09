@@ -105,8 +105,26 @@ final class PrivateSite {
 		add_filter( 'the_generator', '__return_empty_string' );
 	}
 
-	/** The checkbox under Settings → General, for whoever manages the site's options. */
+	/** The checkbox under Settings → General, for whoever manages the site's options; and who sees shared projects (DSP-230). */
 	public static function setting(): void {
+		register_setting( 'general', Service\Projects::SHARED_WITH, array(
+			'type'              => 'string',
+			'default'           => 'friends',
+			'sanitize_callback' => static fn( $v ) => 'everyone' === $v ? 'everyone' : 'friends',
+			'show_in_rest'      => false,
+		) );
+		add_settings_field( Service\Projects::SHARED_WITH, __( 'Shared projects', 'dispatch' ), static function () {
+			$everyone = Service\Projects::shared_with_everyone();
+			printf(
+				'<label><input type="radio" name="%1$s" value="friends"%2$s> %3$s</label><br><label><input type="radio" name="%1$s" value="everyone"%4$s> %5$s</label><p class="description">%6$s</p>',
+				esc_attr( Service\Projects::SHARED_WITH ),
+				checked( ! $everyone, true, false ),
+				esc_html__( 'Seen by the people on them and their maker\'s friends (read only)', 'dispatch' ),
+				checked( $everyone, true, false ),
+				esc_html__( 'Seen by everyone with a Dispatch account, who can work on them', 'dispatch' ),
+				esc_html__( 'Private projects are seen only by the people on them either way. People become friends on the Projects page.', 'dispatch' )
+			);
+		}, 'general' );
 		register_setting( 'general', self::OPTION, array(
 			'type'              => 'string',
 			'default'           => '1',

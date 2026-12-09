@@ -169,11 +169,19 @@ function screen( string $view, array $args ): array {
 		$actor = Actor::current();
 		switch ( $view ) {
 			case 'projects':
-				$mine   = Projects::list( $actor );
+				$listed = Projects::list( $actor );
+				$mine   = array_values( array_filter( $listed, fn( $p ) => empty( $p['friend'] ) ) );
 				$others = Projects::others( $actor );
+				// Friends' shared projects (DSP-230), by friend, read only.
+				$by_friend = array();
+				foreach ( $listed as $p ) {
+					if ( ! empty( $p['friend'] ) ) {
+						$by_friend[ $p['friend'] ][] = $p;
+					}
+				}
 				// Each card's Ideas link says how many are left to sort (DSP-162).
-				$left   = \Dispatch\Service\Ideas::left_for( array_column( array_merge( $mine, $others ), 'key' ) );
-				return array( 'view' => 'projects', 'title' => __( 'Projects', 'dispatch-theme' ), 'projects' => $mine, 'others' => $others, 'ideas_left' => $left, 'has_keys' => (bool) \Dispatch\AgentKeys::list( $actor->user_id ) );
+				$left   = \Dispatch\Service\Ideas::left_for( array_column( array_merge( $listed, $others ), 'key' ) );
+				return array( 'view' => 'projects', 'title' => __( 'Projects', 'dispatch-theme' ), 'projects' => $mine, 'others' => $others, 'by_friend' => $by_friend, 'friends' => \Dispatch\Service\Friends::of( $actor ), 'ideas_left' => $left, 'has_keys' => (bool) \Dispatch\AgentKeys::list( $actor->user_id ) );
 			case 'board':
 				$need = isset( $_GET['needs_part'] ) ? sanitize_key( wp_unslash( $_GET['needs_part'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- "Load more" under Needs you (DSP-192)
 				if ( isset( NEEDS_LISTS[ $need ] ) ) {
@@ -365,6 +373,9 @@ function authorize( array $post ): ?string {
 function post_redirect( string $view, string $project, array $post ): ?string {
 	$form = (string) ( $post['dispatch_form'] ?? '' );
 	$with = fn( array $args, string $to ) => add_query_arg( array_map( 'rawurlencode', $args ), $to );
+	if ( in_array( $form, array( 'friend_ask', 'friend_answer', 'friend_end' ), true ) ) { // from the Projects page or the corner notice, on any page
+		return $with( friends_form( $form, $post ), url( 'projects' ) ) . '#friends';
+	}
 	if ( 'new_project' === $form ) {
 		$r = new_project( $post );
 		// Prefixed in the address: name and error are WordPress's own query words, and would change the page shown.
@@ -394,6 +405,29 @@ function post_redirect( string $view, string $project, array $post ): ?string {
 		return $with( sharing( $project, $post ), url( 'board', $project ) ) . '#sharing';
 	}
 	return $with( quick_add( $project, $post ), url( 'board', $project ) );
+}
+
+/**
+ * Friends (DSP-230): ask by email, answer a request (from the corner notice) or stop being friends, as Friends does.
+ * Returns friend_done=what happened, or friend_error=the refusal.
+ */
+function friends_form( string $form, array $post ): array {
+	if ( ! wp_verify_nonce( $post['_wpnonce'] ?? '', 'dispatch_friends' ) ) {
+		return array( 'friend_error' => __( 'The page was open too long; try again.', 'dispatch-theme' ) );
+	}
+	try {
+		$actor = Actor::current();
+		switch ( $form ) {
+			case 'friend_ask':
+				return array( 'friend_done' => \Dispatch\Service\Friends::ask( $actor, (string) ( $post['email'] ?? '' ) )['message'] );
+			case 'friend_answer':
+				return array( 'friend_done' => \Dispatch\Service\Friends::answer( $actor, (int) ( $post['id'] ?? 0 ), 'yes' === ( $post['answer'] ?? '' ) )['message'] );
+			default:
+				return array( 'friend_done' => \Dispatch\Service\Friends::end( $actor, (int) ( $post['user'] ?? 0 ) )['message'] );
+		}
+	} catch ( Error $e ) {
+		return array( 'friend_error' => $e->getMessage() );
+	}
 }
 
 /**
@@ -443,17 +477,17 @@ function sharing( string $project, array $post ): array {
 			case 'shared':
 				Projects::update( $actor, $project, array( 'private' => false ) );
 				/* translators: %s: the project's key */
-				return array( 'sharing_done' => sprintf( __( '%s is shared now: everyone with a Dispatch account sees it.', 'dispatch-theme' ), $project ) );
+				return array( 'sharing_done' => sprintf( \Dispatch\Service\Projects::shared_with_everyone() ? __( '%s is shared now: everyone with a Dispatch account sees it.', 'dispatch-theme' ) : __( '%s is shared now: your friends see it too, read only.', 'dispatch-theme' ), $project ) );
 			case 'add':
 				$p = Projects::share( $actor, $project, $person );
 				/* translators: 1: a person's name, 2: the project's key */
 				$done = sprintf( __( '%1$s is on %2$s\'s list now.', 'dispatch-theme' ), $name, $project );
-				return array( 'sharing_done' => $done . ' ' . ( $p['private'] ? ( $owner ? __( 'As the owner, they see every project anyway.', 'dispatch-theme' ) : __( 'They can see it.', 'dispatch-theme' ) ) : __( 'It is shared, so everyone sees it anyway.', 'dispatch-theme' ) ) );
+				return array( 'sharing_done' => $done . ' ' . ( $p['private'] ? ( $owner ? __( 'As the owner, they see every project anyway.', 'dispatch-theme' ) : __( 'They can see it.', 'dispatch-theme' ) ) : __( 'They can see it and work on it.', 'dispatch-theme' ) ) );
 			case 'remove':
 				$p = Projects::share( $actor, $project, $person, true );
 				/* translators: 1: a person's name, 2: the project's key */
 				$done = sprintf( __( '%1$s is off %2$s\'s list.', 'dispatch-theme' ), $name, $project );
-				return array( 'sharing_done' => $done . ' ' . ( $p['private'] ? ( $owner ? __( 'As the owner, they still see every project.', 'dispatch-theme' ) : __( 'They don\'t see it any more.', 'dispatch-theme' ) ) : __( 'It is shared, so they still see it.', 'dispatch-theme' ) ) );
+				return array( 'sharing_done' => $done . ' ' . ( $p['private'] ? ( $owner ? __( 'As the owner, they still see every project.', 'dispatch-theme' ) : __( 'They don\'t see it any more.', 'dispatch-theme' ) ) : ( \Dispatch\Service\Projects::shared_with_everyone() ? __( 'It is shared, so they still see it.', 'dispatch-theme' ) : __( 'It is shared, so if you are friends they still see it, read only.', 'dispatch-theme' ) ) ) );
 		}
 		return array( 'sharing_error' => __( 'That isn\'t something this form does.', 'dispatch-theme' ) );
 	} catch ( Error $e ) {

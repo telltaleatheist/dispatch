@@ -34,6 +34,10 @@ tests_add_filter( 'muplugins_loaded', function () {
 tests_add_filter( 'pre_option_template', fn() => 'dispatch-theme' );
 tests_add_filter( 'pre_option_stylesheet', fn() => 'dispatch-theme' );
 
+// Most tests have a second person work on the owner's shared project, as every Dispatch user could before DSP-230; a
+// site can still choose that, and the tests run that way. test-friends.php turns the default (friends only) back on.
+tests_add_filter( 'pre_option_dispatch_shared_with', fn() => 'everyone' );
+
 // A new Dispatch user gets a starting project (DSP-59); the factory makes many users, so it is off except in the
 // tests for it (test-private-projects.php turns it back on).
 tests_add_filter( 'dispatch_starting_projects', '__return_false' );

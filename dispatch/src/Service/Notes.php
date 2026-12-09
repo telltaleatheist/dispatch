@@ -102,9 +102,9 @@ final class Notes {
 
 	public static function get( Actor $actor, int $id ): array {
 		$actor->must( Roles::READ, 'read notes' );
-		$row = Db::row( 'SELECT n.*, p.pkey, p.private, p.id AS pid FROM {notes} n JOIN {projects} p ON p.id = n.project_id WHERE n.id = %d', $id );
+		$row = Db::row( 'SELECT n.*, p.pkey, p.private, p.created_by_user, p.id AS pid FROM {notes} n JOIN {projects} p ON p.id = n.project_id WHERE n.id = %d', $id );
 		// A note in a project the actor can't see is no note to them (DSP-59).
-		if ( ! $row || ! Projects::can_see( $actor, array( 'id' => $row['pid'], 'private' => $row['private'] ) ) ) {
+		if ( ! $row || ! Projects::can_see( $actor, array( 'id' => $row['pid'], 'private' => $row['private'], 'created_by_user' => $row['created_by_user'] ) ) ) {
 			throw new Error( 'not_found', "There's no note $id.", 404 );
 		}
 		return self::shape( $row );

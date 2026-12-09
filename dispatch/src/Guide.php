@@ -253,8 +253,11 @@ story out right when you start, check it in whenever you stop, and check it in a
 ## How it works
 
 - **Projects** have a short key, like `APP`. Stories are numbered within their project: `APP-142`.
-- **A project is shared or private.** Everyone with a Dispatch role sees a shared one. A private one is seen only by
-  the people on its members list and by the owner, and nowhere else: not in `list_projects`, search, the briefing,
+- **A project is shared or private.** A shared one is seen by the people on its members list and by its maker's
+  friends, read only (people become friends on the website's Projects page: one asks by email, the other accepts). A
+  private one is seen only by the people on its members list. The site's owner sees both. (A site can choose instead,
+  under Settings → General, that every Dispatch user sees and works on shared projects.) A project you can't see is
+  nowhere for you: not in `list_projects`, search, the briefing,
   the events feed or by a story's key. **Your agents see exactly what you see**, since they use your key. Anyone can
   make a project (`update_project` with `create: true`): a Dispatch user's new project is private to them, the
   owner's is shared. Its maker (or the owner) shares it (`share`, `unshare`) and makes it private or shared, all with

@@ -685,3 +685,11 @@ pre.transcript { white-space: pre-wrap; word-break: break-word; font-size: 0.85r
   .ep { grid-template-columns: minmax(0, 1fr); }
   .lanes { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Friend requests (DSP-230): in the corner of every page until answered. */
+.friendask { position: fixed; right: 16px; bottom: 16px; z-index: 50; max-width: min(360px, calc(100vw - 32px)); padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.friendask .ask + .ask { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.friendask p { margin: 0 0 8px; }
+.friendask form { display: flex; gap: 8px; }
+.friendhead small { font-size: .55em; margin-left: 8px; }
+.readonly { margin: 0; }

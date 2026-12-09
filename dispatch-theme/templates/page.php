@@ -64,6 +64,30 @@ add_filter( 'document_title_parts', fn() => array( 'title' => $d['title'], 'site
 <main class="<?php echo in_array( $d['view'], array( 'board', 'epic' ), true ) ? 'wide' : 'wrap'; ?>">
 <?php require __DIR__ . '/' . $d['view'] . '.php'; ?>
 </main>
+<?php
+// Friend requests waiting for this person (DSP-230), in the corner of every page, with Accept and Reject.
+try {
+	$asks = \Dispatch\Service\Friends::asked( \Dispatch\Actor::current() );
+} catch ( \Dispatch\Error $e ) {
+	$asks = array();
+}
+?>
+<?php if ( $asks ) : ?>
+	<aside class="friendask panel" aria-label="<?php esc_attr_e( 'Friend requests', 'dispatch-theme' ); ?>">
+		<?php foreach ( $asks as $ask ) : ?>
+			<div class="ask">
+				<p><?php /* translators: %s: a person's name */ echo wp_kses( sprintf( __( '<b>%s</b> wants to be friends: you would see each other\'s shared projects, read only.', 'dispatch-theme' ), esc_html( $ask['from'] ) ), INLINE ); ?></p>
+				<form method="post" action="<?php echo esc_url( url( 'projects' ) ); ?>">
+					<?php wp_nonce_field( 'dispatch_friends' ); ?>
+					<input type="hidden" name="dispatch_form" value="friend_answer">
+					<input type="hidden" name="id" value="<?php echo (int) $ask['id']; ?>">
+					<button type="submit" name="answer" value="yes" class="button small"><?php esc_html_e( 'Accept', 'dispatch-theme' ); ?></button>
+					<button type="submit" name="answer" value="no" class="button small"><?php esc_html_e( 'Reject', 'dispatch-theme' ); ?></button>
+				</form>
+			</div>
+		<?php endforeach; ?>
+	</aside>
+<?php endif; ?>
 <?php wp_footer(); ?>
 </body>
 </html>

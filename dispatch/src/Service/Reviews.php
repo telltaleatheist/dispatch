@@ -67,6 +67,9 @@ final class Reviews {
 		}
 		return Db::transaction( function () use ( $actor, $story ) {
 			$row = Stories::row( $actor, $story['key'], true );
+			if ( null !== Projects::friend_only( $actor, Db::row( 'SELECT * FROM {projects} WHERE id = %d', $row['project_id'] ) ) ) {
+				return array(); // a friend's project is read only (DSP-230): reading it opens nothing
+			}
 			$did = (int) $row['claimed_by_user'] === $actor->user_id && (string) $row['claimed_by_agent'] === $actor->agent;
 			$busy = Db::value( "SELECT COUNT(*) FROM {stories} WHERE claimed_by_user = %d AND claimed_by_agent = %s AND status = 'active'", $actor->user_id, $actor->agent );
 			// Already reviewing it, or reviewing something it chose to with check_out: the read changes nothing.

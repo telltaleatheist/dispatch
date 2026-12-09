@@ -9,12 +9,12 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Raise this when any table below, or a role in Roles, changes. */
-	const VERSION = 49;
+	const VERSION = 50;
 
 	const OPTION = 'dispatch_schema_version';
 
 	/** Short names; the real names carry the site's table prefix and "dispatch_". */
-	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings' );
+	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings', 'friends' );
 
 	public static function table( string $name ): string {
 		global $wpdb;
@@ -117,6 +117,8 @@ final class Schema {
 		// never.
 		// Version 49: embeddings (DSP-187) is new and starts empty: the scheduled job fills it, a story, doc, note and idea
 		// at a time, when search by meaning is on.
+		// Version 50: friends (DSP-230) is new and starts empty. From here a shared project is seen by its maker, its
+		// members and the maker's friends, no longer by every Dispatch user (decision 611).
 		// The roles ride on the same version: raise VERSION when they change too. Version 10: the member role is labeled
 		// "Dispatch user" and is the default role for new people (DSP-78).
 		Roles::install();
@@ -633,6 +635,20 @@ final class Schema {
   embedded_at datetime NOT NULL,
   PRIMARY KEY  (kind,object_id),
   KEY project_kind (project_id,kind)
+) $collate;",
+
+			// Friends (DSP-230): a request from one person to another, pending until the one asked accepts (friends,
+			// both ways) or rejects it (the row goes). One row per pair, whoever asked.
+			"CREATE TABLE {$t['friends']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  from_user bigint(20) unsigned NOT NULL,
+  to_user bigint(20) unsigned NOT NULL,
+  status varchar(10) NOT NULL DEFAULT 'pending',
+  asked_at datetime NOT NULL,
+  answered_at datetime DEFAULT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY pair (from_user,to_user),
+  KEY to_user (to_user,status)
 ) $collate;",
 		);
 	}

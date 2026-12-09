@@ -54,6 +54,7 @@ class Test_Schema extends WP_UnitTestCase {
 			'core_presets' => array( 'id', 'owner_user', 'name', 'for_new_order', 'created_by_user', 'created_by_agent', 'created_at', 'changed_by_user', 'changed_by_agent', 'changed_at' ),
 			'core_preset_items' => array( 'id', 'preset_id', 'position', 'text', 'created_by_user', 'created_by_agent', 'created_at', 'changed_by_user', 'changed_by_agent', 'changed_at' ),
 			'embeddings'   => array( 'kind', 'object_id', 'project_id', 'model', 'hash', 'bits', 'vec', 'embedded_at' ),
+			'friends'      => array( 'id', 'from_user', 'to_user', 'status', 'asked_at', 'answered_at' ),
 		);
 		$this->assertSame( array_keys( $expect ), Schema::TABLES );
 		foreach ( $expect as $table => $cols ) {

@@ -39,6 +39,9 @@ final class Actor {
 	const FROM_BROWSER = 'browser';
 	const FROM_CLI     = 'wp-cli';
 
+	/** Set once this call asks to write (must() with more than READ): a friend's project then refuses it (DSP-230). */
+	public bool $writing = false;
+
 	public function __construct( public readonly int $user_id, public readonly string $agent, public readonly string $name_from = self::FROM_SENT ) {}
 
 	/**
@@ -213,6 +216,9 @@ final class Actor {
 	public function must( string $cap, string $to_do ): void {
 		if ( Roles::READ !== $cap && $this->unnamed() ) {
 			throw new Error( 'agent_name_required', self::NO_NAME, 400 );
+		}
+		if ( Roles::READ !== $cap ) {
+			$this->writing = true;
 		}
 		if ( ! $this->can( $cap ) ) {
 			throw new Error( 'forbidden', "Your account can't $to_do. Ask the owner to make you a Dispatch user (or a Dispatch owner).", 403 );
