@@ -143,6 +143,22 @@ class Test_Reviews extends Dispatch_TestCase {
 		$this->assertSame( $r['bug']['dev_tokens_per_point'], array_column( $dev['by_type'], 'per_point', 'type' )['bug'] );
 	}
 
+	public function test_a_card_held_while_its_holder_reviews_other_stories_leaves_the_reviews_out_of_its_time() { // DSP-228
+		global $wpdb;
+		$at = fn( int $ago ) => gmdate( 'Y-m-d H:i:s', time() - $ago );
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . \Dispatch\Schema::table( 'stories' ) . " SET active_since = %s WHERE status = 'active'", $at( 3 * 3600 ) ) );
+		Reviews::open( $this->dev, 'SHOP-2' ); // the holder reviews another story, its own card still Active
+		Workflow::check_in( $this->dev, 'SHOP-2', 'review', 'Fine.' );
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . \Dispatch\Schema::table( 'reviews' ) . ' SET opened_at = %s, closed_at = %s', $at( 2 * 3600 ), $at( 3600 ) ) );
+		Reviews::open( $this->dev, 'SHOP-3' ); // still open at the check-in: counted up to then
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . \Dispatch\Schema::table( 'reviews' ) . ' SET opened_at = %s WHERE closed_at IS NULL', $at( 1800 ) ) );
+		Workflow::check_in( $this->dev, 'SHOP-1', 'pause', 'Stopping.' );
+		$secs = (int) Db::value( "SELECT active_seconds FROM {stories} WHERE number = 1 AND project_id = (SELECT id FROM {projects} WHERE pkey = 'SHOP')" );
+		$this->assertEqualsWithDelta( 3600 + 1800, $secs, 10, 'Three hours held, less an hour and a half reviewing.' );
+		$wall = \Dispatch\Service\WallClock::split( 0, 3 * 3600, array( array( 0, 'active', 'a' ) ), array(), array(), array(), array( 'a' => array( array( 3600, 7200 ) ) ) );
+		$this->assertSame( 120, $wall['build_minutes'], 'The wall clock leaves the holder\'s reviews out of its build time too.' );
+	}
+
 	public function test_the_tools_open_and_close_a_review() {
 		wp_set_current_user( $this->lead->user_id );
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'app lead';

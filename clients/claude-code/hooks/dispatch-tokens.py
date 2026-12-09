@@ -18,6 +18,12 @@ its mark under "<agent> / <helper>" and sends the helper with the tokens. Claude
 `agent_id`, and that subagent writes its own transcript (<session>/subagents/agent-<agent_id>.jsonl), so a stretch
 checked out inside a subagent counts only that transcript: not the lead's, not other helpers'.
 
+No reply counts on two stretches (DSP-228), so a lead can hold its card for hours while helpers build and it reviews:
+a helper's first check-out in its subagent transcript marks that transcript as the helper's (counted-elsewhere.json),
+its stretches count it from its start, and its lead's stretches and reviews leave it out whole; a helper's stretch
+counts only its own transcript, even when its lead checks it in. A review, once sent, has its span noted in each file
+it read, and the agent's later stretches leave those spans out, and the span of a review still open too.
+
 Each model reply is written to the transcript once per content block, every copy with the same usage, so replies are
 counted once by message id. A stretch that spans two sessions, or a check-out the hook didn't see end, is sent marked
 uncertain. A check-in with no check-out mark sends nothing: the story shows "not measured", never a guess.
@@ -85,6 +91,7 @@ PENDING_RUNS = os.path.join(STATE_DIR, "pending-test-runs.json")  # background t
 NOTICE_ID = re.compile(rb"<tool-use-id>([A-Za-z0-9_-]+)</tool-use-id>")
 NOTICE_STATUS = re.compile(rb"<status>([a-z_]+)</status>")
 NOTICE_EXIT = re.compile(rb"exit code (-?\d+)")
+COUNTED = os.path.join(STATE_DIR, "counted-elsewhere.json")  # helpers' own transcripts and reviews' spans, counted once (DSP-228)
 READS = os.path.join(STATE_DIR, "review-reads.json")  # get_story calls that may have opened a review: where to measure it (DSP-136)
 ACTIVITY = os.path.join(STATE_DIR, "activity.json")  # sessions in a Dispatch project, and when each last said it was working (DSP-132)
 PING_EVERY = 600
@@ -222,6 +229,45 @@ STAMP = re.compile(rb'"timestamp"\s*:\s*"([^"]+)"')
 BUSY_GAP = 15 * 60  # a pause shorter than this between two transcript entries is work; a longer one is a wait (DSP-46)
 
 
+COUNTED_DAYS = 30
+
+
+def note_counted(helper_file="", review_files=(), since="", until=""):
+    """Records what a stretch counts that no other may (DSP-228): a subagent transcript that checked out a story of its
+    own (a helper's), whole; or the span of a review just sent, in each file it read. Kept COUNTED_DAYS."""
+    counted = load_marks(COUNTED)
+    old = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=COUNTED_DAYS)
+    helpers = {p: at for p, at in counted.get("helpers", {}).items() if (parse_ts(at) or old) > old}
+    reviews = {p: [s for s in spans if (parse_ts(s[1]) or old) > old] for p, spans in counted.get("reviews", {}).items()}
+    if helper_file:
+        helpers[helper_file] = now_iso()
+    for p in review_files:
+        reviews.setdefault(p, []).append([since, until or now_iso()])
+    save_marks({"helpers": helpers, "reviews": {p: s for p, s in reviews.items() if s}}, COUNTED)
+
+
+def counted_elsewhere(paths, own=(), who=""):
+    """What other stretches count in `paths`, as usage_since's skip (DSP-228). A lead holding a card while its helpers
+    build theirs, or while it reviews, would otherwise count their work again: each helper's own transcript is left out
+    whole (but a helper's own stretch, in `own`), and so are the spans of reviews already sent and of `who`'s review
+    still open, from its opening."""
+    counted = load_marks(COUNTED)
+    helpers, reviews = counted.get("helpers", {}), counted.get("reviews", {})
+    review = load_marks().get(f"{who}|review") if who else None
+    open_in = set(transcripts(review["transcript"])) if review else set()
+    skip = {}
+    for p in paths:
+        if p in helpers and p not in own:
+            skip[p] = [(None, None)]
+            continue
+        spans = [(parse_ts(a), parse_ts(b)) for a, b in reviews.get(p, [])]
+        if p in open_in:
+            spans.append((parse_ts(review["since"]), None))
+        if spans:
+            skip[p] = spans
+    return skip
+
+
 def busy_seconds(stamps, gap=BUSY_GAP):
     """The time the agent was busy (DSP-46): the gaps between successive entries, from every transcript of the stretch
     merged (a subagent working alongside counts once), summed where shorter than `gap`. Waits for an answer, a
@@ -230,20 +276,31 @@ def busy_seconds(stamps, gap=BUSY_GAP):
     return int(sum(b - a for a, b in zip(times, times[1:]) if b - a < gap))
 
 
-def usage_since(paths, since, offsets=None, stamps=None, until=None, calls=None):
+def skipped(ts, spans):
+    """Whether a transcript entry dated `ts` falls in one of `spans` ((from, to) times, None for open-ended)."""
+    return ts is not None and any((a is None or ts >= a) and (b is None or ts <= b) for a, b in spans)
+
+
+def usage_since(paths, since, offsets=None, stamps=None, until=None, calls=None, skip=None):
     """Usage of the replies dated at or after `since`, each reply counted once, reading each file from its offset.
     With `stamps` (a list), every entry's time at or after `since` is added to it, as seconds, for busy_seconds.
     cache_write_1h is the part of cache_write written to the 1-hour cache, which costs more (DSP-117); it is left out
     when a reply that wrote to the cache didn't say which kind. With `calls` (a dict), the stretch's Bash calls and their
-    results are gathered into it, for test_runs."""
+    results are gathered into it, for test_runs. `skip` ({path: spans}, from counted_elsewhere) leaves out the entries
+    another stretch counts (DSP-228): a file with an open-ended span is left out whole."""
     seen, total, models = set(), {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0}, {}
     split = True
     for p in paths:
+        spans = (skip or {}).get(p, [])
+        if (None, None) in spans:
+            continue
         for line in lines_from(p, (offsets or {}).get(p, 0), {}):
-            if stamps is not None:
+            if stamps is not None or spans:
                 m = STAMP.search(line)
                 ts = parse_ts(m.group(1).decode("ascii", "replace")) if m else None
-                if ts is not None and ts >= since and (until is None or ts <= until):
+                if spans and skipped(ts, spans):
+                    continue
+                if stamps is not None and ts is not None and ts >= since and (until is None or ts <= until):
                     stamps.append(ts.timestamp())
             if calls is not None and (b'"Bash"' in line or b'"tool_result"' in line):
                 bash_calls(line, calls, since, until)
@@ -643,6 +700,11 @@ def own_transcript(event):
 def subagent_transcript(path):
     """Whether a transcript is a subagent's own (DSP-160): <session>/subagents/agent-<agent_id>.jsonl."""
     return os.path.basename(os.path.dirname(path)) == "subagents" and os.path.basename(path).startswith("agent-")
+
+
+def own_of(path, helper):
+    """A helper's own transcript, which its own stretches and reviews count though its lead's leave it out (DSP-228)."""
+    return (path,) if helper and subagent_transcript(path) else ()
 
 
 def send(key, used, models, uncertain, helper="", share=None, session="", busy=None, review=False, tests=None, subagent=False):
@@ -1353,7 +1415,9 @@ def auto_review_closed(r, who, path, helper):
     files = [read["transcript"]] + read.get("more", [])
     paths = [p for t in files for p in transcripts(t)]
     stamps, calls = [], {}
-    used, models = usage_since(paths, since, read.get("offsets"), stamps, parse_ts(r.get("until")), calls)
+    used, models = usage_since(paths, since, read.get("offsets"), stamps, parse_ts(r.get("until")), calls,
+                               counted_elsewhere(paths, own_of(read["transcript"], helper)))
+    note_counted(review_files=paths, since=r["since"], until=r.get("until") or "")
     send(r["key"], used, models, len(files) > 1, helper, None, session_of(path), busy_seconds(stamps), review=True,
          tests=test_runs(calls, test_commands_of(r["key"])))
 
@@ -1530,6 +1594,12 @@ def main(event):
                 marks[mark_id]["more"].append(path)
         else:
             marks[mark_id] = {"transcript": path, "since": now_iso(), "offsets": {p: size(p) for p in transcripts(path)}}
+            if helper and subagent_transcript(path) and path not in load_marks(COUNTED).get("helpers", {}):
+                # A helper's first story counts its transcript from the start (its briefing, reading the story):
+                # from now on its lead's stretches leave the whole transcript out (DSP-228).
+                marks[mark_id].update(since="2000-01-01T00:00:00Z", offsets={path: 0})
+        if helper and subagent_transcript(path):
+            note_counted(helper_file=path)
         save_marks(marks)
     elif name == "check_in":
         if story.get("status") not in CHECKED_IN:
@@ -1541,12 +1611,19 @@ def main(event):
             log(f"{story['key']}: checked in with no open check-out mark: nothing to send")
             return
         files = {mark["transcript"], path, *mark.get("more", [])} - {""}
-        paths = [p for t in sorted(files) for p in transcripts(t)]
+        own = ()
+        if subagent_transcript(mark["transcript"]):
+            # A helper's stretch is its own transcript, even checked in from its lead's session (DSP-228).
+            files = {f for f in files if subagent_transcript(f)}
+            paths = own = sorted(files)
+        else:
+            paths = [p for t in sorted(files) for p in transcripts(t)]
+        skip = counted_elsewhere(paths, own, mark_id.rsplit("|", 1)[0])
         stamps, calls = [], {}
-        used, models = usage_since(paths, parse_ts(mark["since"]), mark.get("offsets"), stamps, calls=calls)
+        used, models = usage_since(paths, parse_ts(mark["since"]), mark.get("offsets"), stamps, calls=calls, skip=skip)
         seen = load_marks(SEEN)
         prune_seen(seen)
-        share = dispatch_share(transcripts(path), seen)
+        share = dispatch_share([p for p in (own or transcripts(path)) if (None, None) not in skip.get(p, [])], seen)
         save_marks(seen, SEEN)
         unseen = files - {mark["transcript"]} - set(mark.get("joined", []))  # a session that began out of the hook's sight
         send(story["key"], used, models, bool(mark.get("gap")) or bool(unseen), helper, share, session_of(path), busy_seconds(stamps),
@@ -1602,9 +1679,11 @@ def reviews(response, review_id, path, helper):
             files = {mark["transcript"], path} - {""}
             paths = [p for t in sorted(files) for p in transcripts(t)]
             stamps, calls = [], {}
-            used, models = usage_since(paths, parse_ts(mark["since"]), mark.get("offsets"), stamps, parse_ts(r.get("until")), calls)
+            used, models = usage_since(paths, parse_ts(mark["since"]), mark.get("offsets"), stamps, parse_ts(r.get("until")), calls,
+                                       counted_elsewhere(paths, own_of(path, helper)))
             send(mark["key"], used, models, len(files) > 1, helper, None, session_of(path), busy_seconds(stamps), review=True,
                  tests=test_runs(calls, test_commands_of(mark["key"])))
+            note_counted(review_files=paths, since=mark["since"], until=r.get("until") or "")
             background(mark["key"], calls, path, helper)
             mark = None
     if state == "open":

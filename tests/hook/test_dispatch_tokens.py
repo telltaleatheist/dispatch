@@ -617,6 +617,48 @@ class HookTest(DispatchShare, unittest.TestCase):
         self.assertEqual((6, "dev 1"), (Server.calls[0][3]["input"], Server.calls[0][3]["helper"]))
         self.assertNotIn("subagent", Server.calls[0][3], "A helper name alone, from the session's transcript: not marked (DSP-160).")
 
+    def test_a_lead_holding_its_card_leaves_out_its_helpers_own_work(self):  # DSP-228
+        self.subagents(a=reply("x0", "2099-01-01T00:00:00Z", 3, 3, 3, 3), b=[])  # a's start, before its check-out
+        self.run_hook("check_out", self.story("APP-7", "active"))  # the lead's card, held throughout
+        self.run_hook("check_out", self.story("APP-8", "active"), helper="dev 1", agent_id="a")
+        self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 100, 100, 100, 100))
+        self.subagents(a=reply("x1", "2099-01-01T00:00:01Z", 5, 5, 5, 5), b=reply("y1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
+        self.run_hook("check_in", self.story("APP-7", "paused"))  # the lead, while its helper still works
+        self.assertEqual((101, "claude-opus-5-5"), (Server.calls[0][3]["input"], Server.calls[0][3]["models"]),
+                         "The lead and its other subagent b (no story of its own), not helper a.")
+        self.run_hook("check_in", self.story("APP-8", "review"), helper="dev 1", agent_id="a")
+        self.assertEqual(("APP-8", 8), (Server.calls[1][3]["key"], Server.calls[1][3]["input"]), "a from its start: its own first story.")
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.subagents(a=reply("x2", "2099-01-01T00:00:02Z", 7, 7, 7, 7))
+        self.run_hook("check_in", self.story("APP-7", "paused"))
+        self.assertEqual(0, Server.calls[2][3]["input"], "Still left out after a's stretch ended.")
+
+    def test_a_helper_checked_in_from_its_lead_s_session_counts_only_its_own_transcript(self):  # DSP-228
+        self.subagents(a=[], b=[])
+        self.run_hook("check_out", self.story("APP-8", "active"), helper="dev 1", agent_id="a")
+        self.write(self.transcript, reply("m1", "2099-01-01T00:00:00Z", 100, 100, 100, 100))
+        self.subagents(a=reply("x1", "2099-01-01T00:00:00Z", 5, 5, 5, 5), b=reply("y1", "2099-01-01T00:00:00Z", 1, 1, 1, 1))
+        self.run_hook("check_in", self.story("APP-8", "review"), helper="dev 1")  # no agent_id: the lead's own call
+        sent = Server.calls[0][3]
+        self.assertEqual((5, False, True), (sent["input"], sent["uncertain"], sent["subagent"]))
+
+    def test_a_review_while_holding_a_card_counts_on_the_review_only(self):  # DSP-228
+        self.run_hook("check_out", self.story("APP-7", "active"))
+        self.run_hook("check_out", self.answer("APP-8", "review", reviewing="open"))
+        self.write(self.transcript, reply("m1", "2099-01-01T01:00:00Z", 10, 10, 10, 10))  # reviewing APP-8
+        closed = [{"key": "APP-8", "since": "2026-01-01T00:00:00Z", "until": "2099-01-01T02:00:00Z"}]
+        self.run_hook("check_in", self.answer("APP-8", "review", reviewing="closed", reviews_closed=closed))
+        self.write(self.transcript, reply("m2", "2099-01-01T03:00:00Z", 1, 1, 1, 1))  # back on APP-7
+        self.run_hook("check_out", self.answer("APP-9", "review", reviewing="open"))
+        marks = self.marks()
+        marks["app dev 1|review"]["since"] = "2099-01-01T03:30:00Z"  # opened after m2, on the transcript's clock
+        with open(os.path.join(self.home, ".config", "dispatch", "token-marks.json"), "w") as f:
+            json.dump(marks, f)
+        self.write(self.transcript, reply("m3", "2099-01-01T04:00:00Z", 1000, 1000, 1000, 1000))  # a review still open
+        self.run_hook("check_in", self.story("APP-7", "paused"))
+        sent = [(c[3]["key"], c[3]["input"], c[3].get("review", False)) for c in Server.calls]
+        self.assertEqual([("APP-8", 10, True), ("APP-7", 1, False)], sent)
+
     def test_a_refusal_or_no_mark_sends_nothing(self):
         self.run_hook("check_out", [{"type": "text", "text": "APP-7 is held by app dev 2."}])
         self.run_hook("check_in", self.story("APP-7", "review"))

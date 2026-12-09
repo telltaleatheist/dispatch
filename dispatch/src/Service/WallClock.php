@@ -52,12 +52,15 @@ final class WallClock {
 		foreach ( $stories as $s ) {
 			$id        = (int) $s['id'];
 			$elsewhere = array();
+			$reviewing = array();
 			foreach ( $moves[ $id ] ?? array() as [ , $status, $who ] ) {
 				if ( 'active' === $status && ! isset( $elsewhere[ $who ] ) ) {
-					$elsewhere[ $who ] = self::union( array_map( fn( $b ) => array( $b[0], $b[1] ), array_filter( self::busy( $who, $busy ), fn( $b ) => $b[2] !== $id ) ) );
+					$other             = array_filter( self::busy( $who, $busy ), fn( $b ) => $b[2] !== $id );
+					$elsewhere[ $who ] = self::union( array_map( fn( $b ) => array( $b[0], $b[1] ), $other ) );
+					$reviewing[ $who ] = self::union( array_map( fn( $b ) => array( $b[0], $b[1] ), array_filter( $other, fn( $b ) => 'review' === ( $b[3] ?? '' ) ) ) );
 				}
 			}
-			$out[ $id ] = self::split( self::time( $s['first_claimed_at'] ), self::time( $s['closed_at'] ), $moves[ $id ] ?? array(), $opened[ $id ] ?? array(), $waits[ $id ] ?? array(), $elsewhere );
+			$out[ $id ] = self::split( self::time( $s['first_claimed_at'] ), self::time( $s['closed_at'] ), $moves[ $id ] ?? array(), $opened[ $id ] ?? array(), $waits[ $id ] ?? array(), $elsewhere, $reviewing );
 		}
 		return $out;
 	}
@@ -66,14 +69,15 @@ final class WallClock {
 	 * Splits the span from $start to $end by the statuses the story moved through ($moves: [time, new status, who], in
 	 * order, who being the agent that made the move) and the times reviews of it were opened. $test_wait: the story's
 	 * own test waiting (a union). $elsewhere: for each agent that checked it out, its Active and review stretches on
-	 * other stories (a union each). Out of Active, the story belongs to the agent that last checked it out.
+	 * other stories (a union each). Out of Active, the story belongs to the agent that last checked it out. $reviewing:
+	 * for each, its reviews of other stories alone, left out of its Active time too (a card held while reviewing, DSP-228).
 	 */
-	public static function split( int $start, int $end, array $moves, array $opened, array $test_wait = array(), array $elsewhere = array() ): array {
+	public static function split( int $start, int $end, array $moves, array $opened, array $test_wait = array(), array $elsewhere = array(), array $reviewing = array() ): array {
 		$sec    = array( 'build' => 0, 'review' => 0, 'waiting_on_tests' => 0, 'waiting_for_review' => 0, 'blocked' => 0 );
 		$status = 'active'; // claimed: Active from $start
 		$since  = $start;
 		$holder = '';
-		$add    = function ( string $status, int $from, int $to ) use ( &$sec, &$holder, $opened, $test_wait, $elsewhere ) {
+		$add    = function ( string $status, int $from, int $to ) use ( &$sec, &$holder, $opened, $test_wait, $elsewhere, $reviewing ) {
 			if ( $to <= $from ) {
 				return;
 			}
@@ -90,8 +94,8 @@ final class WallClock {
 				$began                     = $began ?? $to;
 				$sec['waiting_for_review'] += $began - $from;
 				$sec['review']             += $to - $began;
-			} elseif ( 'active' === $status ) {
-				$sec['build'] += $to - $from;
+			} elseif ( 'active' === $status ) { // less the holder's reviews of other stories meanwhile (DSP-228)
+				$sec['build'] += self::total( self::minus( array( array( $from, $to ) ), $reviewing[ $holder ] ?? array() ) );
 			} elseif ( ! in_array( $status, array( 'done', 'wontdo' ), true ) ) { // closed, then reopened: no one's work
 				$span  = array( array( $from, $to ) );
 				$tests = self::overlap( $span, $test_wait );
@@ -171,7 +175,7 @@ final class WallClock {
 			}
 		}
 		foreach ( Db::rows( 'SELECT story_id, opened_at, closed_at FROM {reviews} WHERE user_id = %d AND agent = %s', (int) $user_id, $agent ) as $r ) {
-			$out[] = array_merge( self::review_span( $r ), array( (int) $r['story_id'] ) );
+			$out[] = array_merge( self::review_span( $r ), array( (int) $r['story_id'], 'review' ) );
 		}
 		return $memo[ $who ] = $out;
 	}

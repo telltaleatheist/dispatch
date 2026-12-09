@@ -118,7 +118,8 @@ conversation); otherwise work inline or through the person's dev sessions. Subag
 faster. A subagent keeps track exactly like a dev (`whoami`, `check_out`, `log_work`, `check_in`, closing its own
 work only where the project lets it) and passes `helper` with the name its lead gave it (like `dev 1`) on **every** Dispatch call, never
 `agent` (refused). The token hook refuses a subagent's call without `helper` once, naming one. The lead closes its helper's story only
-when the hook measured the helper's tokens from the subagent's transcript. Details in `devs.md`.
+when the hook measured the helper's tokens from the subagent's transcript. A lead may hold its own card while its helpers
+build and it reviews: their work and its reviews count once, on their own stories, never again on the card. Details in `devs.md`.
 
 ## What goes where
 

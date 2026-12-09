@@ -123,6 +123,18 @@ final class Reviews {
 	 * it in the history: the tokens the hook sends for it are filed against that record.
 	 */
 	private static function end( Actor $actor, array $r, string $how ): void {
+		$opened = strtotime( $r['opened_at'] . ' UTC' );
+		$closed = self::closes_at( $r );
+		History::record( $actor, (int) $r['project_id'], 'review', (int) $r['id'], array( 'review' => array( 'open', $how ) ) );
+		$history = (int) Db::value( "SELECT MAX(id) FROM {history} WHERE object_type = 'review' AND object_id = %d", $r['id'] );
+		Db::update( 'reviews', array( 'closed_at' => gmdate( 'Y-m-d H:i:s', $closed ), 'seconds' => max( 0, $closed - $opened ), 'history_id' => $history ), array( 'id' => (int) $r['id'] ) );
+	}
+
+	/** When a review ends: closed, its closing; open, the reviewer's last activity on the story plus IDLE at most (never later than now). */
+	private static function closes_at( array $r ): int {
+		if ( ! empty( $r['closed_at'] ) ) {
+			return strtotime( $r['closed_at'] . ' UTC' );
+		}
 		$last = Db::value(
 			'SELECT MAX(at) FROM (SELECT created_at at FROM {entries} WHERE story_id = %d AND author_user = %d AND author_agent = %s
 				UNION ALL SELECT created_at FROM {history} WHERE object_type = \'story\' AND object_id = %d AND user_id = %d AND agent = %s) x',
@@ -130,10 +142,25 @@ final class Reviews {
 		);
 		$opened = strtotime( $r['opened_at'] . ' UTC' );
 		$last   = max( $opened, $last ? strtotime( $last . ' UTC' ) : 0 );
-		$closed = min( time(), $last + self::IDLE );
-		History::record( $actor, (int) $r['project_id'], 'review', (int) $r['id'], array( 'review' => array( 'open', $how ) ) );
-		$history = (int) Db::value( "SELECT MAX(id) FROM {history} WHERE object_type = 'review' AND object_id = %d", $r['id'] );
-		Db::update( 'reviews', array( 'closed_at' => gmdate( 'Y-m-d H:i:s', $closed ), 'seconds' => max( 0, $closed - $opened ), 'history_id' => $history ), array( 'id' => (int) $r['id'] ) );
+		return min( time(), $last + self::IDLE );
+	}
+
+	/**
+	 * Seconds the agent spent reviewing stories other than $story_id between $from and $to (DSP-228): a card it held
+	 * meanwhile, Active, leaves them out of its working time, so a holder that reviews others' work isn't timed twice.
+	 */
+	public static function seconds_elsewhere( $user_id, $agent, int $story_id, int $from, int $to ): int {
+		if ( ! $agent || $to <= $from ) {
+			return 0;
+		}
+		$spans = array();
+		foreach ( Db::rows(
+			'SELECT * FROM {reviews} WHERE user_id = %d AND agent = %s AND story_id <> %d AND opened_at < %s AND ( closed_at IS NULL OR closed_at > %s )',
+			(int) $user_id, (string) $agent, $story_id, gmdate( 'Y-m-d H:i:s', $to ), gmdate( 'Y-m-d H:i:s', $from )
+		) as $r ) {
+			$spans[] = array( strtotime( $r['opened_at'] . ' UTC' ), self::closes_at( $r ) );
+		}
+		return WallClock::total( WallClock::overlap( array( array( $from, $to ) ), WallClock::union( $spans ) ) );
 	}
 
 	/**

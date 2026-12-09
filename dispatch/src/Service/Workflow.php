@@ -221,7 +221,7 @@ final class Workflow {
 				}
 				$actor = new Actor( (int) $row['claimed_by_user'], 'dispatch' );
 				$until = max( strtotime( $row['last_activity_at'] . ' UTC' ), strtotime( ( $row['active_since'] ?? $row['last_activity_at'] ) . ' UTC' ) );
-				$spent = $row['active_since'] ? max( 0, $until - strtotime( $row['active_since'] . ' UTC' ) ) : 0;
+				$spent = $row['active_since'] ? self::held( $row, strtotime( $row['active_since'] . ' UTC' ), $until ) : 0;
 				$set   = array( 'status' => 'paused', 'active_since' => null, 'active_seconds' => (int) $row['active_seconds'] + $spent, 'time_uncertain' => 1 );
 				$changes = array();
 				foreach ( $set as $f => $v ) {
@@ -277,7 +277,7 @@ final class Workflow {
 				$set  = array( 'last_activity_at' => gmdate( 'Y-m-d H:i:s', $now ) );
 				if ( $start && $now - $last > self::RESUME_GAP && $row['active_since'] ) {
 					$since                 = strtotime( $row['active_since'] . ' UTC' );
-					$set['active_seconds'] = (int) $row['active_seconds'] + max( 0, $last - $since );
+					$set['active_seconds'] = (int) $row['active_seconds'] + self::held( $row, $since, $last );
 					$set['active_since']   = gmdate( 'Y-m-d H:i:s', $now );
 					foreach ( array( array( 'active', 'paused', $last, 'Its session ended: no activity after this until a new session took it up.' ), array( 'paused', 'active', $now, 'A new session of the agent holding it took it up: the clock resumed.' ) ) as [ $from, $to, $at, $note ] ) {
 						Db::insert( 'history', array(
@@ -661,6 +661,11 @@ final class Workflow {
 		}
 	}
 
+	/** A stretch of Active, from $from to $to, less the holder's reviews of other stories meanwhile (DSP-228). */
+	private static function held( array $row, int $from, int $to ): int {
+		return max( 0, $to - $from - Reviews::seconds_elsewhere( $row['claimed_by_user'], $row['claimed_by_agent'], (int) $row['id'], $from, $to ) );
+	}
+
 	/**
 	 * The working clock: entering Active starts it (and marks the first claim); leaving Active adds the time to
 	 * active_seconds. So working time counts only time in Active, not waiting in Review or Blocked.
@@ -672,8 +677,7 @@ final class Workflow {
 			$set['active_since']  = $now;
 			$set['first_claimed_at'] = $row['first_claimed_at'] ?? $now;
 		} elseif ( 'active' !== $to && 'active' === $row['status'] && $row['active_since'] ) {
-			$spent                 = max( 0, time() - strtotime( $row['active_since'] . ' UTC' ) );
-			$set['active_seconds'] = (int) $row['active_seconds'] + $spent;
+			$set['active_seconds'] = (int) $row['active_seconds'] + self::held( $row, strtotime( $row['active_since'] . ' UTC' ), time() );
 			$set['active_since']   = null;
 		}
 		return $set;
