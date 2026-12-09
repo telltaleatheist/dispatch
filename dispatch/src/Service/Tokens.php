@@ -36,8 +36,8 @@ final class Tokens {
 	 * caller). $used: input, output, cache_read, cache_write. $models: the models seen, comma-separated.
 	 * $uncertain: the stretch spanned more than one session or started outside the hook's sight. $dispatch: Dispatch's
 	 * own share of the stretch (DSP-100), null from a hook too old to count it. $session: the session it ended in.
-	 * $subagent: the hook read the stretch from a subagent's own transcript (DSP-160), the evidence that lets the session
-	 * that started it close the story (Workflow::helper_evidence).
+	 * $subagent: the hook read the stretch from a subagent's own transcript (DSP-160), the evidence that the session
+	 * that started it closing the story is a review, not a self-review (Workflow::helper_self).
 	 */
 	public static function record( Actor $actor, string $key, array $used, string $models = '', bool $uncertain = false, $dispatch = null, string $session = '', $busy = null, bool $review = false, $tests = null, bool $subagent = false ): array {
 		$actor->must( Roles::WRITE, 'record tokens' );
