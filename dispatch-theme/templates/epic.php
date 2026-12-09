@@ -70,4 +70,10 @@ $parent     = $d['crumbs'] ? end( $d['crumbs'] ) : null;
 		<?php endforeach; ?>
 	</div>
 </div>
+<?php if ( $d['experiments'] ) : ?>
+	<section class="experiments" aria-labelledby="exp-h">
+		<h2 class="display" id="exp-h"><?php esc_html_e( 'Experiments', 'dispatch-theme' ); ?> <small><?php echo (int) count( $d['experiments'] ); ?></small></h2>
+		<?php $x_list = $d['experiments']; $x_project = $p['key']; $x_read_only = $d['read_only']; require __DIR__ . '/experiment-list.php'; ?>
+	</section>
+<?php endif; ?>
 <?php require __DIR__ . '/move-dialog.php'; ?>

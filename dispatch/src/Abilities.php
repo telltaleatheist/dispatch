@@ -864,6 +864,10 @@ final class Abilities {
 			'add_note'       => $t( 'Add a note', 'Keeps something worth knowing: how to connect, where a token lives (never the token), a trap.',
 				array( 'project' => $project, 'title' => $s( 'One line, as someone would search for it.' ), 'body' => $s( 'No passwords or keys: say where they live.' ), 'tags' => $tags, 'key' => $s( 'Its story, if any.' ), 'replaces' => $i( 'The note it replaces.' ) ), array( 'project', 'title', 'body' ),
 				fn( $a, $in ) => self::without_body( Notes::add( $a, $in['project'], $in['title'], $in['body'], $in['tags'] ?? array(), $in['key'] ?? null, isset( $in['replaces'] ) ? (int) $in['replaces'] : null ) ) ),
+			// What was tried and what came of it, never clocked (DSP-233).
+			'experiment'     => $t( 'Experiments', 'Titles and dated notes under an epic, never clocked. title: adds. id and note, title, parent or link: changes. id: reads. Neither: lists.',
+				array( 'project' => $project, 'id' => $s( 'Like E12.' ), 'title' => $s( 'What was tried.' ), 'epic' => $s( 'Its epic.' ), 'note' => $s( 'A result.' ), 'parent' => $s( 'Above it; 0: none.' ), 'link' => $s( 'E3,E7; -E3 unlinks.' ), 'full' => $full ), array( 'project' ),
+				fn( $a, $in ) => Service\Experiments::tool( $a, $in ) ),
 			// A bank of ideas, kept apart from the board (DSP-153).
 			'add_ideas'      => $t( 'Add ideas', 'Adds or edits up to 500 ideas in the bank, off the board, to sort.',
 				array( 'project' => $project, 'ideas' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ), 'description' => '[{title, body, group, source, number, remove}]' ) ), array( 'project', 'ideas' ),

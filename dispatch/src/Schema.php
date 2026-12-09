@@ -9,12 +9,12 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Raise this when any table below, or a role in Roles, changes. */
-	const VERSION = 50;
+	const VERSION = 51;
 
 	const OPTION = 'dispatch_schema_version';
 
 	/** Short names; the real names carry the site's table prefix and "dispatch_". */
-	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings', 'friends' );
+	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings', 'friends', 'experiments', 'experiment_links' );
 
 	public static function table( string $name ): string {
 		global $wpdb;
@@ -119,6 +119,7 @@ final class Schema {
 		// at a time, when search by meaning is on.
 		// Version 50: friends (DSP-230) is new and starts empty. From here a shared project is seen by its maker, its
 		// members and the maker's friends, no longer by every Dispatch user (decision 611).
+		// Version 51: experiments and experiment_links (DSP-233) are new and start empty.
 		// The roles ride on the same version: raise VERSION when they change too. Version 10: the member role is labeled
 		// "Dispatch user" and is the default role for new people (DSP-78).
 		Roles::install();
@@ -649,6 +650,35 @@ final class Schema {
   PRIMARY KEY  (id),
   UNIQUE KEY pair (from_user,to_user),
   KEY to_user (to_user,status)
+) $collate;",
+
+			// Experiments (DSP-233): a title and running notes under an epic, numbered per project (E1), never clocked.
+			// notes holds every entry, each dated and signed, appended in order. parent_id: the experiment it sits under
+			// (a category is an experiment with others under it); 0 for none.
+			"CREATE TABLE {$t['experiments']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  project_id bigint(20) unsigned NOT NULL,
+  number int(10) unsigned NOT NULL,
+  epic_id bigint(20) unsigned NOT NULL,
+  parent_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  title varchar(200) NOT NULL,
+  notes longtext NOT NULL,
+  created_by_user bigint(20) unsigned NOT NULL,
+  created_by_agent varchar(100) NOT NULL DEFAULT '',
+  created_at datetime NOT NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY project_number (project_id,number),
+  KEY epic_id (epic_id),
+  KEY parent_id (parent_id)
+) $collate;",
+
+			// Two experiments linked (DSP-233), either way round: stored once, the lower id first.
+			"CREATE TABLE {$t['experiment_links']} (
+  a_id bigint(20) unsigned NOT NULL,
+  b_id bigint(20) unsigned NOT NULL,
+  PRIMARY KEY  (a_id,b_id),
+  KEY b_id (b_id)
 ) $collate;",
 		);
 	}

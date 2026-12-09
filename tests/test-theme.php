@@ -137,6 +137,20 @@ class Test_Theme extends Dispatch_TestCase {
 		$this->assertStringContainsString( 'Replaces <a href="#note-' . $old['id'] . '">', $html );
 	}
 
+	public function test_the_experiments_page_shows_each_under_its_epic_with_its_notes_and_the_epic_shows_its_own() { // DSP-233
+		$lead = new Actor( $this->omar, 'example app lead' );
+		$epic = Stories::add( $lead, 'SHOP', 'Checkout tuning', '', 'epic' )['key'];
+		\Dispatch\Service\Experiments::add( $lead, 'SHOP', $epic, 'Payment step' );
+		\Dispatch\Service\Experiments::add( $lead, 'SHOP', '', 'Card <b>form</b> on one line', 'Fewer typos.', 1, array( 'E1' ) );
+		$html = $this->page( '/p/SHOP/experiments/' );
+		$this->assertStringContainsString( 'id="exp-E2" style="--depth:1"', $html, 'Indented under its parent.' );
+		$this->assertStringContainsString( 'Card &lt;b&gt;form&lt;/b&gt; on one line', $html );
+		$this->assertStringContainsString( 'Fewer typos.', $html );
+		$this->assertStringContainsString( 'Linked to <a href="#exp-E1">E1</a>', $html );
+		$this->assertStringContainsString( 'data-tool="experiment"', $html );
+		$this->assertStringContainsString( 'id="exp-E1"', $this->page( '/p/SHOP/e/' . substr( $epic, 5 ) . '/' ) );
+	}
+
 	public function test_measured_tokens_read_plainly_and_unmeasured_work_says_so() {
 		$s = array( 'tokens' => null, 'working_minutes' => null, 'untimed' => false );
 		$this->assertNull( \DispatchTheme\tokens( $s ), 'Before work starts there is nothing to say.' );

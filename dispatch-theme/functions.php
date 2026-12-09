@@ -37,7 +37,7 @@ use Dispatch\Time;
 const VERSION = '0.1.0';
 
 /** Bumped when the routes change, so they are written again on the next page load. */
-const ROUTES_VERSION = '12';
+const ROUTES_VERSION = '13';
 
 add_action( 'init', __NAMESPACE__ . '\\routes' );
 add_filter( 'query_vars', fn( $v ) => array_merge( $v, array( 'dispatch_view', 'dispatch_project', 'dispatch_key', 'dispatch_slug' ) ) );
@@ -87,6 +87,7 @@ function routes(): void {
 	add_rewrite_rule( "^p/$p/?$", 'index.php?dispatch_view=board&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/e/([0-9]+|none)/?$", 'index.php?dispatch_view=epic&dispatch_project=$matches[1]&dispatch_slug=$matches[2]', 'top' );
 	add_rewrite_rule( "^p/$p/notes/?$", 'index.php?dispatch_view=notes&dispatch_project=$matches[1]', 'top' );
+	add_rewrite_rule( "^p/$p/experiments/?$", 'index.php?dispatch_view=experiments&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/transcripts/?$", 'index.php?dispatch_view=transcripts&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/transcripts/([0-9]+)/?$", 'index.php?dispatch_view=transcript&dispatch_project=$matches[1]&dispatch_slug=$matches[2]', 'top' );
 	add_rewrite_rule( "^p/$p/questions/?$", 'index.php?dispatch_view=questions&dispatch_project=$matches[1]', 'top' );
@@ -251,6 +252,9 @@ function screen( string $view, array $args ): array {
 			case 'guide':
 				$actor->must( \Dispatch\Roles::READ, 'read the guide' );
 				return array( 'view' => 'guide', 'title' => __( 'Guide', 'dispatch-theme' ), 'markdown' => \Dispatch\Guide::markdown() );
+			case 'experiments': // DSP-233: every experiment, by epic
+				$project = Projects::get( $actor, $args['project'] );
+				return array( 'view' => 'experiments', 'title' => __( 'Experiments', 'dispatch-theme' ), 'project' => $project, 'experiments' => \Dispatch\Service\Experiments::list( $actor, $project['key'], '', true )['experiments'], 'epics' => \Dispatch\Service\Experiments::epics( $actor, $project['key'] ), 'read_only' => null !== Projects::friend_only( $actor, Projects::row( $actor, $project['key'] ) ) );
 			case 'notes':
 				return array( 'view' => 'notes', 'title' => __( 'Notes', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'notes' => Notes::recent( $actor, $args['project'], 100 ) );
 			case 'transcripts': // DSP-107
@@ -695,6 +699,8 @@ function url( string $view, string $a = '', string $b = '' ): string {
 			return home_url( "/p/$a/releases/" );
 		case 'ideas':
 			return home_url( "/p/$a/ideas/" );
+		case 'experiments':
+			return home_url( "/p/$a/experiments/" );
 		case 'downloads':
 			return home_url( "/p/$a/downloads/" );
 		case 'core_memory':
@@ -1469,6 +1475,9 @@ function epic_board( Actor $actor, string $project_key, string $slug ): array {
 	$cols['done'] = drawn_first( $actor, $project['key'], $cols['done'] );
 	return array(
 		'view'    => 'epic',
+		// The epic's experiments (DSP-233), with the same forms as the Experiments page.
+		'experiments' => 'none' === $slug ? array() : \Dispatch\Service\Experiments::list( $actor, $project['key'], $project['key'] . '-' . (int) $slug, true )['experiments'],
+		'read_only'   => null !== Projects::friend_only( $actor, Projects::row( $actor, $project['key'] ) ),
 		'title'   => $epic['title'],
 		'project' => $project,
 		'epic'    => $epic,

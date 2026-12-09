@@ -693,3 +693,9 @@ pre.transcript { white-space: pre-wrap; word-break: break-word; font-size: 0.85r
 .friendask form { display: flex; gap: 8px; }
 .friendhead small { font-size: .55em; margin-left: 8px; }
 .readonly { margin: 0; }
+
+/* Experiments (DSP-233): each indented under the one it sits under. */
+.experiment { margin-left: calc(var(--depth, 0) * 20px); padding: 12px 14px; }
+.experiment h3 { margin: 0 0 4px; }
+.experiment .adder { margin-top: 8px; }
+@media (max-width: 600px) { .experiment { margin-left: calc(var(--depth, 0) * 8px); } }

@@ -114,7 +114,7 @@ class Test_Abilities extends Dispatch_TestCase {
 	}
 
 	/** The most bytes the MCP tool list may take (DSP-98; 58,367 before). */
-	const TOOL_LIST_BUDGET = 27000; // tools_version 2 (DSP-121), plus add_ideas (decision #333) and core_memory (decision #410): 28 tools
+	const TOOL_LIST_BUDGET = 28100; // tools_version 2 (DSP-121), plus add_ideas (decision #333), core_memory (decision #410) and experiment (DSP-233): 29 tools
 
 	/** Sends one JSON-RPC message to the Dispatch MCP server the way an HTTP client would. */
 	private function mcp( string $method, array $params = array(), ?string $session = null ): WP_REST_Response {
@@ -183,7 +183,7 @@ class Test_Abilities extends Dispatch_TestCase {
 		$session = $this->session();
 		$listed  = array_column( $this->body( $this->mcp( 'tools/list', array(), $session ) )['result']['tools'], 'name' );
 		$this->assertSame( array_keys( Abilities::tools() ), $listed );
-		$this->assertCount( 28, $listed );
+		$this->assertCount( 29, $listed );
 		foreach ( Abilities::RETIRED as $old => $new ) {
 			$this->assertNotContains( $old, $listed );
 			$out = $this->body( $this->mcp( 'tools/call', array( 'name' => $old, 'arguments' => array( 'key' => 'SHOP-1', 'project' => 'SHOP' ) ), $session ) )['result'];
