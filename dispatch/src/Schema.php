@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Raise this when any table below, or a role in Roles, changes. */
-	const VERSION = 51;
+	const VERSION = 52;
 
 	const OPTION = 'dispatch_schema_version';
 
@@ -120,6 +120,7 @@ final class Schema {
 		// Version 50: friends (DSP-230) is new and starts empty. From here a shared project is seen by its maker, its
 		// members and the maker's friends, no longer by every Dispatch user (decision 611).
 		// Version 51: experiments and experiment_links (DSP-233) are new and start empty.
+		// Version 52: experiments get a full-text index, for search (DSP-237).
 		// The roles ride on the same version: raise VERSION when they change too. Version 10: the member role is labeled
 		// "Dispatch user" and is the default role for new people (DSP-78).
 		Roles::install();
@@ -670,7 +671,8 @@ final class Schema {
   PRIMARY KEY  (id),
   UNIQUE KEY project_number (project_id,number),
   KEY epic_id (epic_id),
-  KEY parent_id (parent_id)
+  KEY parent_id (parent_id),
+  FULLTEXT KEY search (title,notes)
 ) $collate;",
 
 			// Two experiments linked (DSP-233), either way round: stored once, the lower id first.

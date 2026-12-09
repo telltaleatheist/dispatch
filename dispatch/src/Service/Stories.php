@@ -18,7 +18,7 @@ final class Stories {
 
 	const TYPES = array( 'story', 'bug', 'task', 'epic', 'chore', 'overhead' );
 	/** How many levels of epics may sit inside one another (a game's hunt, its areas, ...), to keep the board readable. */
-	const EPIC_LEVELS = 3;
+	const EPIC_LEVELS = 6;
 
 	/** The most stories one call to list_stories gives; offset reaches the rest. */
 	const LIST_CAP = 1000;
@@ -546,7 +546,7 @@ final class Stories {
 			}
 		}
 		if ( $above + $below > self::EPIC_LEVELS ) {
-			throw new Error( 'invalid', 'Epics go at most ' . self::EPIC_LEVELS . ' levels deep (like a project area, a part of it, and a piece of that), so the board stays readable. Put this under a higher epic.', 400 );
+			throw new Error( 'invalid', 'Epics go at most ' . self::EPIC_LEVELS . " levels deep (a project's areas, their parts, the parts of those...), so the board stays readable. Put this under a higher epic.", 400 );
 		}
 	}
 

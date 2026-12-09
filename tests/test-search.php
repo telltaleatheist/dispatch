@@ -87,6 +87,18 @@ class Test_Search extends Dispatch_TestCase {
 		$this->refused( 'invalid', fn() => Search::run( $this->dev, 'SITE', '   ' ) );
 	}
 
+	public function test_an_experiment_is_found_by_its_title_or_its_notes_with_its_epic() { // DSP-237
+		Stories::add( $this->dev, 'SITE', 'Page speed', '', 'epic' ); // SITE-2
+		\Dispatch\Service\Experiments::add( $this->dev, 'SITE', 'SITE-2', 'Brotli compression on the theme', 'Pages came back a third smaller.' );
+		global $wpdb;
+		$wpdb->query( 'COMMIT' );
+		$hit = Search::run( $this->dev, 'SITE', 'brotli' )[0];
+		$this->assertSame( array( 'experiment', 'E1', 'SITE-2' ), array( $hit['kind'], $hit['ref'], $hit['epic'] ) );
+		$this->assertSame( 'Brotli compression on the theme', Search::run( $this->dev, 'SITE', 'smaller pages', array( 'experiment' ) )[0]['title'], 'Its notes are searched too.' );
+		$this->assertSame( array(), Search::run( $this->dev, 'SITE', 'brotli', array( 'note' ) ), 'kinds leaves experiments out.' );
+		$this->assertSame( array(), Search::run( $this->dev, 'SHOP', 'brotli' ), 'Only in its own project.' );
+	}
+
 	public function test_the_snippet_shows_the_words_in_context() {
 		$s = Search::snippet( str_repeat( 'filler words here. ', 30 ) . 'The open_file_cache serves stale copies.' . str_repeat( ' more filler.', 30 ), 'stale' );
 		$this->assertStringContainsString( 'serves stale copies', $s );

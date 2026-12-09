@@ -69,7 +69,7 @@ story out while they work on it and check it in when they stop, and Dispatch cou
 - **No time estimates.** Agents can't judge time, so no one guesses it. Points are the only estimate; the real time
   is measured, never predicted.
 - **An epic** is triaged with only a body and takes no points: its pieces carry them, and it shows their total
-  through every level. Epics nest up to three levels. Big work waits in the queue as an epic and is broken down just
+  through every level. Epics nest up to six levels. Big work waits in the queue as an epic and is broken down just
   in time, when the owner says. Nobody checks out an epic, and `check_out` with `next` skips it. Nobody closes one
   either: it moves to Done by itself when its last piece is Done or Won't do, and back to Ready when a piece opens.
 - **Every story belongs to an epic.** Triage refuses a story outside one (an epic itself needs none). Each project

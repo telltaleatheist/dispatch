@@ -8,7 +8,7 @@ use Dispatch\Error;
 use Dispatch\Roles;
 
 /**
- * One search across a project's stories (with what we know about each, DSP-25), docs, notes and ideas (DSP-153), best matches first (scores run from 0 to 1 within each
+ * One search across a project's stories (with what we know about each, DSP-25), docs, notes, ideas (DSP-153) and experiments (DSP-237), best matches first (scores run from 0 to 1 within each
  * kind, so the best story, doc and note come first, newest leading).
  *
  * Uses MariaDB's full-text indexes (natural language mode). Those skip words under 3 letters and common words
@@ -20,14 +20,14 @@ use Dispatch\Roles;
  */
 final class Search {
 
-	const KINDS = array( 'story', 'doc', 'note', 'idea' );
+	const KINDS = array( 'story', 'doc', 'note', 'idea', 'experiment' );
 
 	/** Reciprocal rank fusion: a thing's score is weight / ( K + its place ) in each ranking it is in. */
 	const K       = 10;
 	const W_WORDS = 1.2;
 
 	/**
-	 * @param string[] $kinds   any of story, doc, note, idea (all when empty)
+	 * @param string[] $kinds   any of story, doc, note, idea, experiment (all when empty)
 	 * @param bool     $meaning false for words alone, for a caller on a write path (add_note's closest notes)
 	 */
 	public static function run( Actor $actor, string $project_key, string $query, array $kinds = array(), int $limit = 20, bool $meaning = true ): array {
@@ -38,7 +38,7 @@ final class Search {
 		}
 		$kinds = $kinds ? array_values( array_intersect( self::KINDS, array_map( 'strtolower', $kinds ) ) ) : self::KINDS;
 		if ( ! $kinds ) {
-			throw new Error( 'invalid', 'Search kinds are story, doc, note and idea.', 400 );
+			throw new Error( 'invalid', 'Search kinds are story, doc, note, idea and experiment.', 400 );
 		}
 		$project = Projects::row( $actor, $project_key );
 		$limit   = max( 1, min( 100, $limit ) );
@@ -175,6 +175,8 @@ final class Search {
 			'note'  => array( '{notes}', 'title,body,tags', 'id AS oid, id AS ref, title, body, NULL AS status, created_at AS at, replaced_by, tags' ),
 			// An idea's status is what was decided (new, yes, later or no), and the person's note leads its text.
 			'idea'  => array( '{ideas}', 'title,body,grp,note', "id AS oid, number AS ref, title, CONCAT_WS('\n', note, body) AS body, state AS status, updated_at AS at, grp, note" ),
+			// An experiment says the epic it is under (DSP-237); its notes are its text, the latest result last.
+			'experiment' => array( '{experiments}', 'title,notes', 'id AS oid, number AS ref, title, notes AS body, NULL AS status, updated_at AS at, (SELECT e.number FROM {stories} e WHERE e.id = {experiments}.epic_id) AS epic_number' ),
 		);
 	}
 
@@ -186,9 +188,16 @@ final class Search {
 		) : array();
 		// An idea says its group and the note left with the choice on it (DSP-153).
 		$idea = 'idea' === $kind ? array( 'group' => $r['grp'], 'note' => $r['note'] ) : array();
-		return $note + $idea + array(
+		$exp  = 'experiment' === $kind ? array( 'epic' => "$pkey-{$r['epic_number']}" ) : array();
+		$refs = array(
+			'story'      => "$pkey-{$r['ref']}",
+			'note'       => (int) $r['ref'],
+			'idea'       => (int) $r['ref'],
+			'experiment' => "E{$r['ref']}",
+		);
+		return $note + $idea + $exp + array(
 			'kind'   => $kind,
-			'ref'    => 'story' === $kind ? "$pkey-{$r['ref']}" : ( in_array( $kind, array( 'note', 'idea' ), true ) ? (int) $r['ref'] : $r['ref'] ),
+			'ref'    => $refs[ $kind ] ?? $r['ref'],
 			'title'  => $r['title'],
 			'status' => $r['status'],
 			'at'     => Projects::iso( $r['at'] ),

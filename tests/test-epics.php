@@ -65,11 +65,10 @@ class Test_Epics extends Dispatch_TestCase {
 		$this->assertSame( 'epic', Estimates::triage( $this->lead, 'SHOP-3', 'epic', 'b', '', '', '' )['type'], 'A piece may become an epic: epics nest.' );
 	}
 
-	public function test_epics_nest_three_levels_and_totals_count_every_level() {
+	public function test_epics_nest_six_levels_and_totals_count_every_level() {
 		$owner = $this->owner();
 		Stories::add( $this->lead, 'SHOP', 'SHOP renderer', '', 'epic', 'SHOP-1' );        // SHOP-3, level 2
 		Stories::add( $this->lead, 'SHOP', 'Terrain', '', 'epic', 'SHOP-3' );             // SHOP-4, level 3
-		$this->assertStringContainsString( 'at most 3 levels', $this->refused( 'invalid', fn() => Stories::add( $this->lead, 'SHOP', 'Too deep', '', 'epic', 'SHOP-4' ) )->getMessage() );
 		foreach ( array( array( 'SHOP-1', '5' ), array( 'SHOP-3', '8' ), array( 'SHOP-4', '13' ), array( 'SHOP-4', '' ), array( 'SHOP-4', '21' ) ) as $i => [ $epic, $pts ] ) {
 			$s = Stories::add( $this->lead, 'SHOP', "Piece $i", '', 'task', $epic );
 			if ( '' !== $pts ) {
@@ -83,8 +82,13 @@ class Test_Epics extends Dispatch_TestCase {
 		$this->assertSame( 13, Stories::get( $this->lead, 'SHOP-4' )['pieces_points'] );
 
 		$this->assertStringContainsString( 'inside one of its own pieces', $this->refused( 'invalid', fn() => Stories::set_parent( $this->lead, 'SHOP-1', 'SHOP-4' ) )->getMessage() );
-		Stories::add( $this->lead, 'SHOP', 'Other area', '', 'epic' );                    // SHOP-10
-		$this->assertStringContainsString( 'at most 3 levels', $this->refused( 'invalid', fn() => Stories::set_parent( $this->lead, 'SHOP-1', 'SHOP-10' ) )->getMessage(), 'Moving a 3-level epic under another makes 4.' );
+		Stories::add( $this->lead, 'SHOP', 'Hills', '', 'epic', 'SHOP-4' );               // SHOP-10, level 4 (DSP-236)
+		Stories::add( $this->lead, 'SHOP', 'Rocks', '', 'epic', 'SHOP-10' );              // SHOP-11, level 5
+		Stories::add( $this->lead, 'SHOP', 'Pebbles', '', 'epic', 'SHOP-11' );            // SHOP-12, level 6
+		$this->assertStringContainsString( 'at most 6 levels', $this->refused( 'invalid', fn() => Stories::add( $this->lead, 'SHOP', 'Too deep', '', 'epic', 'SHOP-12' ) )->getMessage() );
+		$this->assertSame( 'SHOP-13', Stories::add( $this->lead, 'SHOP', 'A story at the bottom', '', 'task', 'SHOP-12' )['key'], 'A story goes under the sixth level.' );
+		Stories::add( $this->lead, 'SHOP', 'Other area', '', 'epic' );                    // SHOP-14
+		$this->assertStringContainsString( 'at most 6 levels', $this->refused( 'invalid', fn() => Stories::set_parent( $this->lead, 'SHOP-1', 'SHOP-14' ) )->getMessage(), 'Moving a 6-level epic under another makes 7.' );
 	}
 
 	public function test_retype_turns_a_story_into_an_epic_clearing_its_points() {
