@@ -67,7 +67,6 @@ class Test_Review extends Dispatch_TestCase {
 
 	public function test_assign_names_another_reviewer_and_it_stays_for_the_next_round() {
 		$this->done( $this->dev, 'DSP-1' );
-		$this->refused( 'self_review', fn() => Workflow::assign( $this->lead, 'DSP-1', 'Dispatch Dev 1', 'Its author.' ) );
 		Workflow::assign( $this->lead, 'DSP-1', 'dispatch dev 2', 'Knows the theme.' );
 		$this->assertSame( array( 'DSP-1' ), array_column( Briefing::get( $this->dev2, 'DSP' )['to_review'], 'key' ) );
 		$this->assertSame( array(), Briefing::get( $this->lead, 'DSP' )['to_review'] );
@@ -80,7 +79,7 @@ class Test_Review extends Dispatch_TestCase {
 
 	public function test_with_no_one_named_anyone_but_the_author_reviews() {
 		$out = $this->done( $this->dev, 'DSP-2' );
-		$this->assertSame( 'anyone but you: the owner or lead names one with assign', $out['reviewer'] );
+		$this->assertSame( 'another agent, ideally (the owner or lead names one with assign); closing it yourself is allowed, marked self-reviewed', $out['reviewer'] );
 		$this->assertStringStartsWith( 'DSP-2 waits for review by someone other than its author', Briefing::get( $this->dev2, 'DSP' )['next_step'] );
 		$this->assertSame( 'done', Workflow::move( $this->dev2, 'DSP-2', 'done', 'Fine.' )['status'] );
 		Docs::update( $this->lead, 'DSP', 'rules', "# Rules\nNo review section.\n", 'Shorter.' );

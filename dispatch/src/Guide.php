@@ -369,7 +369,9 @@ story out right when you start, check it in whenever you stop, and check it in a
   oldest first), and the lead's next step and session briefing say "Stuck, waiting on nobody" with them.
 - **Review by another agent** is the owner's choice, for a workflow with a reviewer or lead agent: `update_project`
   with `review: true` (or `create` with it), or the link under the project's name on its board. Then Review → Done
-  must come from someone other than the agent who did the work (or the owner); `review: false` turns it off again.
+  should come from someone other than the agent who did the work (or the owner). It is a practice, not a lock: the
+  agent may still close its own work, as above (some work needs no second look), and it is marked self-reviewed, with
+  a timeline line saying review by another agent was on. `review: false` turns it off again.
   `one_agent` is its old name, reversed.
 - **Dev sessions and helpers.** More hands usually means more Claude Code sessions, each with its own name; a lead
   hands them stories by area. The story is the brief, and a message between sessions is only a pointer ("take
@@ -392,9 +394,9 @@ story out right when you start, check it in whenever you stop, and check it in a
   (auto mode refuses a call a hook rewrote, DSP-163): it refuses once a subagent's call that has no `helper` (Claude
   Code marks a subagent's calls with its agent id), naming the helper to pass: the `agent` it passed, or "sub " and
   the start of that id. Where review by another agent is on, a helper's name alone could be typed by the session itself,
-  so the session moves its helper's story to Done only when Dispatch has tokens for it that the hook read from the
-  subagent's own transcript; otherwise the refusal says why, and another agent or the owner closes it. A session's
-  helper never closes the session's own work. get_story's `helper` and the story page say who: "Done by helper dev 1,
+  so the session's move of its helper's story to Done counts as a review only when Dispatch has tokens for it that the
+  hook read from the subagent's own transcript; otherwise it is marked self-reviewed, as is a session's helper closing
+  the session's own work. get_story's `helper` and the story page say who: "Done by helper dev 1,
   for dispatch lead".
 - **Docs** keep every version. `vision` is the project's vision; read it before starting and keep it current. `rules`
   holds the project's standing rules and permissions; the repo's CLAUDE.md holds the rules about the code. Each points
@@ -685,8 +687,8 @@ over REST an HTTP error with `{"code", "message"}`. Read the message; it usually
    every entry whole.
 4. **Finish properly.** Update "what we know" first, then `check_in` as done the moment the body's "done" is met.
    Then, where agents close their own work (the default), move it to Done yourself, with a note saying what you
-   checked; where review by another agent is on, never move your own work to Done: another agent or the owner reviews
-   it (see Review above). A reviewer checks the work against the body and either moves it to Done or
+   checked; where review by another agent is on, leave it for another agent or the owner to review (see Review above),
+   unless it needs no second look: then close it yourself, saying what you checked, and it is marked self-reviewed. A reviewer checks the work against the body and either moves it to Done or
    sends it back with a note saying what is missing.
 5. **Stopping?** `check_in` with pause, or hand_back when someone else should carry on, with a note on where it
    stands. Waiting on another story, a question or a download? Move it to Blocked naming it (`waits_on`, or

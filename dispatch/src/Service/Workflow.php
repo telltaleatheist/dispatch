@@ -381,9 +381,6 @@ final class Workflow {
 				throw new Error( 'epic', "$name is an epic: assign its pieces instead.", 409 );
 			}
 			if ( 'review' === $row['status'] ) { // names its reviewer (DSP-33)
-				if ( 0 === strcasecmp( (string) $row['claimed_by_agent'], $agent ) && ! self::one_agent( $row ) ) {
-					throw new Error( 'self_review', "$agent did $name, and this project has review by another agent on: name another agent.", 409 );
-				}
 				if ( null !== $row['assigned_agent'] && 0 === strcmp( $row['assigned_agent'], $agent ) ) {
 					return Stories::get( $actor, $key );
 				}
@@ -549,16 +546,21 @@ final class Workflow {
 					if ( 'review' === $from && self::reviewer_elsewhere( $row, $actor ) ) {
 						self::refuse( $override, 'reviewer', "$name is for {$row['assigned_agent']} to review: only that agent or the owner moves it to Done. The owner or lead names another reviewer with assign." );
 					}
-					if ( $row['claimed_by_agent'] && (int) $row['claimed_by_user'] === $actor->user_id && $row['claimed_by_agent'] === $actor->agent ) {
-						if ( self::one_agent( $row ) ) {
-							// Agents close their own work here: allowed, with a note, and marked.
-							self::need_note( $note, "You ({$actor->agent}) did $name. Agents close their own work in this project, so you may move it to Done yourself: say what you checked against what done means, and it is marked as self-reviewed." );
-							$set['self_reviewed'] = 1;
-						} else {
-							self::refuse( $override, 'self_review', "You ({$actor->agent}) did $name, and this project has review by another agent on: another agent or the owner moves it to Done." );
-						}
+					// Closing your own work (or your session's, as its helper) is allowed, with a note, and marked
+					// self-reviewed. Where review by another agent is on it goes against the project's practice, and the
+					// timeline says so, but it is never refused.
+					$self = $row['claimed_by_agent'] && (int) $row['claimed_by_user'] === $actor->user_id && $row['claimed_by_agent'] === $actor->agent
+						? "You ({$actor->agent}) did $name."
+						: self::helper_self( $actor, $row, $name );
+					if ( null !== $self ) {
+						self::need_note(
+							$note,
+							self::one_agent( $row )
+								? "$self Agents close their own work in this project, so you may move it to Done yourself: say what you checked against what done means, and it is marked as self-reviewed."
+								: "$self This project has review by another agent on, so another agent should check it; you may still close it yourself: say what you checked against what done means, and it is marked as self-reviewed."
+						);
+						$set['self_reviewed'] = 1;
 					}
-					self::helper_evidence( $actor, $row, $name, $override );
 					$set['closed_at'] = Db::now();
 					break;
 
@@ -593,7 +595,7 @@ final class Workflow {
 				Links::finished( $actor, (int) $row['id'], $name ); // the stories that waited on it are told (DSP-27)
 			}
 			if ( ! empty( $set['self_reviewed'] ) ) {
-				$line = "Self-reviewed by {$actor->agent}: Review to Done. Agents close their own work in this project, so no second agent checked it. What was checked: $note";
+				$line = "Self-reviewed by {$actor->agent}: Review to Done. " . ( self::one_agent( $row ) ? 'Agents close their own work in this project, so no second agent checked it.' : 'This project has review by another agent on, but no second agent checked it.' ) . " What was checked: $note";
 			} else {
 				$line = ( 'review' === $from && 'paused' === $to ? 'Sent back: Review to Paused, until ' . $row['claimed_by_agent'] . ' checks it out again.' : Statuses::LABELS[ $from ] . ' to ' . Statuses::LABELS[ $to ] . '.' ) . self::suffix( $note );
 			}
@@ -684,29 +686,27 @@ final class Workflow {
 	}
 
 	/**
-	 * A session and its helpers (DSP-160): "<session> / <helper>" is a subagent the session started, so the review rule
-	 * counts the two as different agents. But a helper's name is typed by a model, so on its own it would let a session
-	 * close its own work by naming a helper. Where review by another agent is on, the session (or a sibling helper)
-	 * closes a helper's story only when Dispatch has a stretch of it whose tokens the hook read from a subagent's own
-	 * transcript; and a helper never closes its own session's story. The owner's override is unchanged.
+	 * A session and its helpers (DSP-160): "<session> / <helper>" is a subagent the session started, so the two count as
+	 * different agents. But a helper's name is typed by a model, so on its own it would let a session pass off its own
+	 * work as reviewed by naming a helper. Where review by another agent is on, the session (or a sibling helper)
+	 * closing a helper's story counts as a second pair of eyes only when Dispatch has a stretch of it whose tokens the
+	 * hook read from a subagent's own transcript, and a helper closing its own session's story never does. Returns why
+	 * it counts as a self-review, or null when it doesn't.
 	 */
-	private static function helper_evidence( Actor $actor, array $row, string $name, bool $override ): void {
+	private static function helper_self( Actor $actor, array $row, string $name ): ?string {
 		$doer = (string) $row['claimed_by_agent'];
 		if ( '' === $doer || (int) $row['claimed_by_user'] !== $actor->user_id || $doer === $actor->agent || self::one_agent( $row ) ) {
-			return;
+			return null;
 		}
 		$root = fn( string $a ): string => explode( ' / ', $a, 2 )[0];
 		if ( $root( $doer ) !== $root( $actor->agent ) ) {
-			return; // another session: the review rule as it always was
+			return null; // another session
 		}
 		if ( $doer === $root( $doer ) ) {
-			self::refuse( $override, 'self_review', "You ({$actor->agent}) are a helper of $doer, which did $name, and this project has review by another agent on: a session's helper doesn't close the session's own work. Another agent or the owner moves it to Done." );
-			return;
+			return "You ({$actor->agent}) are a helper of $doer, which did $name, so this is its own session's work.";
 		}
 		$proof = (int) Db::value( "SELECT COUNT(*) FROM {tokens} WHERE story_id = %d AND kind = 'dev' AND subagent = 1 AND user_id = %d AND agent = %s", $row['id'], $actor->user_id, $doer );
-		if ( ! $proof ) {
-			self::refuse( $override, 'no_subagent_tokens', "$doer did $name as a helper of " . $root( $doer ) . ", but no tokens of its work were read from a subagent's own transcript, so Dispatch can't tell a subagent's work from the session's own under a helper's name. Another agent or the owner moves it to Done. (The Dispatch hook sends those tokens when a subagent checks in.)" );
-		}
+		return $proof ? null : "$doer did $name as a helper of " . $root( $doer ) . ", but no tokens of its work were read from a subagent's own transcript, so Dispatch can't tell it from the session's own work.";
 	}
 
 	/** Whether the story's project lets agents close their own work: review by another agent is off (Projects). */

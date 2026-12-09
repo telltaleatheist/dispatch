@@ -462,7 +462,7 @@ final class Abilities {
 		}
 		$row  = Service\Stories::row( $a, $in['key'] );
 		$list = Service\Docs::review_checklist( (int) $row['project_id'] );
-		$out  = array( 'reviewer' => $row['assigned_agent'] ?: 'anyone but you: the owner or lead names one with assign' );
+		$out  = array( 'reviewer' => $row['assigned_agent'] ?: 'another agent, ideally (the owner or lead names one with assign); closing it yourself is allowed, marked self-reviewed' );
 		if ( '' === $list ) {
 			return $out;
 		}

@@ -89,8 +89,8 @@ class Test_Helpers extends Dispatch_TestCase {
 		$this->assertSame( 'review', $this->call( 'check_in', array( 'key' => $key, 'how' => 'done', 'note' => 'Fixed and checked.' ), 'dev 1' )['status'] );
 
 		$e = $this->call( 'move', array( 'key' => $key, 'to' => 'done' ), 'dev 1' );
-		$this->assertWPError( $e, 'The helper closed its own work.' );
-		$this->assertSame( 'dispatch_self_review', $e->get_error_code() );
+		$this->assertWPError( $e, 'The helper closed its own work with no note.' );
+		$this->assertSame( 'dispatch_note_required', $e->get_error_code(), 'Its own work: a self-review, which needs a note.' );
 
 		$this->tokens( $key, 'dev 1', true ); // read from its subagent transcript (DSP-160)
 		$done = $this->call( 'move', array( 'key' => $key, 'to' => 'done' ) );
@@ -135,7 +135,7 @@ class Test_Helpers extends Dispatch_TestCase {
 		$this->assertIsArray( $this->call( 'list_projects', array( 'agent' => 'mc subagent 1' ) ), 'No header: agent is the session\'s name (DSP-82).' );
 	}
 
-	public function test_the_lead_closes_a_helper_s_story_only_on_subagent_tokens() { // DSP-160
+	public function test_the_lead_closing_a_helper_s_story_counts_as_a_review_only_on_subagent_tokens() { // DSP-160
 		$key = $this->ready_story();
 		$this->call( 'check_out', array( 'key' => $key ), 'mc 1' );
 		$this->call( 'check_in', array( 'key' => $key, 'how' => 'pause', 'note' => 'Half way.' ), 'mc 1' );
@@ -146,10 +146,10 @@ class Test_Helpers extends Dispatch_TestCase {
 		$this->assertSame( array( 'for' => 'dispatch lead', 'name' => 'mc 1' ), $s['helper'], 'Anyone reading it sees a helper did it, and whose.' );
 
 		$e = $this->call( 'move', array( 'key' => $key, 'to' => 'done' ) );
-		$this->assertWPError( $e, 'The lead closed a helper story with no subagent behind it.' );
-		$this->assertSame( 'dispatch_no_subagent_tokens', $e->get_error_code() );
+		$this->assertWPError( $e, 'With no subagent behind it, closing it is a self-review, which needs a note.' );
+		$this->assertSame( 'dispatch_note_required', $e->get_error_code() );
 		$this->assertStringContainsString( "no tokens of its work were read from a subagent's own transcript", $e->get_error_message() );
-		$this->assertWPError( $this->call( 'move', array( 'key' => $key, 'to' => 'done' ), 'mc 2' ), 'Nor a sibling helper.' );
+		$this->assertWPError( $this->call( 'move', array( 'key' => $key, 'to' => 'done' ), 'mc 2' ), 'A sibling helper too.' );
 
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->go_to( home_url( "/s/$key/" ) );
@@ -162,14 +162,16 @@ class Test_Helpers extends Dispatch_TestCase {
 		$this->assertSame( array( '0', '1' ), array_column( \Dispatch\Db::rows( "SELECT subagent FROM {tokens} WHERE agent = 'dispatch lead / mc 1' ORDER BY id" ), 'subagent' ), 'Its tokens are on its story, the subagent stretch marked.' );
 	}
 
-	public function test_a_lead_still_cannot_close_its_own_and_its_helper_cannot_either() { // DSP-160
+	public function test_a_lead_closing_its_own_through_a_helper_is_still_a_self_review() { // DSP-160
 		$key = $this->ready_story();
 		$this->call( 'check_out', array( 'key' => $key ) );
 		$this->call( 'check_in', array( 'key' => $key, 'how' => 'done', 'note' => 'Done.' ) );
-		$this->assertSame( 'dispatch_self_review', $this->call( 'move', array( 'key' => $key, 'to' => 'done' ) )->get_error_code() );
+		$this->assertSame( 'dispatch_note_required', $this->call( 'move', array( 'key' => $key, 'to' => 'done' ) )->get_error_code() );
 		$e = $this->call( 'move', array( 'key' => $key, 'to' => 'done' ), 'reviewer' );
-		$this->assertWPError( $e, 'The lead closed its own work by naming a helper.' );
-		$this->assertStringContainsString( "a session's helper doesn't close the session's own work", $e->get_error_message() );
+		$this->assertWPError( $e, 'Naming a helper hid a self-review.' );
+		$this->assertStringContainsString( 'so this is its own session\'s work', $e->get_error_message() );
+		$s = $this->call( 'move', array( 'key' => $key, 'to' => 'done', 'note' => 'Checked the tests.' ), 'reviewer' );
+		$this->assertSame( array( 'done', true ), array( $s['status'], $s['self_reviewed'] ) );
 	}
 
 	public function test_another_session_and_the_owner_close_as_before() { // DSP-160

@@ -102,9 +102,8 @@ class Test_Workflow extends Dispatch_TestCase {
 		$this->refused( 'no_work_logged', fn() => Workflow::move( $this->dev2, 'SHOP-1', 'review' ) );
 	}
 
-	public function test_done_must_come_from_another_agent() {
+	public function test_done_by_another_agent_is_a_review() {
 		$this->to_review();
-		$this->assertStringContainsString( 'review by another agent on', $this->refused( 'self_review', fn() => Workflow::move( $this->dev1, 'SHOP-1', 'done' ) )->getMessage() );
 		$s = Workflow::move( $this->dev2, 'SHOP-1', 'done', 'Checked: lancemate moves within a second.' );
 		$this->assertSame( 'done', $s['status'] );
 		$this->assertNotNull( $s['closed_at'] );
@@ -112,6 +111,15 @@ class Test_Workflow extends Dispatch_TestCase {
 		$last = end( $s['timeline'] );
 		$this->assertSame( array( 'review', 'app dev 2' ), array( $last['kind'], $last['agent'] ) );
 		$this->assertFalse( $s['self_reviewed'], 'A review by another agent is not a self-review.' );
+	}
+
+	public function test_with_review_on_the_agent_may_still_close_its_own_work_with_a_note_and_it_is_marked() {
+		$this->to_review();
+		$e = $this->refused( 'note_required', fn() => Workflow::move( $this->dev1, 'SHOP-1', 'done' ) );
+		$this->assertStringContainsString( 'review by another agent on, so another agent should check it; you may still close it yourself', $e->getMessage() );
+		$s = Workflow::move( $this->dev1, 'SHOP-1', 'done', 'Data only: nothing to review.' );
+		$this->assertSame( array( 'done', true ), array( $s['status'], $s['self_reviewed'] ) );
+		$this->assertStringContainsString( 'review by another agent on, but no second agent checked it. What was checked: Data only', end( $s['timeline'] )['body'] );
 	}
 
 	public function test_with_review_off_the_agent_closes_its_own_work_with_a_note_and_it_is_marked() {
@@ -141,8 +149,6 @@ class Test_Workflow extends Dispatch_TestCase {
 	public function test_review_off_marks_only_self_reviews_and_leaves_other_projects_alone() {
 		Projects::create( $this->owner, 'PM', "Price Monitor" ); // a new project: review off
 		$this->to_review();
-		$this->refused( 'self_review', fn() => Workflow::move( $this->dev1, 'SHOP-1', 'done', 'Checked it myself.' ) );
-
 		Projects::update( $this->owner, 'SHOP', array( 'review' => false ) );
 		$s = Workflow::move( $this->dev2, 'SHOP-1', 'done', 'Checked by another agent.' );
 		$this->assertFalse( $s['self_reviewed'], 'Another agent reviewed it, but it was marked self-reviewed.' );

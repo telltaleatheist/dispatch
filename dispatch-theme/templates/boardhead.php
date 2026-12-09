@@ -54,7 +54,7 @@ $friend_of  = \Dispatch\Service\Projects::friend_only( \Dispatch\Actor::current(
 		<?php endif; ?>
 		<div class="muted small reviewrule">
 			<?php if ( $p['review'] ) : ?>
-				<?php esc_html_e( 'Review by another agent is on: someone other than the agent who did the work moves it to Done.', 'dispatch-theme' ); ?>
+				<?php esc_html_e( 'Review by another agent is on: someone other than the agent who did the work should move it to Done. An agent may still close its own, marked self-reviewed.', 'dispatch-theme' ); ?>
 			<?php else : ?>
 				<?php esc_html_e( 'Agents close their own work: those stories are marked self-reviewed.', 'dispatch-theme' ); ?>
 			<?php endif; ?>
