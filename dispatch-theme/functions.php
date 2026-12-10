@@ -1379,6 +1379,11 @@ function epics_board( array $all, array $project ): array {
 			++$count;
 		}
 	}
+	// Open epics in their place in the queue, which people set by dragging them on the board (DSP-226); the loose
+	// stories' card, with no place, last.
+	foreach ( array( 'next', 'progress' ) as $open ) {
+		usort( $cols[ $open ], fn( $a, $b ) => ( $a['order'] ?? PHP_INT_MAX ) <=> ( $b['order'] ?? PHP_INT_MAX ) );
+	}
 	$loose = loose_summary( $all, $project['key'] );
 	if ( $loose ) {
 		$cols[ $loose['column'] ][] = $loose;

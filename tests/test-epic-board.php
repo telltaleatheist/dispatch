@@ -297,6 +297,29 @@ class Test_Epic_Board extends Dispatch_TestCase {
 		DispatchTheme\epic_lanes( $this->lead, 'SHOP', '4' ); // a story, not an epic
 	}
 
+	public function test_open_epics_keep_the_order_people_give_them_and_can_be_moved() { // DSP-226
+		$this->put( 'SHOP-5', 'active' ); // an epic's own status, which the board's list sorts by first, mustn't decide its row
+		\Dispatch\Service\Queue::reorder( $this->lead, 'SHOP', array( 'SHOP-5' ) ); // Radar to the top of the queue
+		$next = $this->group( $this->page( '/p/SHOP/' ), 'Up next' );
+		$this->assertLessThan( strpos( $next, 'data-epx="0"' ), strpos( $next, 'data-epx="5"' ), 'Radar was moved above the standing epic.' );
+		$this->assertMatchesRegularExpression( '#data-epx="5"[^>]* draggable="true" data-key="SHOP-5" data-place="1" data-group="next"#', $next );
+		$this->assertStringContainsString( 'aria-label="Move SHOP-5"', $next );
+		$this->assertStringContainsString( 'data-move="top"', $next );
+		$this->assertMatchesRegularExpression( '#data-epx="none"[^>]*>#', $next );
+		$this->assertDoesNotMatchRegularExpression( '#data-epx="none"[^>]*draggable#', $next, 'The loose stories have no place to move.' );
+
+		Stories::add( $this->lead, 'SHOP', 'Sound', '', 'epic' ); // SHOP-8, at the end of the queue
+		$this->put( 'SHOP-8', 'ready' );
+		\Dispatch\Service\Queue::reorder( $this->lead, 'SHOP', array( 'SHOP-8' ) );
+		$next = $this->group( $this->page( '/p/SHOP/' ), 'Up next' );
+		$this->assertLessThan( strpos( $next, 'data-epx="5"' ), strpos( $next, 'data-epx="8"' ), 'The newest place wins.' );
+
+		$this->put( 'SHOP-3', 'done', 5 );
+		$this->put( 'SHOP-4', 'done', 3 );
+		$this->put( 'SHOP-1', 'done' );
+		$this->assertStringNotContainsString( 'draggable', $this->group( $this->page( '/p/SHOP/' ), 'Done' ), 'A finished epic has no place in the queue.' );
+	}
+
 	public function test_twelve_rows_show_at_first_and_the_rest_on_ask() {
 		for ( $i = 1; $i <= 12; $i++ ) {
 			Stories::add( $this->lead, 'SHOP', "Version $i", '', 'epic' ); // 12 more Up next: 16 rows with SHOP-1, SHOP-5, SHOP-0 and the loose one

@@ -655,8 +655,19 @@ pre.transcript { white-space: pre-wrap; word-break: break-word; font-size: 0.85r
 .epics { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .epics .group { padding: 8px 14px; font-size: 12px; color: var(--muted); background: var(--bg); border-top: 1px solid var(--line); letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
 .epics .group:first-child { border-top: 0; }
-.ep { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) 300px; gap: 6px 18px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
-.ep[hidden], .epics .group[hidden] { display: none; }
+.eprow { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+.ep { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) 300px; gap: 6px 18px; align-items: center; padding: 11px 14px; color: var(--text); text-decoration: none; }
+.eprow[hidden], .epics .group[hidden] { display: none; }
+/* Moving an epic (DSP-226): its buttons show on hover or focus, always on a touch screen. */
+.emove { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 8px 4px 0; opacity: 0; transition: opacity .1s; }
+.eprow:hover .emove, .eprow:focus-within .emove { opacity: 1; }
+@media (hover: none) { .emove { opacity: 1; } }
+.emove button { background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 11px; line-height: 1; width: 22px; height: 18px; padding: 0; cursor: pointer; }
+.emove button:hover, .emove button:focus-visible { color: var(--text); border-color: var(--muted); }
+.ep[draggable="true"] { cursor: grab; }
+.eprow.dragging { opacity: .5; }
+.eprow.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.eprow.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 .ep:hover { background: #191c22; }
 .ep[aria-expanded="true"] { background: #191c22; }
 .ep.dim { opacity: .75; }

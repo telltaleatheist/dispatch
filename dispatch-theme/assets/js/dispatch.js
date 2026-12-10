@@ -225,6 +225,82 @@
 		});
 	}
 
+	// Moving an epic within its group under Where each version stands (DSP-226): drag it, Alt+arrow keys (Alt+Shift for
+	// the top or bottom) or its buttons. Each movable row says its place in the whole queue (data-place); the epic takes
+	// the place of the row it goes before, as a story does on an epic's board.
+	if (versions) {
+		var siblings = function (row) {
+			return Array.prototype.slice.call(versions.querySelectorAll('a.ep[data-place][data-group="' + row.getAttribute('data-group') + '"]'));
+		};
+		var moveTo = function (row, index) {
+			var others = siblings(row).filter(function (r) { return r !== row; });
+			if (!others.length) { return; }
+			index = Math.max(0, Math.min(others.length, index));
+			var mine = +row.getAttribute('data-place');
+			var at = index < others.length ? +others[index].getAttribute('data-place') : +others[others.length - 1].getAttribute('data-place') + 1;
+			var place = at > mine ? at - 1 : at;
+			if (place === mine) { return; }
+			var key = row.getAttribute('data-key');
+			run('reorder', { project: key.replace(/-\d+$/, ''), keys: [key], start_at: place }).then(function () {
+				location.reload();
+			}, function (err) { alertBox(err.message); });
+		};
+		var step = function (row, how) {
+			var i = siblings(row).indexOf(row);
+			moveTo(row, { top: 0, up: i - 1, down: i + 1, bottom: Infinity }[how]);
+		};
+		versions.addEventListener('click', function (e) {
+			var button = e.target.closest('.emove button[data-move]');
+			if (!button) { return; }
+			e.preventDefault();
+			step(button.closest('.eprow').querySelector('a.ep[data-place]'), button.getAttribute('data-move'));
+		});
+		versions.addEventListener('keydown', function (e) {
+			var row = e.target.closest('a.ep[data-place]');
+			if (!row || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) { return; }
+			e.preventDefault();
+			step(row, e.key === 'ArrowUp' ? (e.shiftKey ? 'top' : 'up') : (e.shiftKey ? 'bottom' : 'down'));
+		});
+		var draggedEpic = null;
+		var clearMarks = function () {
+			versions.querySelectorAll('.drop-before, .drop-after, .dragging').forEach(function (el) { el.classList.remove('drop-before', 'drop-after', 'dragging'); });
+		};
+		var target = function (e) {
+			var row = e.target.closest('a.ep[data-place]');
+			return row && draggedEpic && row !== draggedEpic && row.getAttribute('data-group') === draggedEpic.getAttribute('data-group') ? row : null;
+		};
+		versions.addEventListener('dragstart', function (e) {
+			var row = e.target.closest && e.target.closest('a.ep[data-place]');
+			if (!row) { return; }
+			draggedEpic = row;
+			row.closest('.eprow').classList.add('dragging');
+			e.dataTransfer.effectAllowed = 'move';
+			e.dataTransfer.setData('text/plain', row.getAttribute('data-key'));
+		});
+		versions.addEventListener('dragover', function (e) {
+			var row = target(e);
+			if (!row) { return; }
+			e.preventDefault();
+			var box = row.getBoundingClientRect();
+			var before = e.clientY < box.top + box.height / 2;
+			versions.querySelectorAll('.drop-before, .drop-after').forEach(function (el) { el.classList.remove('drop-before', 'drop-after'); });
+			row.closest('.eprow').classList.add(before ? 'drop-before' : 'drop-after');
+		});
+		versions.addEventListener('drop', function (e) {
+			var row = target(e);
+			if (!row) { return; }
+			e.preventDefault();
+			var moving = draggedEpic;
+			var box = row.getBoundingClientRect();
+			var others = siblings(moving).filter(function (r) { return r !== moving; });
+			var index = others.indexOf(row) + (e.clientY < box.top + box.height / 2 ? 0 : 1);
+			draggedEpic = null;
+			clearMarks();
+			moveTo(moving, index);
+		});
+		versions.addEventListener('dragend', function () { draggedEpic = null; clearMarks(); });
+	}
+
 	// Needs you on the board (DSP-192): a tile opens its list in place (a second click closes it) and the address
 	// keeps which, so a reload after answering a question comes back to it; Load more fetches the next rows into
 	// its place. Without the script, each is a link to the board with that list open.
