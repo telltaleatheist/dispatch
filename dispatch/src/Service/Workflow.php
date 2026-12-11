@@ -74,20 +74,22 @@ final class Workflow {
 			if ( 'active' === $row['status'] && self::holds( $actor, $row ) ) {
 				return Stories::get( $actor, $key );
 			}
-			if ( $row['claimed_by_agent'] && ! self::holds( $actor, $row ) && in_array( $row['status'], array( 'active', 'paused', 'blocked', 'review' ), true ) ) {
-				self::refuse( $override, 'claimed', "$name is held by " . self::holder( $row ) . '.' );
+			if ( $row['claimed_by_agent'] && ! self::acts_for( $actor, $row ) && in_array( $row['status'], array( 'active', 'paused', 'blocked', 'review' ), true ) ) {
+				self::refuse( $override, 'claimed', "$name is held by " . self::holder( $row ) . '.' . self::who_else( $row ) );
 			}
 			if ( ! in_array( $row['status'], array( 'paused', 'blocked' ), true ) ) {
 				$why = 'inbox' === $row['status'] ? "$name is still in Inbox: triage it first." : "$name is in " . Statuses::LABELS[ $row['status'] ] . '; only Ready stories, or your own Paused or Blocked ones, can be checked out.';
 				throw new Error( 'wrong_status', $why, 409 );
 			}
-			if ( ! self::holds( $actor, $row ) ) {
-				self::refuse( $override, 'claimed', "$name is " . ( $row['claimed_by_agent'] ? 'held by ' . self::holder( $row ) . '; only they check it out again' : 'not held by anyone' ) . '.' );
+			if ( ! self::acts_for( $actor, $row ) ) {
+				self::refuse( $override, 'claimed', "$name is " . ( $row['claimed_by_agent'] ? 'held by ' . self::holder( $row ) . '; only they check it out again' : 'not held by anyone' ) . '.' . self::who_else( $row ) );
 			}
 			self::one_at_a_time( $actor, $row, $override );
 			$from = $row['status'];
-			self::save( $actor, $row, array( 'status' => 'active', 'last_activity_at' => Db::now() ), $override, $note );
-			Entries::write( $actor, (int) $row['id'], 'status', 'Checked out again: ' . Statuses::LABELS[ $from ] . ' to Active.' . self::suffix( $note ) );
+			// A session picking up what its helper left (DSP-239) takes the story over: it is the session's from here.
+			$takes = ! self::holds( $actor, $row ) && self::acts_for( $actor, $row ) ? array( 'claimed_by_agent' => $actor->agent ) : array();
+			self::save( $actor, $row, array( 'status' => 'active', 'last_activity_at' => Db::now() ) + $takes, $override, $note );
+			Entries::write( $actor, (int) $row['id'], 'status', 'Checked out again: ' . Statuses::LABELS[ $from ] . ' to Active.' . ( $takes ? " Taken over from its helper {$row['claimed_by_agent']}." : '' ) . self::suffix( $note ) );
 			return Stories::get( $actor, $key );
 		} );
 	}
@@ -142,12 +144,15 @@ final class Workflow {
 			if ( ! in_array( $row['status'], array( 'active', 'paused' ), true ) || ! $row['claimed_by_agent'] ) {
 				throw new Error( 'not_checked_out', "$name isn't checked out (it's in " . Statuses::LABELS[ $row['status'] ] . '), so there is nothing to check in.', 409 );
 			}
-			if ( ! self::holds( $actor, $row ) && ! ( $override && Projects::owns( $actor, (int) $row['project_id'] ) ) ) {
-				throw new Error( 'claimed', "$name is held by " . self::holder( $row ) . '; only they (or the owner, with override) check it in.', 409 );
+			// The project's owner on the website checks in a story left by an agent that went away (DSP-239), as an
+			// override would: no box to tick, and the history marks it.
+			$owner_web = Actor::FROM_BROWSER === $actor->name_from && Projects::owns( $actor, (int) $row['project_id'] );
+			if ( ! self::acts_for( $actor, $row ) && ! ( ( $override || $owner_web ) && Projects::owns( $actor, (int) $row['project_id'] ) ) ) {
+				throw new Error( 'claimed', "$name is held by " . self::holder( $row ) . '; only they check it in.' . self::who_else( $row ), 409 );
 			}
 			Entries::write( $actor, (int) $row['id'], 'work', $note );
 			$from  = $row['status'];
-			$other = $override && ! self::holds( $actor, $row );
+			$other = ! self::acts_for( $actor, $row );
 			switch ( $how ) {
 				case 'done':
 					self::save( $actor, $row, array( 'status' => 'review', 'last_activity_at' => Db::now() ) + self::reviewer( $row ), $other, $note );
@@ -521,8 +526,8 @@ final class Workflow {
 			$set = array( 'status' => $to );
 			switch ( $to ) {
 				case 'review':
-					if ( ! self::holds( $actor, $row ) ) {
-						self::refuse( $override, 'claimed', "$name is " . ( $row['claimed_by_agent'] ? 'held by ' . self::holder( $row ) : 'not held by anyone' ) . '; only its holder checks it in as done.' );
+					if ( ! self::acts_for( $actor, $row ) ) {
+						self::refuse( $override, 'claimed', "$name is " . ( $row['claimed_by_agent'] ? 'held by ' . self::holder( $row ) : 'not held by anyone' ) . '; only its holder checks it in as done.' . self::who_else( $row ) );
 					}
 					$since  = $row['claimed_at'] ?? $row['created_at'];
 					$logged = Db::value( "SELECT COUNT(*) FROM {entries} WHERE story_id = %d AND kind = 'work' AND created_at >= %s", $row['id'], $since );
@@ -567,8 +572,8 @@ final class Workflow {
 				case 'paused': // sent back from Review, or paused by its holder
 					if ( 'review' === $from ) {
 						self::need_note( $note, "Say what needs doing before $name can pass review." );
-					} elseif ( ! self::holds( $actor, $row ) ) {
-						self::refuse( $override, 'claimed', "Only the holder pauses $name (check_in pause)." );
+					} elseif ( ! self::acts_for( $actor, $row ) ) {
+						self::refuse( $override, 'claimed', "Only the holder pauses $name (check_in pause)." . self::who_else( $row ) );
 					}
 					break;
 
@@ -720,6 +725,28 @@ final class Workflow {
 
 	private static function holds( Actor $actor, array $row ): bool {
 		return $row['claimed_by_agent'] && (int) $row['claimed_by_user'] === $actor->user_id && $row['claimed_by_agent'] === $actor->agent;
+	}
+
+	/**
+	 * Whether this actor may act as the story's holder: it holds it, or it is the session whose helper holds it
+	 * ("<session> / <helper>", DSP-239). A helper is a subagent that is gone once it ends, so what it leaves paused would
+	 * otherwise wait for no one; its session checks it in or out instead.
+	 */
+	private static function acts_for( Actor $actor, array $row ): bool {
+		if ( self::holds( $actor, $row ) ) {
+			return true;
+		}
+		$holder = (string) $row['claimed_by_agent'];
+		return '' !== $holder && (int) $row['claimed_by_user'] === $actor->user_id && '' !== $actor->agent
+			&& 0 === stripos( $holder, $actor->agent . ' / ' );
+	}
+
+	/** Who else can act on a held story, for a refusal: its helper's session, and the owner. */
+	private static function who_else( array $row ): string {
+		$holder  = (string) $row['claimed_by_agent'];
+		$session = str_contains( $holder, ' / ' ) ? explode( ' / ', $holder, 2 )[0] : '';
+		return ( '' !== $session ? " As a helper's, it can also be checked in or out by its session, $session." : '' )
+			. " The project's owner can check it in on the website, and the owner's agents with override and a reason.";
 	}
 
 	/** "app dev 1 (Sam) since 2:02 PM" */

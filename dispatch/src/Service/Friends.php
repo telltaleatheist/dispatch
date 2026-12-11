@@ -75,10 +75,13 @@ final class Friends {
 		return array( 'friend' => $name, 'friends' => false, 'message' => "You and $name aren't friends any more." );
 	}
 
-	/** Requests waiting for this person's answer, oldest first: id, who asked and when. */
+	/**
+	 * Requests waiting for this person's answer, oldest first: id, who asked (their name and email, so a display name
+	 * alone never stands for who it is) and when. The one asked already gave out nothing: the asker typed their address.
+	 */
 	public static function asked( Actor $actor ): array {
 		return array_map(
-			fn( $r ) => array( 'id' => (int) $r['id'], 'from' => Stories::user_name( (int) $r['from_user'] ), 'asked_at' => Projects::iso( $r['asked_at'] ) ),
+			fn( $r ) => array( 'id' => (int) $r['id'], 'from' => Stories::user_name( (int) $r['from_user'] ), 'email' => (string) ( get_userdata( (int) $r['from_user'] )->user_email ?? '' ), 'asked_at' => Projects::iso( $r['asked_at'] ) ),
 			Db::rows( "SELECT * FROM {friends} WHERE to_user = %d AND status = 'pending' ORDER BY id", $actor->user_id )
 		);
 	}

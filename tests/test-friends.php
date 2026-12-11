@@ -45,6 +45,7 @@ class Test_Friends extends Dispatch_TestCase {
 		$unknown = Friends::ask( $this->ann, 'nobody@example.com' );
 		$this->assertSame( $known, $unknown, 'No one learns who has an account.' );
 		$this->assertSame( array( 'Ann' ), array_column( Friends::asked( $this->bea ), 'from' ) );
+		$this->assertSame( get_userdata( $this->ann->user_id )->user_email, Friends::asked( $this->bea )[0]['email'], 'The request says who it is by email, not only a display name.' );
 		$this->assertSame( array(), Friends::asked( $this->ann ), 'A request shows only to the one asked.' );
 		$this->refused( 'invalid', fn() => Friends::ask( $this->ann, 'not an address' ) );
 		Friends::ask( $this->ann, 'bea@example.com' );

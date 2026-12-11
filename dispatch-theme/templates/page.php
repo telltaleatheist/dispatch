@@ -77,7 +77,7 @@ try {
 	<aside class="friendask panel" aria-label="<?php esc_attr_e( 'Friend requests', 'dispatch-theme' ); ?>">
 		<?php foreach ( $asks as $ask ) : ?>
 			<div class="ask">
-				<p><?php /* translators: %s: a person's name */ echo wp_kses( sprintf( __( '<b>%s</b> wants to be friends: you would see each other\'s shared projects, read only.', 'dispatch-theme' ), esc_html( $ask['from'] ) ), INLINE ); ?></p>
+				<p><?php /* translators: 1: a person's name, 2: their email address */ echo wp_kses( sprintf( __( '<b>%1$s</b> (%2$s) wants to be friends: you would see each other\'s shared projects, read only.', 'dispatch-theme' ), esc_html( $ask['from'] ), esc_html( $ask['email'] ) ), INLINE ); ?></p>
 				<form method="post" action="<?php echo esc_url( url( 'projects' ) ); ?>">
 					<?php wp_nonce_field( 'dispatch_friends' ); ?>
 					<input type="hidden" name="dispatch_form" value="friend_answer">

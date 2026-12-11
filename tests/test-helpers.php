@@ -174,6 +174,45 @@ class Test_Helpers extends Dispatch_TestCase {
 		$this->assertSame( array( 'done', true ), array( $s['status'], $s['self_reviewed'] ) );
 	}
 
+	public function test_a_session_checks_in_or_takes_over_what_its_helper_left_paused() { // DSP-239
+		$left  = $this->ready_story();
+		$taken = $this->ready_story();
+		foreach ( array( $left, $taken ) as $key ) {
+			$this->call( 'check_out', array( 'key' => $key ), 'haiku builder 8' );
+			$this->call( 'check_in', array( 'key' => $key, 'how' => 'pause', 'note' => 'Half way; the subagent ends here.' ), 'haiku builder 8' );
+		}
+
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'other session';
+		$e = $this->call( 'check_in', array( 'key' => $left, 'how' => 'hand_back', 'note' => 'Not mine.' ) );
+		$this->assertWPError( $e, 'Another session checked in a helper\'s story.' );
+		$this->assertStringContainsString( "can also be checked in or out by its session, dispatch lead. The project's owner can check it in on the website", $e->get_error_message() );
+
+		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'dispatch lead';
+		$this->assertSame( 'ready', $this->call( 'check_in', array( 'key' => $left, 'how' => 'hand_back', 'note' => 'Its helper is gone; back to Ready.' ) )['status'], 'The session hands back its helper\'s story.' );
+		$s = $this->call( 'check_out', array( 'key' => $taken ) );
+		$this->assertSame( array( 'active', 'dispatch lead' ), array( $s['status'], $s['claim']['agent'] ), 'The session takes it over.' );
+		$this->assertStringContainsString( 'Taken over from its helper dispatch lead / haiku builder 8.', end( $s['timeline'] )['body'] );
+	}
+
+	public function test_the_owner_on_the_website_checks_in_a_story_an_agent_left() { // DSP-239
+		$key = $this->ready_story();
+		$this->call( 'check_out', array( 'key' => $key ), 'haiku builder 9' );
+		$this->call( 'check_in', array( 'key' => $key, 'how' => 'pause', 'note' => 'Half way.' ), 'haiku builder 9' );
+		$web = new Actor( $this->user, 'web', Actor::FROM_BROWSER );
+		$s   = \Dispatch\Service\Workflow::check_in( $web, $key, 'done', 'Finished by hand; the helper is gone.' );
+		$this->assertSame( 'review', $s['status'] );
+		$member = $this->member( 'someone else' );
+		$this->refused( 'claimed', fn() => \Dispatch\Service\Workflow::check_in( new Actor( $member->user_id, 'web', Actor::FROM_BROWSER ), $this->ready_paused(), 'hand_back', 'Not theirs.' ) );
+	}
+
+	/** A story a helper checked out and paused. */
+	private function ready_paused(): string {
+		$key = $this->ready_story();
+		$this->call( 'check_out', array( 'key' => $key ), 'haiku builder 10' );
+		$this->call( 'check_in', array( 'key' => $key, 'how' => 'pause', 'note' => 'Half way.' ), 'haiku builder 10' );
+		return $key;
+	}
+
 	public function test_another_session_and_the_owner_close_as_before() { // DSP-160
 		$key = $this->done_by( 'mc 1' );
 		$_SERVER['HTTP_X_DISPATCH_AGENT'] = 'dispatch dev 2';
