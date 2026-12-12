@@ -169,7 +169,7 @@ class Test_Guide extends Dispatch_TestCase {
 		$this->assertSame( 'Beyond the tools', $part['section'] );
 		$this->assertStringStartsWith( '## Beyond the tools', $part['guide'] );
 		$this->assertStringNotContainsString( '## Retired tool names', $part['guide'], 'A section stops at the next one.' );
-		foreach ( array( '/p/APP/', '/s/APP-142/', '/p/APP/docs/vision/', '/p/APP/core-memory/', '/p/APP/downloads/', '/p/APP/ideas/' ) as $path ) {
+		foreach ( array( '/p/APP/', '/s/APP-142/', '/p/APP/docs/vision/', '/p/APP/core-memory/', '/p/APP/assets/', '/p/APP/ideas/' ) as $path ) {
 			$this->assertStringContainsString( '`' . untrailingslashit( home_url() ) . $path, $part['guide'], "$path is missing." );
 		}
 		$this->assertStringContainsString( rest_url( 'wp-abilities/v1/abilities/dispatch/' ) . 'get-story/run?input[key]=APP-142', $part['guide'] );

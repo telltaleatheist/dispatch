@@ -130,10 +130,10 @@ $facts = array_filter( array(
 		<?php if ( ! empty( $s['downloads'] ) ) : // the files it asked the owner for (DSP-159) ?>
 			<?php $dl_said = array( 'open' => 'waiting', 'downloaded' => 'Downloaded', 'wont_get' => "Won't get", 'withdrawn' => 'Withdrawn' ); ?>
 			<section class="panel waits downloadsof">
-				<h2 class="display"><?php esc_html_e( 'Downloads', 'dispatch-theme' ); ?></h2>
+				<h2 class="display"><?php esc_html_e( 'Assets', 'dispatch-theme' ); ?></h2>
 				<ul>
 					<?php foreach ( $s['downloads'] as $dl ) : ?>
-						<li class="<?php echo 'open' === $dl['status'] ? 'open' : 'finished'; ?>"><a href="<?php echo esc_url( url( 'downloads', $s['project'] ) . '#q-' . $dl['id'] ); ?>">Q<?php echo (int) $dl['id']; ?></a> <?php echo esc_html( $dl['what'] ); ?>
+						<li class="<?php echo 'open' === $dl['status'] ? 'open' : 'finished'; ?>"><a href="<?php echo esc_url( url( 'assets', $s['project'] ) . '#q-' . $dl['id'] ); ?>">Q<?php echo (int) $dl['id']; ?></a> <?php echo esc_html( $dl['what'] ); ?>
 							<span class="tag"><?php echo esc_html( $dl_said[ $dl['status'] ] ?? $dl['status'] ); ?></span>
 							<?php if ( 'downloaded' === $dl['status'] ) : ?><span class="muted small"><?php /* translators: %s: where the owner put the file */ echo esc_html( sprintf( __( 'put at %s', 'dispatch-theme' ), (string) $dl['answer'] ) ); ?></span><?php endif; ?></li>
 					<?php endforeach; ?>

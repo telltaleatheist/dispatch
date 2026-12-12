@@ -484,7 +484,7 @@ pre.transcript { white-space: pre-wrap; word-break: break-word; font-size: 0.85r
 .choices .button:hover { filter: brightness(1.1); }
 .undo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
 .ideacounts { margin-top: 14px; }
-/* The Downloads page (DSP-159): the files agents need the owner to fetch, a list for a phone. */
+/* The Assets page, once Downloads (DSP-159): the files agents need the owner to fetch, a list for a phone. */
 .downloads { max-width: 640px; }
 .downloadsbutton { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
 .downloaditem { padding: 12px 16px; margin-bottom: 10px; }
@@ -500,6 +500,65 @@ pre.transcript { white-space: pre-wrap; word-break: break-word; font-size: 0.85r
 .dlmark summary::-webkit-details-marker { display: none; }
 .dlmark summary.quiet { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
 .dlmark form { margin-top: 8px; }
+/* The Assets page (DSP-243): folders that fold, compact cards that open, a bar for what is ticked, a sheet to move. */
+.assettools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 8px 0 14px; }
+.assetshow { display: flex; gap: 6px; }
+.assetshow .button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+.assetshow .button[aria-pressed="true"] { background: var(--accent); color: #111; border-color: var(--accent); }
+.newfolder { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.newfolder input { width: 15em; max-width: 100%; }
+.newfolder .error { flex-basis: 100%; margin: 0; }
+.assetfolder { margin: 0 0 14px; border-radius: 8px; }
+.assetfolder.over { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.folderhead { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; }
+.folderhead .fold { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; background: none; border: 0; padding: 4px 0; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.folderhead .fold::before { content: "▾"; color: var(--muted); width: 1em; }
+.assetfolder.folded .fold::before { content: "▸"; }
+.folderhead .fname { overflow-wrap: anywhere; }
+.folderhead .fcount { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.folderhead .fpick { white-space: nowrap; flex: none; }
+.fmenu { position: relative; }
+.fmenu summary { list-style: none; cursor: pointer; }
+.fmenu summary::-webkit-details-marker { display: none; }
+.fmenubody { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; width: min(20em, 80vw); padding: 10px 12px; font-size: 14px; font-weight: 400; }
+.fmenubody form { margin: 0 0 8px; }
+.assetfolder.folded .assetlist, .assetfolder.folded .fempty { display: none; }
+.fempty { display: none; margin: 0 0 6px 1.6em; }
+.assetfolder.isempty .fempty { display: block; }
+.assets[data-show="waiting"] .asset:not(.dl-open), .assets[data-show="done"] .asset.dl-open { display: none; }
+.asset { padding: 8px 12px; margin-bottom: 8px; -webkit-touch-callout: none; }
+.asset[draggable="true"] { cursor: grab; }
+.asset.dragging { opacity: .45; }
+.asset.picked { border-color: var(--accent); }
+.assetrow { display: flex; align-items: center; gap: 8px; -webkit-user-select: none; user-select: none; }
+.assetrow .pick { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--accent); }
+.assetopen { flex: 1 1 auto; min-width: 0; background: none; border: 0; padding: 4px 0; color: var(--text); font: inherit; font-weight: 600;
+  text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.assetopen:hover { color: var(--accent2); }
+.dlgo { flex: none; white-space: nowrap; }
+.amove { flex: none; background: none; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); width: 30px; height: 28px; padding: 0; cursor: pointer; }
+.amove:hover, .amove:focus-visible { color: var(--text); border-color: var(--muted); }
+.asset .ideameta { -webkit-user-select: none; user-select: none; }
+.assetbody { margin-top: 8px; }
+/* On a phone the name gets the whole first line; status, link and move go under it. */
+@media (max-width: 560px) {
+  .assetrow { flex-wrap: wrap; row-gap: 2px; }
+  .assetopen { flex-basis: calc(100% - 30px); }
+  .assetrow .tag { margin-left: 26px; }
+  .assetrow .dlgo { margin-left: auto; }
+}
+.assetbar { position: sticky; bottom: 10px; z-index: 6; padding: 10px 12px; margin-top: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.assetbarrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.assetbarrow .picked { margin-right: auto; }
+.movesheet { width: min(26em, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; color: var(--text); padding: 16px; }
+.movesheet::backdrop { background: rgba(0,0,0,.6); }
+.movesheet h2 { margin: 0 0 10px; font-size: 18px; }
+.movechoices { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; margin-bottom: 10px; }
+.movechoices .button { text-align: left; min-height: 44px; }
+.movechoices .button:disabled { opacity: .4; }
+.movenew { display: flex; gap: 6px; margin: 0 0 10px; }
+.movenew input { flex: 1 1 auto; min-width: 0; }
 /* The list view (DSP-161): every idea to read, filtered by group and state. */
 .ideafilter { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0 14px; }
 .ideaitem { padding: 12px 16px; margin-bottom: 10px; }

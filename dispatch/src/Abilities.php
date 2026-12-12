@@ -3,6 +3,7 @@ namespace Dispatch;
 defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an Error's message goes out as JSON (a WP_Error), never as HTML; the theme escapes it where it shows one.
 
+use Dispatch\Service\Assets;
 use Dispatch\Service\Attachments;
 use Dispatch\Service\Briefing;
 use Dispatch\Service\CoreMemory;
@@ -561,6 +562,7 @@ final class Abilities {
 		$s = fn( string $d ) => array( 'type' => 'string', 'description' => $d );
 		$i = fn( string $d ) => array( 'type' => 'integer', 'description' => $d );
 		$project = $s( 'Project key, like APP.' );
+		$ids     = array( 'type' => 'array', 'items' => array( 'type' => array( 'integer', 'string' ) ), 'description' => 'The assets\' Q numbers.' );
 		$t = fn( string $label, string $description, array $input, array $required, callable $run, bool $readonly = false, bool $idempotent = false ) =>
 			compact( 'label', 'description', 'input', 'required', 'run', 'readonly', 'idempotent' );
 		return array(
@@ -593,6 +595,16 @@ final class Abilities {
 					'notes'    => $s( 'Anything else worth keeping.' ),
 				),
 				array( 'plan', 'reset_at', 'read_at', 'percent', 'machines' ), fn( $a, $in ) => Plan::record( $a, $in ) ),
+			// The Assets page's folders (DSP-243): the owner's, on the website, never tools, so the tool list stays in budget.
+			'asset_folder' => $t( 'Asset folder', 'Makes a folder for a project\'s assets (name), renames one (folder and name) or deletes one (folder and delete; what it held goes back to Unfiled).',
+				array( 'project' => $project, 'folder' => $i( 'The folder\'s id.' ), 'name' => $s( 'Its name, like "Game models".' ), 'delete' => array( 'type' => 'boolean', 'description' => 'Delete it.' ) ),
+				array( 'project' ), fn( $a, $in ) => Assets::folder( $a, $in ) ),
+			'move_assets' => $t( 'Move assets', 'Moves assets (their Q numbers) into a folder, or with folder 0 back to Unfiled.',
+				array( 'project' => $project, 'ids' => $ids, 'folder' => $i( 'The folder\'s id; 0 for Unfiled.' ) ),
+				array( 'project', 'ids' ), fn( $a, $in ) => Assets::move( $a, $in['project'], $in['ids'], (int) ( $in['folder'] ?? 0 ) ), false, true ),
+			'answer_assets' => $t( 'Answer assets', 'Marks several assets at once with one answer: downloaded (answer: where they were put) or wont_get (answer: why). All or none.',
+				array( 'project' => $project, 'ids' => $ids, 'outcome' => array( 'type' => 'string', 'enum' => array( 'downloaded', 'wont_get' ) ), 'answer' => $s( 'Where they were put, or why not.' ), 'note' => $s( 'A note for each.' ) ),
+				array( 'project', 'ids', 'answer' ), fn( $a, $in ) => Assets::answer( $a, $in['project'], $in['ids'], (string) ( $in['outcome'] ?? '' ), (string) $in['answer'], (string) ( $in['note'] ?? '' ) ) ),
 		);
 	}
 

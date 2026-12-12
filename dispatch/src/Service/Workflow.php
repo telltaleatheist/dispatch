@@ -346,7 +346,7 @@ final class Workflow {
 			// It waits on a download the owner hasn't fetched yet (DSP-159).
 			$downloads = Questions::open_downloads( array( (int) $row['id'] ) )[ (int) $row['id'] ] ?? array();
 			if ( $downloads ) {
-				self::refuse( $override, 'waits', "$name waits on " . implode( ', ', $downloads ) . ': the owner hasn\'t downloaded it yet (the project\'s Downloads page). Take another story (check_out with next skips it).' );
+				self::refuse( $override, 'waits', "$name waits on " . implode( ', ', $downloads ) . ': the owner hasn\'t downloaded it yet (the project\'s Assets page). Take another story (check_out with next skips it).' );
 			}
 			self::one_at_a_time( $actor, $row, $override );
 

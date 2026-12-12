@@ -15,7 +15,7 @@ use Dispatch\Service\Workflow;
 /**
  * Downloads (DSP-159): files only the owner can fetch, asked for with ask_owner's download, kept as questions of kind
  * download. One item per link in a project; the stories asking wait on it (waits_on) until the owner marks it
- * Downloaded, or Won't get; agents list and withdraw them; the owner works through them on the Downloads page.
+ * Downloaded, or Won't get; agents list and withdraw them; the owner works through them on the Assets page (DSP-243).
  */
 class Test_Downloads extends Dispatch_TestCase {
 
@@ -146,7 +146,7 @@ class Test_Downloads extends Dispatch_TestCase {
 		$this->assertSame( 2, $b['downloads_waiting'] );
 		$this->assertSame( array( $a['id'] ), array_column( $b['your_downloads']['open'], 'id' ), 'Its own, not the other session\'s.' );
 		$this->assertArrayNotHasKey( 'downloaded', $b['your_downloads'] );
-		$this->assertStringContainsString( 'Downloads waiting on the owner: 2, on the project\'s Downloads page (/p/WIKI/downloads/)', Briefing::session_text( $b ) );
+		$this->assertStringContainsString( 'Downloads waiting on the owner: 2, on the project\'s Assets page (/p/WIKI/assets/)', Briefing::session_text( $b ) );
 
 		Questions::answer( $this->veronica, $a['id'], 'Downloads/stool.glb', 'downloaded', 'The free one.' );
 		$b = Briefing::get( $this->dev, 'WIKI', true );
@@ -201,7 +201,7 @@ class Test_Downloads extends Dispatch_TestCase {
 		$this->assertStringContainsString( 'Downloads/lamp.glb', $html );
 
 		$board = $page( '/p/WIKI/' );
-		$this->assertMatchesRegularExpression( '#class="button small ideasbutton".*?</a>\s*(<\?php.*?\?>\s*)*<a class="button small ideasbutton downloadsbutton" href="' . preg_quote( home_url( '/p/WIKI/downloads/' ), '#' ) . '">Downloads · 1 waiting</a>#s', $board, 'Beside Ideas, with the count.' );
+		$this->assertMatchesRegularExpression( '#class="button small ideasbutton".*?</a>\s*(<\?php.*?\?>\s*)*<a class="button small ideasbutton downloadsbutton" href="' . preg_quote( home_url( '/p/WIKI/assets/' ), '#' ) . '">Assets · 1 waiting</a>#s', $board, 'Beside Ideas, with the count (Assets since DSP-243).' );
 		$this->assertStringContainsString( 'waits on download Q' . $a['id'], $page( '/p/WIKI/?view=all' ), 'The card says what it waits on.' );
 		$story = $page( '/s/WIKI-2/' );
 		$this->assertStringContainsString( 'put at Downloads/lamp.glb', $story );

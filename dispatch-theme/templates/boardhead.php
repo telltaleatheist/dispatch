@@ -24,9 +24,9 @@ $friend_of  = \Dispatch\Service\Projects::friend_only( \Dispatch\Actor::current(
 			<h1 class="display"><?php echo esc_html( $p['name'] ); ?> <small><?php echo esc_html( $p['key'] ); ?><?php if ( $epics_mode ) : ?> · <?php echo (int) $d['epic_count']; ?> <?php echo 1 === $d['epic_count'] ? 'epic' : 'epics'; ?> · <?php echo (int) $d['story_count']; ?> <?php echo 1 === $d['story_count'] ? 'story' : 'stories'; ?><?php endif; ?></small></h1>
 			<?php // The Ideas page, as a button beside the title, so it is seen at once on a phone too (DSP-162). ?>
 			<a class="button small ideasbutton" href="<?php echo esc_url( url( 'ideas', $p['key'] ) ); ?>"><?php esc_html_e( 'Ideas', 'dispatch-theme' ); ?><?php /* translators: %s: how many ideas wait to be sorted */ echo $ideas['left'] ? ' · ' . esc_html( sprintf( __( '%s to sort', 'dispatch-theme' ), number_format_i18n( $ideas['left'] ) ) ) : ''; ?></a>
-			<?php // Beside it, the files agents need the owner to fetch, with how many wait (DSP-159). ?>
+			<?php // Beside it, the files agents need the owner to fetch, with how many wait (DSP-159; Assets since DSP-243). ?>
 			<?php $fetch = \Dispatch\Service\Questions::downloads_waiting_for( array( $p['key'] ) )[ $p['key'] ]; ?>
-			<a class="button small ideasbutton downloadsbutton" href="<?php echo esc_url( url( 'downloads', $p['key'] ) ); ?>"><?php echo esc_html( 'Downloads' . ( $fetch ? ' · ' . number_format( $fetch ) . ' waiting' : '' ) ); ?></a>
+			<a class="button small ideasbutton downloadsbutton" href="<?php echo esc_url( url( 'assets', $p['key'] ) ); ?>"><?php echo esc_html( 'Assets' . ( $fetch ? ' · ' . number_format( $fetch ) . ' waiting' : '' ) ); ?></a>
 			<?php // And the project's Dispatch core memory, with how many items it holds (DSP-167). ?>
 			<?php $core = \Dispatch\Service\CoreMemory::list( \Dispatch\Actor::current(), $p['key'] )['count']; ?>
 			<a class="button small ideasbutton downloadsbutton" href="<?php echo esc_url( url( 'core_memory', $p['key'] ) ); ?>"><?php esc_html_e( 'Core memory', 'dispatch-theme' ); ?> · <?php echo esc_html( number_format_i18n( $core ) ); ?></a>

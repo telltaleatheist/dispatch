@@ -9,7 +9,8 @@
  *   /p/APP/docs/           the docs; /p/APP/docs/vision/ one doc
  *   /p/APP/notes/          the notes
  *   /p/APP/questions/      the questions for the owner, open first
- *   /p/APP/downloads/      the files agents need the owner to fetch, waiting first (DSP-159)
+ *   /p/APP/assets/         the files agents need the owner to fetch, in the owner's folders (DSP-159, DSP-243);
+ *                          /p/APP/downloads/ is the same page
  *   /p/APP/core-memory/    the project's Dispatch core memory, the rules every agent must keep (DSP-167)
  *   /p/APP/presets/        its owner's core memory presets, to edit and add to the project (DSP-169)
  *   /s/APP-12/             one story with its timeline
@@ -37,7 +38,7 @@ use Dispatch\Time;
 const VERSION = '0.1.0';
 
 /** Bumped when the routes change, so they are written again on the next page load. */
-const ROUTES_VERSION = '13';
+const ROUTES_VERSION = '14';
 
 add_action( 'init', __NAMESPACE__ . '\\routes' );
 add_filter( 'query_vars', fn( $v ) => array_merge( $v, array( 'dispatch_view', 'dispatch_project', 'dispatch_key', 'dispatch_slug' ) ) );
@@ -93,7 +94,7 @@ function routes(): void {
 	add_rewrite_rule( "^p/$p/questions/?$", 'index.php?dispatch_view=questions&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/calibration/?$", 'index.php?dispatch_view=calibration&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/ideas/?$", 'index.php?dispatch_view=ideas&dispatch_project=$matches[1]', 'top' );
-	add_rewrite_rule( "^p/$p/downloads/?$", 'index.php?dispatch_view=downloads&dispatch_project=$matches[1]', 'top' );
+	add_rewrite_rule( "^p/$p/(?:assets|downloads)/?$", 'index.php?dispatch_view=assets&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/core-memory/?$", 'index.php?dispatch_view=core_memory&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/presets/?$", 'index.php?dispatch_view=presets&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/releases/?$", 'index.php?dispatch_view=releases&dispatch_project=$matches[1]', 'top' );
@@ -284,8 +285,9 @@ function screen( string $view, array $args ): array {
 				$error = isset( $_GET['oauth_error'] ) ? sanitize_text_field( wp_unslash( $_GET['oauth_error'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 				$typed = isset( $_GET['oauth_name'] ) ? sanitize_text_field( wp_unslash( $_GET['oauth_name'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 				return array( 'view' => 'authorize', 'title' => sprintf( /* translators: %s: the app's name */ __( 'Connect %s', 'dispatch-theme' ), $c['name'] ), 'client' => $c, 'params' => $q, 'error' => $error, 'name' => '' !== $typed ? $typed : \Dispatch\OAuth::suggest_name( $actor->user_id, $c['name'] ) );
-			case 'downloads': // DSP-159
-				return array( 'view' => 'downloads', 'title' => __( 'Downloads', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'downloads' => \Dispatch\Service\Questions::list( $actor, $args['project'], 'all', null, 'download' ), 'can_answer' => Projects::owns_key( $actor, $args['project'] ) );
+			case 'assets': // DSP-159, DSP-243: the downloads, in the owner's folders
+			case 'downloads':
+				return array( 'view' => 'assets', 'title' => __( 'Assets', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'can_answer' => Projects::owns_key( $actor, $args['project'] ) ) + \Dispatch\Service\Assets::page( $actor, $args['project'] );
 			case 'core_memory': // DSP-167
 				return array( 'view' => 'core-memory', 'title' => __( 'Core memory', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'memory' => \Dispatch\Service\CoreMemory::page( $actor, $args['project'] ) );
 			case 'presets': // DSP-169
@@ -701,8 +703,9 @@ function url( string $view, string $a = '', string $b = '' ): string {
 			return home_url( "/p/$a/ideas/" );
 		case 'experiments':
 			return home_url( "/p/$a/experiments/" );
+		case 'assets':
 		case 'downloads':
-			return home_url( "/p/$a/downloads/" );
+			return home_url( "/p/$a/assets/" );
 		case 'core_memory':
 			return home_url( "/p/$a/core-memory/" );
 		case 'presets':

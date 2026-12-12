@@ -384,6 +384,215 @@
 	});
 
 	// The board.
+	// The Assets page (DSP-243): Waiting, Done or All; folders that fold and stay folded; and, for the owner, cards
+	// dragged onto a folder, pressed and held on a phone (or moved with their button) to pick one, and ticked to move
+	// or mark several at once.
+	var assets = document.querySelector('.assets[data-project]');
+	if (assets) {
+		var project = assets.getAttribute('data-project');
+		var store = function (name, value) {
+			try {
+				if (value === undefined) { return JSON.parse(localStorage.getItem('dispatch-assets-' + name + '-' + project) || 'null'); }
+				localStorage.setItem('dispatch-assets-' + name + '-' + project, JSON.stringify(value));
+			} catch (err) { /* private windows: forget it */ }
+			return null;
+		};
+		var cards = function (where) { return Array.prototype.slice.call((where || assets).querySelectorAll('.asset')); };
+		var picked = function () { return cards().filter(function (c) { var p = c.querySelector('.pick'); return p && p.checked; }); };
+		// Whether a card is among those shown (Waiting, Done or All), folded away or not.
+		var showing = function (card) { var show = assets.getAttribute('data-show'); return show === 'all' || (show === 'waiting') === card.classList.contains('dl-open'); };
+		var pageError = function (message) { var box = assets.querySelector('.assetserror'); if (box) { box.textContent = message; box.hidden = false; } };
+
+		// Counts and empty folders, after a move, a fold or a change of what's shown.
+		var recount = function () {
+			assets.querySelectorAll('.assetfolder').forEach(function (f) {
+				var mine = cards(f), waiting = mine.filter(function (c) { return c.classList.contains('dl-open'); }).length;
+				var count = f.querySelector('.fcount');
+				count.textContent = sprintf(__('%1$s waiting · %2$s', 'dispatch-theme'), waiting, mine.length);
+				f.classList.toggle('isempty', !mine.some(showing));
+			});
+		};
+		var setShow = function (show) {
+			assets.setAttribute('data-show', show);
+			assets.querySelectorAll('.assetshow [data-show]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-show') === show ? 'true' : 'false'); });
+			store('show', show);
+			recount();
+		};
+		setShow(store('show') || assets.getAttribute('data-show'));
+		assets.querySelectorAll('.assetshow [data-show]').forEach(function (b) {
+			b.addEventListener('click', function () { setShow(b.getAttribute('data-show')); });
+		});
+
+		var folded = store('folded') || [];
+		var fold = function (f, on) {
+			f.classList.toggle('folded', on);
+			f.querySelector('.fold').setAttribute('aria-expanded', on ? 'false' : 'true');
+		};
+		assets.querySelectorAll('.assetfolder').forEach(function (f) {
+			if (folded.indexOf(f.getAttribute('data-folder')) >= 0) { fold(f, true); }
+			f.querySelector('.fold').addEventListener('click', function () {
+				fold(f, !f.classList.contains('folded'));
+				store('folded', Array.prototype.map.call(assets.querySelectorAll('.assetfolder.folded'), function (x) { return x.getAttribute('data-folder'); }));
+			});
+		});
+
+		// A card opens for its link, why and forms.
+		var openCard = function (card, on) {
+			var b = card.querySelector('.assetopen');
+			card.querySelector('.assetbody').hidden = !on;
+			b.setAttribute('aria-expanded', on ? 'true' : 'false');
+			// An open card stops dragging, so its fields take text as usual.
+			if (card.hasAttribute('draggable')) { card.setAttribute('draggable', on ? 'false' : 'true'); }
+		};
+		assets.addEventListener('click', function (e) {
+			var b = e.target.closest('.assetopen');
+			if (b) { var card = b.closest('.asset'); openCard(card, card.querySelector('.assetbody').hidden); }
+		});
+		// Come from a story's link (#q-12): its folder unfolds, it opens, and it shows whatever its status.
+		var target = location.hash && document.getElementById(location.hash.slice(1));
+		if (target && target.classList.contains('asset')) {
+			fold(target.closest('.assetfolder'), false);
+			if (!target.classList.contains('dl-open')) { setShow('all'); }
+			openCard(target, true);
+			target.scrollIntoView({ block: 'center' });
+		}
+		recount();
+
+		if (assets.hasAttribute('data-owner')) {
+			var bar = assets.querySelector('.assetbar');
+			var sheet = assets.querySelector('.movesheet');
+			var moving = [];
+			var ids = function (list) { return list.map(function (c) { return parseInt(c.getAttribute('data-id'), 10); }); };
+			var syncBar = function () {
+				var p = picked();
+				bar.hidden = p.length === 0;
+				bar.querySelector('.picked').textContent = p.length === 1 ? __('1 selected', 'dispatch-theme') : sprintf(__('%d selected', 'dispatch-theme'), p.length);
+				bar.querySelectorAll('form[data-tool=answer_assets]').forEach(function (form) {
+					var fixed = JSON.parse(form.getAttribute('data-fixed'));
+					fixed.ids = ids(p);
+					form.setAttribute('data-fixed', JSON.stringify(fixed));
+				});
+				cards().forEach(function (c) { c.classList.toggle('picked', c.querySelector('.pick').checked); });
+			};
+			assets.addEventListener('change', function (e) { if (e.target.classList.contains('pick')) { syncBar(); } });
+			assets.querySelectorAll('.fpick').forEach(function (b) {
+				b.addEventListener('click', function () {
+					var mine = cards(b.closest('.assetfolder')).filter(showing);
+					var all = mine.length && mine.every(function (c) { return c.querySelector('.pick').checked; });
+					mine.forEach(function (c) { c.querySelector('.pick').checked = !all; });
+					syncBar();
+				});
+			});
+			bar.querySelector('.barclear').addEventListener('click', function () {
+				cards().forEach(function (c) { c.querySelector('.pick').checked = false; });
+				syncBar();
+			});
+
+			// Puts the cards in the folder, where the page's order puts them, once the server has moved them.
+			var move = function (list, folder) {
+				if (!list.length) { return Promise.resolve(); }
+				var to = assets.querySelector('.assetfolder[data-folder="' + folder + '"]');
+				return run('move_assets', { project: project, ids: ids(list), folder: folder }).then(function () {
+					var into = to.querySelector('.assetlist');
+					list.forEach(function (card) {
+						var place = parseInt(card.getAttribute('data-place'), 10);
+						var after = cards(into).filter(function (c) { return parseInt(c.getAttribute('data-place'), 10) > place; })[0];
+						into.insertBefore(card, after || null);
+						card.querySelector('.pick').checked = false;
+					});
+					syncBar();
+					recount();
+				}, function (err) { pageError(err.message); });
+			};
+
+			// Desktop: drag a card (with the others ticked, if it is ticked) onto a folder, folded or not.
+			var dragging = [];
+			assets.addEventListener('dragstart', function (e) {
+				var card = e.target.closest && e.target.closest('.asset');
+				if (!card) { return; }
+				dragging = card.querySelector('.pick').checked ? picked() : [card];
+				dragging.forEach(function (c) { c.classList.add('dragging'); });
+				e.dataTransfer.effectAllowed = 'move';
+				e.dataTransfer.setData('text/plain', ids(dragging).join(','));
+			});
+			assets.addEventListener('dragend', function () {
+				dragging.forEach(function (c) { c.classList.remove('dragging'); });
+				assets.querySelectorAll('.assetfolder.over').forEach(function (f) { f.classList.remove('over'); });
+			});
+			assets.addEventListener('dragover', function (e) {
+				var f = dragging.length && e.target.closest('.assetfolder');
+				if (!f) { return; }
+				e.preventDefault();
+				assets.querySelectorAll('.assetfolder.over').forEach(function (x) { if (x !== f) { x.classList.remove('over'); } });
+				f.classList.add('over');
+			});
+			assets.addEventListener('drop', function (e) {
+				var f = dragging.length && e.target.closest('.assetfolder');
+				if (!f) { return; }
+				e.preventDefault();
+				f.classList.remove('over');
+				var folder = parseInt(f.getAttribute('data-folder'), 10);
+				move(dragging.filter(function (c) { return c.closest('.assetfolder') !== f; }), folder);
+				dragging = [];
+			});
+
+			// The move sheet: from a card's button, a press and hold on a phone, or the bar's Move to.
+			var openSheet = function (list) {
+				moving = list;
+				sheet.querySelector('.movetitle').textContent = list.length === 1
+					? sprintf(__('Move Q%d to', 'dispatch-theme'), list[0].getAttribute('data-id'))
+					: sprintf(__('Move %d assets to', 'dispatch-theme'), list.length);
+				sheet.querySelector('.error').hidden = true;
+				var here = list.length && list.every(function (c) { return c.closest('.assetfolder') === list[0].closest('.assetfolder'); }) ? list[0].closest('.assetfolder').getAttribute('data-folder') : null;
+				sheet.querySelectorAll('[data-to]').forEach(function (b) { b.disabled = b.getAttribute('data-to') === here; });
+				sheet.showModal();
+			};
+			sheet.querySelector('.moveclose').addEventListener('click', function () { sheet.close(); });
+			sheet.addEventListener('click', function (e) {
+				var b = e.target.closest('[data-to]');
+				if (b) { move(moving, parseInt(b.getAttribute('data-to'), 10)).then(function () { sheet.close(); }); }
+				else if (e.target === sheet) { sheet.close(); }
+			});
+			sheet.querySelector('.movenew').addEventListener('submit', function (e) {
+				e.preventDefault();
+				var name = e.target.elements.name.value.trim();
+				if (!name) { return; }
+				// A new folder needs its own section, so the page comes back with the cards in it.
+				run('asset_folder', { project: project, name: name }).then(function (made) {
+					return run('move_assets', { project: project, ids: ids(moving), folder: made.folder.id });
+				}).then(function () { location.reload(); }, function (err) { showError(sheet, err.message); });
+			});
+			bar.querySelector('.barmove').addEventListener('click', function () { openSheet(picked()); });
+			assets.addEventListener('click', function (e) {
+				var b = e.target.closest('.amove');
+				if (!b) { return; }
+				var card = b.closest('.asset');
+				openSheet(card.querySelector('.pick').checked ? picked() : [card]);
+			});
+
+			// Press and hold (half a second, without moving) picks a folder for the card, and the others ticked with it.
+			var hold = null, held = false, startX = 0, startY = 0;
+			var cancel = function () { clearTimeout(hold); hold = null; };
+			assets.addEventListener('touchstart', function (e) {
+				var card = e.target.closest('.asset');
+				held = false;
+				if (!card || e.target.closest('a, button, input, select, textarea, summary, form') || e.touches.length > 1) { return; }
+				startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+				hold = setTimeout(function () {
+					hold = null; held = true;
+					if (navigator.vibrate) { navigator.vibrate(15); }
+					openSheet(card.querySelector('.pick').checked ? picked() : [card]);
+				}, 500);
+			}, { passive: true });
+			assets.addEventListener('touchmove', function (e) {
+				if (hold && (Math.abs(e.touches[0].clientX - startX) > 10 || Math.abs(e.touches[0].clientY - startY) > 10)) { cancel(); }
+			}, { passive: true });
+			assets.addEventListener('touchend', function (e) { cancel(); if (held) { e.preventDefault(); held = false; } });
+			assets.addEventListener('touchcancel', cancel);
+			assets.addEventListener('contextmenu', function (e) { if (held || hold) { e.preventDefault(); } });
+		}
+	}
+
 	var board = document.querySelector('.columns[data-project]');
 	if (!board) { return; }
 	var project = board.getAttribute('data-project');

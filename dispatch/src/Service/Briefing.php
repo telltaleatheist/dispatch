@@ -312,8 +312,8 @@ final class Briefing {
 			$oldest = $asked[0]; // open ones come oldest first
 			$head[] = 'Questions waiting on the owner: ' . count( $asked ) . " (oldest Q{$oldest['id']} on {$oldest['story']}). When the owner is here, put them to the owner in chat, the oldest first (the question prompt where there is one), and record each answer with answer_question, saying it was given in chat; never answer one yourself.";
 		}
-		if ( ! empty( $b['downloads_waiting'] ) ) { // DSP-159: the owner fetches them on the Downloads page
-			$head[] = "Downloads waiting on the owner: {$b['downloads_waiting']}, on the project's Downloads page (/p/$key/downloads/); get_briefing with only: downloads lists them.";
+		if ( ! empty( $b['downloads_waiting'] ) ) { // DSP-159: the owner fetches them on the Assets page (DSP-243)
+			$head[] = "Downloads waiting on the owner: {$b['downloads_waiting']}, on the project's Assets page (/p/$key/assets/); get_briefing with only: downloads lists them.";
 		}
 		foreach ( $b['your_downloads']['downloaded'] ?? array() as $d ) {
 			$head[] = "Downloaded for you (Q{$d['id']}): {$d['what']}, put at {$d['answer']}" . ( $d['note'] ? " ({$d['note']})" : '' ) . '.';

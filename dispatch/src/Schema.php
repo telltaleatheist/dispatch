@@ -9,12 +9,12 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Raise this when any table below, or a role in Roles, changes. */
-	const VERSION = 52;
+	const VERSION = 53;
 
 	const OPTION = 'dispatch_schema_version';
 
 	/** Short names; the real names carry the site's table prefix and "dispatch_". */
-	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings', 'friends', 'experiments', 'experiment_links' );
+	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings', 'friends', 'experiments', 'experiment_links', 'asset_folders' );
 
 	public static function table( string $name ): string {
 		global $wpdb;
@@ -121,6 +121,8 @@ final class Schema {
 		// members and the maker's friends, no longer by every Dispatch user (decision 611).
 		// Version 51: experiments and experiment_links (DSP-233) are new and start empty.
 		// Version 52: experiments get a full-text index, for search (DSP-237).
+		// Version 53: asset_folders (DSP-243) is new and starts empty, and questions.folder_id is 0 for every download
+		// already there: each starts Unfiled on the Assets page.
 		// The roles ride on the same version: raise VERSION when they change too. Version 10: the member role is labeled
 		// "Dispatch user" and is the default role for new people (DSP-78).
 		Roles::install();
@@ -328,6 +330,7 @@ final class Schema {
   what text DEFAULT NULL,
   where_wanted text DEFAULT NULL,
   note longtext DEFAULT NULL,
+  folder_id bigint(20) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY project_status (project_id,status,asked_at),
   KEY project_kind (project_id,kind,status),
@@ -681,6 +684,18 @@ final class Schema {
   b_id bigint(20) unsigned NOT NULL,
   PRIMARY KEY  (a_id,b_id),
   KEY b_id (b_id)
+) $collate;",
+
+			// The folders a project's owner sorts its assets into (DSP-243): one level, named once per project. A
+			// download's questions.folder_id is its folder; 0 is Unfiled.
+			"CREATE TABLE {$t['asset_folders']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  project_id bigint(20) unsigned NOT NULL,
+  name varchar(60) NOT NULL,
+  created_by_user bigint(20) unsigned NOT NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY project_id (project_id)
 ) $collate;",
 		);
 	}

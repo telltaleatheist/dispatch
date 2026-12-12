@@ -35,7 +35,7 @@ class Test_Schema extends WP_UnitTestCase {
 			'known_versions' => array( 'id', 'story_id', 'version', 'body', 'note', 'updated_by_agent', 'created_at' ),
 			'notes'        => array( 'id', 'project_id', 'story_id', 'title', 'body', 'tags', 'author_agent', 'created_at' ),
 			'questions'    => array( 'id', 'project_id', 'story_id', 'question', 'recommendation', 'status', 'asked_by_agent',
-				'asked_at', 'answer', 'answered_by_agent', 'answered_at', 'kind', 'url', 'what', 'where_wanted', 'note' ),
+				'asked_at', 'answer', 'answered_by_agent', 'answered_at', 'kind', 'url', 'what', 'where_wanted', 'note', 'folder_id' ),
 			'tokens'       => array( 'id', 'project_id', 'story_id', 'history_id', 'agent', 'input', 'output', 'cache_read',
 				'cache_write', 'cache_write_1h', 'kind', 'models', 'uncertain', 'created_at', 'busy_seconds' ),
 			'project_members' => array( 'project_id', 'user_id', 'added_by_user', 'added_at' ),
@@ -57,6 +57,7 @@ class Test_Schema extends WP_UnitTestCase {
 			'friends'      => array( 'id', 'from_user', 'to_user', 'status', 'asked_at', 'answered_at' ),
 			'experiments'  => array( 'id', 'project_id', 'number', 'epic_id', 'parent_id', 'title', 'notes', 'created_by_user', 'created_by_agent', 'created_at', 'updated_at' ),
 			'experiment_links' => array( 'a_id', 'b_id' ),
+			'asset_folders'    => array( 'id', 'project_id', 'name', 'created_by_user', 'created_at' ),
 		);
 		$this->assertSame( array_keys( $expect ), Schema::TABLES );
 		foreach ( $expect as $table => $cols ) {

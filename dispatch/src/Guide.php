@@ -421,8 +421,8 @@ story out right when you start, check it in whenever you stop, and check it in a
   Closing the story withdraws its open questions.
 - **Downloads.** A file only the owner can fetch (a model behind their Sketchfab login, a purchase, a licensed asset)
   is asked for with `ask_owner(key, question: why it's wanted, download: {url, what, where_wanted})`, never in a chat
-  message or a report. It goes on the project's Downloads list (/p/KEY/downloads/, a button beside Ideas on the
-  board, with how many wait), not the questions: the story waits on it (`waits_on` says `download Q12`, and
+  message or a report. It goes on the project's Assets page (/p/KEY/assets/, a button beside Ideas on the board, with
+  how many wait), where the owner sorts them into folders, not the questions: the story waits on it (`waits_on` says `download Q12`, and
   `check_out` refuses it until then) rather than on the owner. The same link asked for again in the project joins the
   open item, so it is one download for every story asking. Only http and https links are taken; the server never
   fetches one. The owner marks it Downloaded, saying where it was put (and a note), or Won't get, saying why, on that
@@ -759,7 +759,7 @@ than pasting what is on it.
 | Docs | `$site/p/APP/docs/`, `$site/p/APP/docs/vision/` | the docs, and one by its slug |
 | Notes, Questions | `$site/p/APP/notes/`, `$site/p/APP/questions/` | the newest notes; the questions for the owner and their answers |
 | Ideas | `$site/p/APP/ideas/` | ideas to sort; `?list` every idea to read, filtered by `group` and `state` |
-| Downloads | `$site/p/APP/downloads/` | files only the owner can fetch, and where each was put |
+| Assets | `$site/p/APP/assets/` | files only the owner can fetch, in the owner's folders, and where each was put |
 | Core memory | `$site/p/APP/core-memory/`, `$site/p/APP/presets/` | the rules every agent keeps, and the presets they come from |
 | Memories | `$site/memory/?project=APP` | the project's memories, for the owner to keep or strike |
 | Calibration, Releases | `$site/p/APP/calibration/`, `$site/p/APP/releases/` | how long each size really takes; the releases |
