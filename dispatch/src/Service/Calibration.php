@@ -355,10 +355,6 @@ final class Calibration {
 			$then = $near[0] === $p ? "$p has tended to stay $p" : "$p in hindsight has tended to be {$near[0]}";
 			$out['bias'] = "$subject have run $miss ({$g['stories']} stories); $then.";
 		}
-		$time = self::time_for( (int) $row['project_id'], $row['pkey'], $p );
-		if ( null !== $time ) {
-			$out['time'] = $time;
-		}
 		if ( $p >= self::SPLIT_AT ) {
 			$out['split'] = self::a( $p ) . " $p is usually an epic not yet split: once its first pieces are done, the rest has tended to be a 3 to 8 in hindsight. Split it (edit_story with pieces) unless it truly can't be.";
 		}

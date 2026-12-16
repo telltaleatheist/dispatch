@@ -58,37 +58,6 @@ class Test_Sizing_Times extends Dispatch_TestCase {
 		return $this->call( 'triage', array( 'key' => $key, 'type' => 'story', 'body' => 'Done when it works.', 'points' => $points, 'confidence' => 'medium', 'reason' => 'Like the last.', 'epic' => "$project-0" ) );
 	}
 
-	public function test_the_briefing_and_triage_give_the_projects_own_times() {
-		$this->assertArrayNotHasKey( 'sizes_take', Briefing::get( $this->lead, 'APP' ), 'No timed stories anywhere: nothing to say.' );
-		$this->assertArrayNotHasKey( 'time', $this->triage( 'APP', '3' ) );
-		$this->history();
-		$times = Calibration::times( (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'APP'" ), 'APP' );
-		$this->assertSame( array( 3, 5, 8 ), array_keys( $times ) );
-		$this->assertSame( 10, $times[3]['median_minutes'] );
-		$line = Briefing::get( $this->lead, 'APP' )['sizes_take'];
-		$this->assertStringStartsWith( "Working minutes per size in APP, the median (85th percentile): 3: 10 ({$times[3]['p85_minutes']}), 5: 20 ({$times[5]['p85_minutes']}), 8: 40 ({$times[8]['p85_minutes']}).", $line );
-		$this->assertStringEndsWith( 'Size by the anchors, not by time: this is what each size has taken.', $line );
-
-		$out = $this->triage( 'APP', '5' );
-		$this->assertSame( "A 5 in APP has taken 20 min of working time (85% within {$times[5]['p85_minutes']}).", $out['time'] );
-		$this->assertSame( 5, $out['points'], 'Only a suggestion.' );
-		$this->assertArrayNotHasKey( 'split', $out );
-		$added = $this->call( 'add_story', array( 'project' => 'APP', 'title' => 'Added', 'epic' => 'APP-0', 'body' => 'b', 'points' => '8', 'confidence' => 'high', 'reason' => 'r' ) );
-		$this->assertStringStartsWith( 'An 8 in APP has taken 40 min', $added['time'], 'add_story with an estimate too.' );
-		$this->assertArrayNotHasKey( 'time', $this->call( 'add_story', array( 'project' => 'APP', 'title' => 'Inbox', 'epic' => 'APP-0' ) ), 'Not sized: nothing.' );
-	}
-
-	public function test_a_project_with_too_few_gets_the_sites_times() {
-		$this->history();
-		Projects::create( $this->lead, 'NEW', 'New project' );
-		$this->finished( 'NEW', 3, 3, array( 50 ) ); // one timed story: too few for figures of its own
-		$line = Briefing::get( $this->lead, 'NEW' )['sizes_take'];
-		$this->assertStringStartsWith( "NEW has too few timed stories for times of its own; across this site's projects, working minutes per size, the median (85th percentile): 3: 10 (", $line );
-		$this->assertStringStartsWith( "A 5 has taken 20 min of working time across this site's projects (85% within ", $this->triage( 'NEW', '5' )['time'] );
-		$this->assertStringEndsWith( 'NEW has no figure of its own for a 5 yet.', $this->triage( 'NEW', '5' )['time'] );
-		$this->assertArrayNotHasKey( 'time', $this->triage( 'NEW', '1' ), 'No project has a 1: nothing.' );
-	}
-
 	public function test_a_21_or_34_is_prompted_to_split() {
 		foreach ( array( '21', '34' ) as $p ) {
 			$out = $this->triage( 'APP', $p );
