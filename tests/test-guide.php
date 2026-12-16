@@ -117,8 +117,9 @@ class Test_Guide extends Dispatch_TestCase {
 	public function test_the_points_scale_is_in_the_guide_from_the_code() {
 		$md = Guide::markdown();
 		$this->assertStringContainsString( '## Points', $md );
-		foreach ( \Dispatch\Service\Estimates::SCALE as $v => [ $like, $anchors ] ) {
-			$this->assertStringContainsString( "| **$v** | $like | " . implode( ' ', $anchors ) . ' |', $md );
+		foreach ( \Dispatch\Service\Estimates::SCALE as $v => [ $like, $anchors, $real ] ) {
+			$this->assertStringContainsString( "| **$v** | $like | " . implode( ' ', $anchors ) . ' | ' . implode( ' ', $real ) . ' |', $md );
+			$this->assertNotEmpty( $real, "$v has real finished stories (DSP-245)." );
 		}
 		$this->assertSame( array( 1, 2, 3, 5, 8, 13, 21, 34 ), array_column( Guide::data()['scale'], 'points' ) );
 		$this->assertSame( array_map( 'intval', \Dispatch\Service\Estimates::POINTS ), array_keys( \Dispatch\Service\Estimates::SCALE ), 'Every value on the scale has anchors.' );

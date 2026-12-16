@@ -64,7 +64,7 @@ final class Guide {
 				'moves'    => Moves::MOVES,
 			),
 			'points'   => Estimates::POINTS,
-			'scale'    => array_map( fn( $v, $row ) => array( 'points' => $v, 'like' => $row[0], 'anchors' => $row[1] ), array_keys( Estimates::SCALE ), Estimates::SCALE ),
+			'scale'    => array_map( fn( $v, $row ) => array( 'points' => $v, 'like' => $row[0], 'anchors' => $row[1], 'real' => $row[2] ), array_keys( Estimates::SCALE ), Estimates::SCALE ),
 		);
 	}
 
@@ -81,7 +81,7 @@ final class Guide {
 		'add_story'       => 'Triage sizes it later. Triaging in the same call is for loading a planned backlog when you already have the estimate: give points, confidence and reason with a body saying what done means, and it lands in Ready, or nothing is saved. Triaged that way it needs an epic like any triage (an epic itself needs none; a bug without one goes to the standing epic, "Bug fixes and small things"); without one it is refused with the project\'s open epics to choose from.',
 		'ask_owner'       => 'It keeps the question on the board so it isn\'t lost; when the owner is in the conversation, ask it there too and record the answer with answer_question. The story also stops waiting when it closes. Ask one thing per question, and write it to stand on its own: the owner reads it in a list, later, without the story or the chat. With download ({url, what, where_wanted}; the question says why) it asks the owner to fetch a file instead, on the Downloads list: see Downloads under Working with Claude Code.',
 		'get_updates'     => 'The events: stories added, triaged, checked out, checked in (paused, handed back, ready for review), sent back, done, blocked, reopened and rewritten; work logs and comments; questions asked and answered; docs, notes and decisions; ideas added and decided (idea_added, idea_decided: subject \'idea N\', title the idea\'s, from and to the states, text the note); downloads asked for, downloaded and closed without it (download_asked, downloaded, download_closed: subject \'QN\', text what it is, then where it was put or why not). With the cursor nothing is missed and nothing comes twice, even after a dropped connection. by_agent is not `agent`, which every tool takes for your own name.',
-		'triage'          => 'When estimates in the story\'s epic, or else of its type, have missed by 1.3x or more either way (calibration\'s bias, from 3 stories with hindsight), the answer says so in bias, with the size on the scale nearest its points times the miss; add_story with an estimate too. It is only a suggestion: the estimate stays as you gave it. Triage sizes; it doesn\'t fix. Compare it with the project\'s anchors doc too, not by feel ("Points" above). Bigger work than 34 points becomes an epic with pieces, which carry the points. Pick the epic whose goal the story serves; a bug or small fix that belongs to nothing bigger goes in the standing epic, "Bug fixes and small things". When none fits, the lead makes a new epic.',
+		'triage'          => 'When estimates in the story\'s epic, or else of its type, have missed by 1.3x or more either way (calibration\'s bias, from 3 stories with hindsight), the answer says so in bias, with the size on the scale nearest its points times the miss; add_story with an estimate too. It also says what a story of that size has taken (time: the project\'s own, or the site\'s while it has too few), and a 21 or 34 is prompted to split (split). Only suggestions: the estimate stays as you gave it. Triage sizes; it doesn\'t fix. Compare it with the project\'s anchors doc too, not by feel ("Points" above). Bigger work than 34 points becomes an epic with pieces, which carry the points. Pick the epic whose goal the story serves; a bug or small fix that belongs to nothing bigger goes in the standing epic, "Bug fixes and small things". When none fits, the lead makes a new epic.',
 		'list_stories'    => 'Each story is a row of its key and title (DSP-188), and its status when the list spans several statuses; fields adds any of status, type, points, parent, held_by (the agent holding it), assigned_to, needs_owner, waits_on, areas and known (the start of what we know); get_story gives one whole, and full: true gives every row whole (body, estimate, time and the rest). With area, only the stories in that area of the project (DSP-26). With startable, only the stories you can check out now (DSP-29): Ready, not epics, not assigned to another agent and waiting on nothing unfinished, those assigned to you first and then in queue order, (fields: [areas, points, known] adds their areas, points and the start of what we know), so you pick the one you are best suited to and check_out it (check_out with next takes the top one, and area too). With queue: true, the open stories in the order they come next (place 1 is next), with status and points; reorder changes it. It lists 10 at a time (DSP-186), like a search: one call gives 10 unless limit asks for more (500 at most: a bigger limit gets 500, with most saying so) and total, how many match; while more are left it gives next_offset, so call again with offset set to it only when you need the next ones. Better, narrow it with query: words that are all in a story\'s title or body, and with search by meaning on (DSP-187) the stories closest in meaning too, those with every word first; an answer that went by words alone says so in by. The same for every status and for queue: true, which pages its open stories in queue order (queue, total, next_offset).',
 		'check_out'       => 'review: true opens a review of the story instead (DSP-119), at any status, even one another agent holds, without taking it: its tokens and time count as the story\'s review, beside the dev\'s. check_in(key, how: review, note: what it found) closes it; so do opening another, your next check_out or quick_job, and any move of the story. It stops counting 30 minutes after your last activity on the story. A story you hold can stay checked out meanwhile: its working time and tokens leave the review out (DSP-228). Reading a story in Review with get_story opens one for you too (DSP-134), when you didn\'t do it and have nothing checked out and no review open by check_out: the answer says so (reviewing: open). It closes the same ways, and also at your next work log or comment on another story; reading the next story in Review moves it there. Its time and tokens count like any review\'s: the hook notes each get_story and measures the review from it once Dispatch closes it (DSP-136). Reviews are never required and never gate Done. A story you hold that was sent back from Review resumes the same way. Do no work on a story before checking it out: only checked-out time counts as working time. A story assigned to another agent (assign) is refused until it is unassigned. next: true (with project, and area to keep to one area) takes the top Ready story of the queue instead: It takes one assigned to you first, and never an epic or one assigned to another agent. Prefer check_out on the Ready story you are best suited to, when there is one. With area, only stories in that area of the project (DSP-26). With neither key nor next it is refused, so a forgotten key never takes a story.',
 		'quick_job'       => 'Use it for a quick ask that changes files or takes more than a few minutes; a plain answer needs no story. The job is triaged with high confidence. When it is refused (a story already checked out, a read-only key) nothing is saved. It returns the story as check_out does.',
@@ -204,8 +204,8 @@ final class Guide {
 		$hmax   = Actor::HELPER_MAX;
 		$amax   = Actor::MAX_LENGTH;
 		$scale  = '';
-		foreach ( Estimates::SCALE as $v => [ $like, $anchors ] ) {
-			$scale .= "| **$v** | $like | " . implode( ' ', $anchors ) . " |\n";
+		foreach ( Estimates::SCALE as $v => [ $like, $anchors, $real ] ) {
+			$scale .= "| **$v** | $like | " . implode( ' ', $anchors ) . ' | ' . implode( ' ', $real ) . " |\n";
 		}
 
 		$moves = '';
@@ -495,9 +495,18 @@ low-confidence 3. When the unknowns make any number a guess, make finding out a 
 
 Every anchor includes its own checking (a test, a live check), because unchecked work isn't done.
 
-| Points | What it's like | Anchors |
-|---|---|---|
+| Points | What it's like | Anchors | Real finished stories (agent working time) |
+|---|---|---|---|
 $scale
+**Times differ by project**, two or three times over between kinds of work: a 5 has taken 9 minutes on a tracker and
+32 on a game port. So size by the anchors, never by time; the times only show what each size has meant. The briefing's
+`sizes_take` gives the project's own median and 85th percentile per size (the site's, while it has too few timed
+stories), and triage's answer gives the one for the size you chose (`time`).
+
+**A 21 or 34 is usually an epic not yet split**: so far each turned out a 3 to 8 in hindsight, because earlier
+stories did the hard parts. Triage's answer says so (`split`); split it with `edit_story` and pieces unless it truly
+can't be.
+
 **Bigger than $split is an epic**, broken into pieces. Moving every website to a new server isn't one story: it is an
 epic of one 8 for each site moved, plus the DNS cutover as its own piece. A night's releases of four products is an
 epic of 8s (one per release) and 3s (the checks on each platform).
@@ -505,6 +514,8 @@ epic of 8s (one per release) and 3s (the checks on each platform).
 **Each project's own anchors:** a doc with the slug `anchors`, where real finished stories replace the examples over
 time ("5: APP-12, find the AI timer"). The lead keeps it. The briefing lists it first among the docs, then the rules doc. A brand-new
 project has none: it compares with the table above until its first few finished stories become its anchors.
+`get_briefing` with `only: "calibration"` suggests them in `anchor_picks`: per size, finished stories whose estimate
+held in hindsight and whose time sits nearest the middle.
 
 **Measured size, beside points.** Points say how big a story looked; a project can also record how much work each
 really was, in a unit of its own, like KB of original code ported or functions. The owner or lead sets the unit, a

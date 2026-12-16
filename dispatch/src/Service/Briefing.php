@@ -142,6 +142,11 @@ final class Briefing {
 		if ( $missing ) {
 			$briefing['still_to_set_up'] = $missing;
 		}
+		// What each size has taken, the project's own or else the site's, for sizing stories (DSP-245).
+		$took = Calibration::times_line( (int) $project['id'], $key );
+		if ( null !== $took ) {
+			$briefing['sizes_take'] = $took;
+		}
 		$briefing['next_step'] = self::next_step( $actor, $key, $briefing, $mine, $counts );
 		if ( $full ) {
 			// The releases not shipped yet (DSP-41), with the stories in each that aren't Done: only in the full briefing.
