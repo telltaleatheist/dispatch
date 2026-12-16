@@ -142,6 +142,11 @@ final class Briefing {
 		if ( $missing ) {
 			$briefing['still_to_set_up'] = $missing;
 		}
+		// Real stories at each size on the one points scale, and how the project's points have run against it (DSP-246).
+		$scale = Scale::line( $actor, (int) $project['id'], $key );
+		if ( null !== $scale ) {
+			$briefing['references'] = $scale;
+		}
 		$briefing['next_step'] = self::next_step( $actor, $key, $briefing, $mine, $counts );
 		if ( $full ) {
 			// The releases not shipped yet (DSP-41), with the stories in each that aren't Done: only in the full briefing.

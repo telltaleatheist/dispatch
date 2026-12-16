@@ -30,28 +30,29 @@ final class Estimates {
 	const SEE_SCALE   = 'Compare it with the anchors in the points scale (get_guide, "Points") and the project\'s anchors doc.';
 
 	/**
-	 * The points scale (docs/points-scale.md, approved by the owner 2026-11-30): for each value, what work of that size
-	 * is like, anchors from different kinds of work, and real finished stories of that size with the agent working time
-	 * each took (DSP-245, from the projects' calibration on 2026-12-15: estimates that held in hindsight, timed near the
-	 * size's middle). The guide's table is built from this.
+	 * The points scale (docs/points-scale.md; made proportional 2026-12-16, DSP-246, decision 825): one scale for every
+	 * project, each size about that many 1s of work, so each is about the two below it together. For each value: what
+	 * work of that size is like, anchors from different kinds of work, and real finished stories whose measured work puts
+	 * them at that size (Scale::MINUTES_PER_POINT minutes of agent working time a point), with the time each took. The
+	 * guide's table is built from this.
 	 */
 	const SCALE = array(
-		1  => array( 'Tiny, fully known, easy to undo. The check is a look.', array( 'Fix a typo or a wrong link.', 'Add a DNS record.', 'Reload a service after a config change.', 'Reply to an issue (a draft for the owner to approve).' ),
-			array( 'A new key shown under the box that made it, not at the top of the page (a web app): 3 min.', 'A tool naming a key it never kept (a bug in a tracker): 4 min.' ) ),
-		2  => array( 'Small and known, one place, one check.', array( 'A missing null check, with its test shown to catch the bug.', 'Bump a build\'s tool or action versions and see the build pass.', 'Rotate a key or password and update the one place that uses it.' ),
-			array( 'A project\'s owner refused a setting they should change (a permission bug): 4 min.', 'A model\'s memory as declared corrected to what it really takes (a model server): 4 min.', 'A measurement made under an older engine marked stale: 8 min.' ) ),
-		3  => array( 'One clear change, with a real check.', array( 'Fix a bug in one function, with a test comparing old and new behavior.', 'Set up a static site with a custom domain and HTTPS.', 'Change a download page and check it live.', 'Write the how-to for something already done.' ),
-			array( 'Triage saying how estimates like the story\'s have missed (a tracker): 8 min.', 'A measuring run that also records speed and a short recall check (a model server): 11 min.', 'A small game screen ported: 17 min.' ) ),
-		5  => array( 'Several parts that fit together, mostly known.', array( 'Port or rewrite a self-contained group of functions, with tests.', 'A new option end to end: the setting, the behavior, the screen, the tests.', 'A new website on a subdomain with HTTPS.', 'Email that lands in the inbox, not spam (SPF, DKIM, DMARC).', 'A full reference guide written from scratch.' ),
-			array( 'Ideas kept apart from the board, hundreds added in one call (a tracker): 9 min.', 'A model fit check that works within voices, music and images (a model server): 14 min.', 'A new game option end to end, the setting, the behavior, the saved file and the tests: 32 min.', 'One ported module\'s logic re-checked against the original: 32 min.' ) ),
-		8  => array( 'A piece that talks to other pieces, or a risky change to something live.', array( 'Port one screen or module that works with the rest of the system.', 'One release of one product end to end (build, sign, publish, check it live).', 'Find and fix a race condition.', 'Move one website to another server.' ),
-			array( 'A list of files the owner is asked to fetch, that stories wait on (a tracker): 13 min.', 'A page that climbs until it finds what a machine can run (a model server): 20 min.', 'A ported module that works with the rest, the first part of a pilot\'s decision tree: 61 min.' ) ),
-		13 => array( 'A subsystem piece, or a change across two programs or many servers.', array( 'A piece of a subsystem with its own state and timing (like an animation runtime).', 'One feature across two programs (like portable mode in both a launcher and its installer).', 'A major version upgrade (PHP, a framework) on every site, with checks.' ),
-			array( 'A ported subsystem piece with its own state: 88 min.' ) ),
-		21 => array( 'A whole subsystem or a new platform. Unknowns expected. Usually an epic not yet split.', array( 'A whole family of screens (like a game\'s equipment lab).', 'An existing product on a new platform (like a browser version that runs from disc images).', 'A long reverse-engineering hunt through unfamiliar code (like finding how a whole file format works).' ),
-			array( 'None yet: each story estimated 21 so far was a 3 to 8 in hindsight, once earlier stories had done the hard parts.' ) ),
-		34 => array( 'The biggest a single story can be: a whole system, end to end. Almost always an epic not yet split.', array( 'A product from "can it be done?" to a full working run (like a browser version through a whole campaign).', 'A whole behavior system ported (like the game\'s AI).' ),
-			array( 'None yet: the one story estimated 34 so far was a 5 in hindsight.' ) ),
+		1  => array( 'The unit: one small, known change in one place, checked with a look or one quick run.', array( 'Fix a typo or a wrong link.', 'Change one setting and reload the service.', 'Add a DNS record.' ),
+			array( 'A new key shown under the box that made it, not at the top of the page (a web app): 3 min.', 'A model\'s declared memory corrected to what it takes (a model server): 4 min.' ) ),
+		2  => array( 'Two 1s: a small change that needs a real check, or a known change in two places.', array( 'A one-line bug fix, with a test shown to catch the bug.', 'Rotate a key and update the one place that uses it.', 'Bump a build tool\'s version and see the build pass.' ),
+			array( 'A page showing one idea at a time, Yes, Later or No, from a phone (a tracker): 7 min.', 'A small update library any of the owner\'s Python apps can share (a model server): 7 min.' ) ),
+		3  => array( 'A 1 and a 2: one clear change across a few places, with a test written for it.', array( 'Fix a bug in one function, with a test comparing old and new behavior.', 'Change a download page and check it live.', 'Write the how-to for something already done.' ),
+			array( 'Triage saying how estimates like the story\'s have missed (a tracker): 8 min.', 'A measurement made under an older engine marked stale (a model server): 8 min.', 'Whole-number overflow wrapping as in the original, on every compiler (a game port): 11 min.' ) ),
+		5  => array( 'A 2 and a 3: a small feature in one program, a few parts that fit together, with its tests.', array( 'A small new screen or page, with its tests.', 'A static site on a new subdomain with HTTPS.', 'Port a small, self-contained group of functions, with tests.' ),
+			array( 'A list of files the owner is asked to fetch, which stories wait on (a tracker): 13 min.', 'A fit check that works within voices, music and images (a model server): 14 min.', 'A small game screen ported: 17 min.' ) ),
+		8  => array( 'A 3 and a 5: a feature that changes how parts of a system work together, or a 5 with a risky live step and its live check.', array( 'Email that lands in the inbox, not spam (SPF, DKIM, DMARC).', 'Find and fix a race condition.', 'A change to a live database, with a backup and a check after.' ),
+			array( 'A page that climbs until it finds what a machine can run (a model server): 20 min.', 'Measuring that can never wedge the machine: it slows instead of killing, and every stop is graceful (a model server): 27 min.' ) ),
+		13 => array( 'A 5 and an 8: a feature end to end through several parts (setting, behavior, saved data, screen, tests), or one product released end to end.', array( 'A new option end to end: the setting, the behavior, the saved file, the screen, the tests.', 'One release of one product (build, sign, publish, check it live).', 'Move one website to another server.' ),
+			array( 'A new game option end to end, the setting, the behavior, the saved file and the tests (a game port): 32 min.', 'One ported module\'s logic re-checked against the original (a game port): 32 min.' ) ),
+		21 => array( 'An 8 and a 13: a module that works with the rest of a large system, or one feature across two programs.', array( 'Port one screen or module that works with the rest of the system.', 'One feature across two programs (like portable mode in both a launcher and its installer).', 'A major version upgrade (PHP, a framework) on one site, with checks.' ),
+			array( 'A ported module that works with the rest, the first part of a pilot\'s decision tree (a game port): 61 min.', 'A game screen\'s blocks and briefing box, ported: 62 min.' ) ),
+		34 => array( 'A 13 and a 21: the most one story can be, like a subsystem piece with its own state and timing. Bigger is an epic.', array( 'A piece of a subsystem with its own state and timing (like an animation runtime).', 'A major version upgrade on every site, with checks.' ),
+			array( 'A mission building its world, terrain, maps, sensors and sprites (a game port): 88 min.', 'Buying components and pilots, ported: 86 min.' ) ),
 	);
 
 	/**

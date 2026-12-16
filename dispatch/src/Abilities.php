@@ -499,8 +499,10 @@ final class Abilities {
 			return array();
 		}
 		$key = "{$row['pkey']}-{$row['number']}";
-		// Kept short: every check-in answer has a byte budget (DSP-102); the guide says what hindsight means.
-		return array( 'hindsight' => "Size in hindsight? edit_story($key, hindsight: N)" );
+		// Kept short: every check-in answer has a byte budget (DSP-102); the guide says what hindsight means. DSP-246: what
+		// its measured work puts it at on the one scale, to judge against.
+		$measured = Service\Scale::of_story( (int) $row['id'] );
+		return array( 'hindsight' => "Size in hindsight? edit_story($key, hindsight: N)" . ( null === $measured ? '' : "; its measured work says $measured." ) );
 	}
 
 	private static function no_change_warning( Actor $a, array $in ): array {

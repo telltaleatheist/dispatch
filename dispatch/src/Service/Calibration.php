@@ -34,6 +34,12 @@ final class Calibration {
 		$actor->must( Roles::READ, 'see calibration' );
 		$project = Projects::row( $actor, $project_key );
 		[ 'stories' => $stories, 'timed' => $timed, 'enough' => $enough, 'curve' => $curve, 'sizes' => $sizes, 'hindsight' => $hindsight, 'forecast' => $forecast ] = self::figures( (int) $project['id'], $project['pkey'] );
+		$picks = array();
+		foreach ( Scale::references( $actor, (int) $project['id'], true ) as $p => $list ) {
+			foreach ( $list as $r ) {
+				$picks[] = array( 'points' => $p ) + $r;
+			}
+		}
 		return array(
 			'project' => $project['pkey'],
 			'timed'   => count( $timed ),
@@ -45,8 +51,10 @@ final class Calibration {
 			'bias'         => self::bias( (int) $project['id'], $project['pkey'] ),
 			'by_hindsight' => $hindsight,
 			'forecast'     => $forecast,
-			// DSP-245: finished stories to use as the project's anchors, per size.
-			'anchor_picks' => self::anchor_picks( $timed, $forecast ),
+			// DSP-246: the project's finished stories to use as its anchors, per size, by measured work on the one scale,
+			// and how its points have run against that scale (above 1, bigger than the work).
+			'anchor_picks' => $picks,
+			'scale_drift'  => Scale::drift( $actor, (int) $project['id'] ),
 			// DSP-133: the work changed (re-scoped) apart from the size judged badly (mis-estimated).
 			'rescoped'     => count( array_filter( $stories, fn( $s ) => $s['rescoped'] ) ),
 			'misestimated' => $enough ? self::misestimated( $timed ) : null,
@@ -128,84 +136,6 @@ final class Calibration {
 		}
 		[ $hindsight, $forecast ] = self::by_hindsight( $timed, $sizes, $curve );
 		return compact( 'stories', 'timed', 'enough', 'curve', 'sizes', 'hindsight', 'forecast' );
-	}
-
-	/**
-	 * Working minutes per size, for sizing a story (DSP-245): the project's forecast (by hindsight size once it has
-	 * enough), keyed by points, each with its median and 85th percentile. Empty while it has too few timed stories.
-	 */
-	public static function times( int $project_id, string $pkey ): array {
-		$f = self::figures( $project_id, $pkey );
-		return $f['enough'] ? array_column( $f['forecast']['sizes'], null, 'points' ) : array();
-	}
-
-	/**
-	 * The same across the site's projects, for a project with too few timed stories of its own: per size, the median of
-	 * the projects' medians and of their 85th percentiles, and how many projects. Kept for an hour.
-	 */
-	public static function site_times(): array {
-		$kept = get_transient( 'dispatch_site_times' );
-		if ( is_array( $kept ) ) {
-			return $kept;
-		}
-		$per = array();
-		foreach ( Db::rows( 'SELECT id, pkey FROM {projects}' ) as $p ) {
-			foreach ( self::times( (int) $p['id'], $p['pkey'] ) as $points => $z ) {
-				$per[ $points ][] = $z;
-			}
-		}
-		ksort( $per );
-		$out = array();
-		foreach ( $per as $points => $list ) {
-			$out[ $points ] = array( 'points' => $points, 'median_minutes' => self::percentile( array_column( $list, 'median_minutes' ), 50 ), 'p85_minutes' => self::percentile( array_column( $list, 'p85_minutes' ), 50 ), 'projects' => count( $list ) );
-		}
-		set_transient( 'dispatch_site_times', $out, HOUR_IN_SECONDS );
-		return $out;
-	}
-
-	/** The briefing's line on what each size has taken (DSP-245): the project's own, else the site's; null with neither. */
-	public static function times_line( int $project_id, string $pkey ): ?string {
-		$own  = self::times( $project_id, $pkey );
-		$list = $own ?: self::site_times();
-		if ( ! $list ) {
-			return null;
-		}
-		ksort( $list );
-		$sizes = implode( ', ', array_map( fn( $z ) => "{$z['points']}: {$z['median_minutes']} ({$z['p85_minutes']})", $list ) );
-		return ( $own ? "Working minutes per size in $pkey, the median (85th percentile): $sizes."
-			: "$pkey has too few timed stories for times of its own; across this site's projects, working minutes per size, the median (85th percentile): $sizes." )
-			. ' Size by the anchors, not by time: this is what each size has taken.';
-	}
-
-	/** What a story of $points has taken (DSP-245), for triage's answer: the project's own figure, else the site's. */
-	private static function time_for( int $project_id, string $pkey, int $points ): ?string {
-		$own = self::times( $project_id, $pkey )[ $points ] ?? null;
-		if ( $own ) {
-			return self::a( $points ) . " $points in $pkey has taken {$own['median_minutes']} min of working time (85% within {$own['p85_minutes']}).";
-		}
-		$site = self::site_times()[ $points ] ?? null;
-		return $site ? self::a( $points ) . " $points has taken {$site['median_minutes']} min of working time across this site's projects (85% within {$site['p85_minutes']}); $pkey has no figure of its own for a $points yet." : null;
-	}
-
-	/**
-	 * Finished stories to use as the project's anchors (DSP-245): per size, up to two whose estimate held in hindsight,
-	 * not re-scoped, timed nearest the size's forecast median.
-	 */
-	private static function anchor_picks( array $timed, array $forecast ): array {
-		$mid = array_column( $forecast['sizes'], 'median_minutes', 'points' );
-		$out = array();
-		foreach ( array_map( 'intval', Estimates::POINTS ) as $p ) {
-			$held = array_values( array_filter( $timed, fn( $s ) => $p === $s['hindsight'] && $p === $s['estimated'] && ! $s['rescoped'] ) );
-			if ( ! $held ) {
-				continue;
-			}
-			$m = $mid[ $p ] ?? self::percentile( array_column( $held, 'minutes' ), 50 );
-			usort( $held, fn( $a, $b ) => abs( $a['minutes'] - $m ) <=> abs( $b['minutes'] - $m ) ?: strnatcmp( $a['key'], $b['key'] ) );
-			foreach ( array_slice( $held, 0, 2 ) as $s ) {
-				$out[] = array( 'points' => $p, 'key' => $s['key'], 'title' => $s['title'], 'minutes' => $s['minutes'] );
-			}
-		}
-		return $out;
 	}
 
 	/** What calibration's summary keeps (DSP-182): the headline figures, how estimates miss, and the waits. */
@@ -330,8 +260,8 @@ final class Calibration {
 	/**
 	 * What triage and add_story answer with when a story is sized. bias (DSP-140): when the story's epic, else its type,
 	 * has estimates that missed by HINT_AT or more either way, how much, and the size on the points scale nearest its
-	 * points times that. time (DSP-245): what a story of its size has taken, the project's own figure or else the site's.
-	 * split (DSP-245): a 21 or 34 is usually an epic not yet split. Only suggestions: the estimate stays as given.
+	 * points times that. like (DSP-246): real stories at its size and either side, on the one scale. split: a 34 is the
+	 * most one story can be. Only suggestions: the estimate stays as given.
 	 * @param array $story the story as the tool answers (key, type, points, parent)
 	 */
 	public static function hint( Actor $actor, array $story ): array {
@@ -355,19 +285,18 @@ final class Calibration {
 			$then = $near[0] === $p ? "$p has tended to stay $p" : "$p in hindsight has tended to be {$near[0]}";
 			$out['bias'] = "$subject have run $miss ({$g['stories']} stories); $then.";
 		}
+		$like = Scale::like( $actor, (int) $row['project_id'], $p );
+		if ( null !== $like ) {
+			$out['like'] = $like;
+		}
 		if ( $p >= self::SPLIT_AT ) {
-			$out['split'] = self::a( $p ) . " $p is usually an epic not yet split: once its first pieces are done, the rest has tended to be a 3 to 8 in hindsight. Split it (edit_story with pieces) unless it truly can't be.";
+			$out['split'] = "A $p is the most one story can be: if a part of it can be finished and checked on its own, split it (edit_story with pieces).";
 		}
 		return $out;
 	}
 
-	/** "A 5", "An 8". */
-	private static function a( int $points ): string {
-		return 8 === $points ? 'An' : 'A';
-	}
-
-	/** From this size a story is likely an epic not yet split, and triage says so (DSP-245). */
-	const SPLIT_AT = 21;
+	/** The size from which triage suggests splitting (DSP-246): the top of the scale. */
+	const SPLIT_AT = 34;
 
 	/** "Estimates in APP-15 ran 1.6x low (5 stories)": low above 1.05, high below 1/1.05, about right between. */
 	private static function bias_line( string $subject, array $g ): string {
