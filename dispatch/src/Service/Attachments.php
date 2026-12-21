@@ -176,6 +176,7 @@ final class Attachments {
 	 */
 	private static function photo( string $dir, string $data, string $mime ): array {
 		$ext = array( 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp' )[ $mime ];
+		require_once ABSPATH . 'wp-admin/includes/file.php'; // wp_tempnam: not loaded on REST or front-end requests
 		$tmp = wp_tempnam( "photo.$ext" );
 		file_put_contents( $tmp, $data );
 		try {
