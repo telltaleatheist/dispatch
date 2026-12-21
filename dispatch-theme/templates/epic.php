@@ -70,10 +70,14 @@ $parent     = $d['crumbs'] ? end( $d['crumbs'] ) : null;
 		<?php endforeach; ?>
 	</div>
 </div>
-<?php if ( $d['experiments'] ) : ?>
-	<section class="experiments" aria-labelledby="exp-h">
-		<h2 class="display" id="exp-h"><?php esc_html_e( 'Experiments', 'dispatch-theme' ); ?> <small><?php echo (int) count( $d['experiments'] ); ?></small></h2>
-		<?php $x_list = $d['experiments']; $x_project = $p['key']; $x_read_only = $d['read_only']; require __DIR__ . '/experiment-list.php'; ?>
+<?php if ( ! empty( $d['records']['records'] ) ) : ?>
+	<section class="epicrecords" aria-labelledby="rec-h">
+		<h2 class="display" id="rec-h"><a href="<?php echo esc_url( url( 'records', $p['key'] ) ); ?>"><?php echo esc_html( \Dispatch\Service\Records::plural( array( 'record_type' => $d['records']['type'] ) ) ); ?></a> <small><?php echo (int) $d['records']['total']; ?></small></h2>
+		<ul class="kids">
+			<?php foreach ( $d['records']['records'] as $x ) : ?>
+				<li class="panel"><a href="<?php echo esc_url( url( 'record', $p['key'], $x['id'] ) ); ?>"><span class="muted"><?php echo esc_html( $x['id'] ); ?></span> <?php echo esc_html( $x['title'] ); ?></a> <span class="pill"><?php echo esc_html( $x['status'] ); ?></span><?php if ( $x['last'] ) : ?><div class="text small"><?php echo wp_kses_post( text( preg_replace( '/^\*\*(.+?):\*\*\s*/s', '$1: ', $x['last'] ) ) ); ?></div><?php endif; ?></li>
+			<?php endforeach; ?>
+		</ul>
 	</section>
 <?php endif; ?>
 <?php require __DIR__ . '/move-dialog.php'; ?>

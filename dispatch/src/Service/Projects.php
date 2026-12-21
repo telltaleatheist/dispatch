@@ -703,7 +703,7 @@ final class Projects {
 	}
 
 	/** true, 1, "yes", "on" or "true" as yes; anything else as no (a form or a tool may send any of them). */
-	private static function yes( $v ): bool {
+	public static function yes( $v ): bool {
 		return true === $v || 1 === $v || in_array( strtolower( trim( (string) $v ) ), array( '1', 'yes', 'on', 'true' ), true );
 	}
 

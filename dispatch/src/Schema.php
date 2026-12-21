@@ -9,12 +9,12 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Raise this when any table below, or a role in Roles, changes. */
-	const VERSION = 53;
+	const VERSION = 54;
 
 	const OPTION = 'dispatch_schema_version';
 
 	/** Short names; the real names carry the site's table prefix and "dispatch_". */
-	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings', 'friends', 'experiments', 'experiment_links', 'asset_folders' );
+	const TABLES = array( 'projects', 'stories', 'entries', 'history', 'docs', 'doc_versions', 'known_versions', 'notes', 'questions', 'tokens', 'project_members', 'memories', 'transcripts', 'links', 'releases', 'attachments', 'oauth', 'reviews', 'test_runs', 'ideas', 'plan_readings', 'download_stories', 'core_memory', 'core_presets', 'core_preset_items', 'embeddings', 'friends', 'records', 'record_links', 'record_fields', 'record_values', 'asset_folders' );
 
 	public static function table( string $name ): string {
 		global $wpdb;
@@ -123,6 +123,11 @@ final class Schema {
 		// Version 52: experiments get a full-text index, for search (DSP-237).
 		// Version 53: asset_folders (DSP-243) is new and starts empty, and questions.folder_id is 0 for every download
 		// already there: each starts Unfiled on the Assets page.
+		// Version 54: records (DSP-248) replace experiments: each experiment becomes a record with its number, epic,
+		// parent, notes and links, in its project's first status, and the experiments tables go. record_fields and
+		// record_values start empty; projects.record_type, record_statuses and tracking are empty or 0 (a Record, the
+		// default statuses, not tracking); attachments.record_id and thumb are 0 and empty (every file is a story's).
+		Service\Records::carry_over_experiments();
 		// The roles ride on the same version: raise VERSION when they change too. Version 10: the member role is labeled
 		// "Dispatch user" and is the default role for new people (DSP-78).
 		Roles::install();
@@ -159,6 +164,9 @@ final class Schema {
   size_unit varchar(40) NOT NULL DEFAULT '',
   size_how varchar(300) NOT NULL DEFAULT '',
   size_total decimal(14,2) DEFAULT NULL,
+  record_type varchar(40) NOT NULL DEFAULT '',
+  record_statuses text NOT NULL,
+  tracking tinyint(1) NOT NULL DEFAULT 0,
   next_number int(10) unsigned NOT NULL DEFAULT 1,
   created_by_user bigint(20) unsigned NOT NULL DEFAULT 0,
   created_by_agent varchar(100) NOT NULL DEFAULT '',
@@ -463,11 +471,14 @@ final class Schema {
   bytes int(10) unsigned NOT NULL,
   sha256 char(64) NOT NULL,
   stored char(32) NOT NULL,
+  record_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  thumb char(32) NOT NULL DEFAULT '',
   created_by_user bigint(20) unsigned NOT NULL DEFAULT 0,
   created_by_agent varchar(100) NOT NULL DEFAULT '',
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
-  KEY story (story_id)
+  KEY story (story_id),
+  KEY record (record_id)
 ) $collate;",
 
 			"CREATE TABLE {$t['oauth']} (
@@ -656,36 +667,6 @@ final class Schema {
   KEY to_user (to_user,status)
 ) $collate;",
 
-			// Experiments (DSP-233): a title and running notes under an epic, numbered per project (E1), never clocked.
-			// notes holds every entry, each dated and signed, appended in order. parent_id: the experiment it sits under
-			// (a category is an experiment with others under it); 0 for none.
-			"CREATE TABLE {$t['experiments']} (
-  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  project_id bigint(20) unsigned NOT NULL,
-  number int(10) unsigned NOT NULL,
-  epic_id bigint(20) unsigned NOT NULL,
-  parent_id bigint(20) unsigned NOT NULL DEFAULT 0,
-  title varchar(200) NOT NULL,
-  notes longtext NOT NULL,
-  created_by_user bigint(20) unsigned NOT NULL,
-  created_by_agent varchar(100) NOT NULL DEFAULT '',
-  created_at datetime NOT NULL,
-  updated_at datetime NOT NULL,
-  PRIMARY KEY  (id),
-  UNIQUE KEY project_number (project_id,number),
-  KEY epic_id (epic_id),
-  KEY parent_id (parent_id),
-  FULLTEXT KEY search (title,notes)
-) $collate;",
-
-			// Two experiments linked (DSP-233), either way round: stored once, the lower id first.
-			"CREATE TABLE {$t['experiment_links']} (
-  a_id bigint(20) unsigned NOT NULL,
-  b_id bigint(20) unsigned NOT NULL,
-  PRIMARY KEY  (a_id,b_id),
-  KEY b_id (b_id)
-) $collate;",
-
 			// The folders a project's owner sorts its assets into (DSP-243): one level, named once per project. A
 			// download's questions.folder_id is its folder; 0 is Unfiled.
 			"CREATE TABLE {$t['asset_folders']} (
@@ -696,6 +677,65 @@ final class Schema {
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   KEY project_id (project_id)
+) $collate;",
+
+			// Records (DSP-248): the things a project tracks rather than builds (a library's items, a trainer's runs),
+			// numbered per project (R1), never clocked. The project names their type and sets their statuses. notes
+			// holds every entry, dated and signed, appended in order; parent_id the record it sits under (0: none);
+			// epic_id its epic, if any (0: none). field_text is its field values as words, for search. Experiments
+			// became records in version 54.
+			"CREATE TABLE {$t['records']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  project_id bigint(20) unsigned NOT NULL,
+  number int(10) unsigned NOT NULL,
+  epic_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  parent_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  title varchar(200) NOT NULL,
+  status varchar(60) NOT NULL DEFAULT '',
+  notes longtext NOT NULL,
+  field_text longtext NOT NULL,
+  created_by_user bigint(20) unsigned NOT NULL,
+  created_by_agent varchar(100) NOT NULL DEFAULT '',
+  created_at datetime NOT NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY project_number (project_id,number),
+  KEY epic_id (epic_id),
+  KEY parent_id (parent_id),
+  FULLTEXT KEY search (title,notes,field_text)
+) $collate;",
+
+			// Two records linked, either way round: stored once, the lower id first.
+			"CREATE TABLE {$t['record_links']} (
+  a_id bigint(20) unsigned NOT NULL,
+  b_id bigint(20) unsigned NOT NULL,
+  PRIMARY KEY  (a_id,b_id),
+  KEY b_id (b_id)
+) $collate;",
+
+			// A project's record fields (DSP-250): a label, a type (RecordFields::TYPES), choices for a choice field (JSON,
+			// in order), and their order. slug is the label in lower case with _ for spaces, once per project.
+			"CREATE TABLE {$t['record_fields']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  project_id bigint(20) unsigned NOT NULL,
+  slug varchar(60) NOT NULL,
+  label varchar(80) NOT NULL,
+  type varchar(12) NOT NULL,
+  choices text NOT NULL,
+  sort_order int(10) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY  (id),
+  UNIQUE KEY project_slug (project_id,slug)
+) $collate;",
+
+			// A record's value for a field (DSP-250), as shown, and as a number for sorting and comparing: a number's
+			// value, a choice's place in its list, yes 1 and no 0, a date as YYYYMMDD; null for text and links.
+			"CREATE TABLE {$t['record_values']} (
+  record_id bigint(20) unsigned NOT NULL,
+  field_id bigint(20) unsigned NOT NULL,
+  value text NOT NULL,
+  num double DEFAULT NULL,
+  PRIMARY KEY  (record_id,field_id),
+  KEY field_num (field_id,num)
 ) $collate;",
 		);
 	}

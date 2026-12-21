@@ -764,8 +764,69 @@ pre.transcript { white-space: pre-wrap; word-break: break-word; font-size: 0.85r
 .friendhead small { font-size: .55em; margin-left: 8px; }
 .readonly { margin: 0; }
 
-/* Experiments (DSP-233): each indented under the one it sits under. */
-.experiment { margin-left: calc(var(--depth, 0) * 20px); padding: 12px 14px; }
-.experiment h3 { margin: 0 0 4px; }
-.experiment .adder { margin-top: 8px; }
-@media (max-width: 600px) { .experiment { margin-left: calc(var(--depth, 0) * 8px); } }
+/* Records (DSP-252): the table, sorted and filtered in the browser, and a record's page with its gallery. */
+.pill { display: inline-block; font-size: 12.5px; padding: 0 8px; border-radius: 10px; background: #2a2f38; color: var(--accent2); white-space: nowrap; }
+.recordtools { display: grid; gap: 10px; margin: 10px 0 14px; }
+.recordtools > .button { justify-self: start; }
+.recordsearch { max-width: 520px; }
+.statuschips { margin: 0; gap: 6px; }
+.statuschips .chip { font-size: 13.5px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; background: var(--panel); }
+.statuschips .chip.on { background: #3a2c12; color: var(--accent2); border-color: var(--accent); }
+.statuschips .chip small { color: var(--muted); margin-left: 3px; }
+.recordfilters, .recordcolumns { margin: 0; padding: 10px 14px; }
+.recordfilters summary, .recordcolumns summary { cursor: pointer; color: var(--accent2); }
+.filtergrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 14px; margin-top: 10px; }
+.filtergrid label { margin: 0 0 6px; }
+.filtergrid label.check { color: var(--text); }
+.range { display: flex; gap: 6px; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.recordtable { min-width: 640px; table-layout: auto; }
+.recordtable td, .recordtable th { overflow-wrap: normal; }
+.recordtable th { white-space: nowrap; position: sticky; top: 0; background: var(--panel2); }
+.recordtable th button { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.recordtable th[aria-sort=ascending] button::after { content: " ▲"; color: var(--accent); }
+.recordtable th[aria-sort=descending] button::after { content: " ▼"; color: var(--accent); }
+.recordtable td { font-size: 14px; }
+.recordtable td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.recordtable td.title { min-width: 15em; }
+.recordtable .ph { width: 60px; padding: 4px 6px; }
+.recordtable .ph img { width: 48px; height: 48px; object-fit: cover; border-radius: 5px; display: block; }
+.recordtable tbody tr:hover { background: #1c2027; }
+.fieldtable td { padding: 4px 6px; border: 0; }
+.fieldtable input, .fieldtable select { margin: 0; }
+.record h1 .muted { font-size: .8em; }
+.statuspick { display: inline-block; margin: 0; }
+.statuspick select { display: inline-block; width: auto; margin: 0; padding: 3px 8px; }
+.thumbs { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; display: block; border: 1px solid var(--line); }
+.uploader { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.uploader .button { margin: 0; color: #15110a; }
+.uploader .button.ghost { background: transparent; color: var(--accent2); border: 1px solid var(--accent); }
+.uploader .error { flex-basis: 100%; }
+.uploader input[type=file] { display: none; }
+.files { padding-left: 18px; }
+.fieldgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 14px; }
+.fieldgrid .span { grid-column: 1 / -1; }
+.fieldlist { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.fieldlist dt { color: var(--muted); }
+.fieldlist dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kids { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.kids li { margin: 0; padding: 10px 14px; }
+.kids p { margin: 4px 0 0; }
+.kidthumbs { display: flex; gap: 4px; margin-bottom: 6px; }
+.kidthumbs img { width: 56px; height: 56px; object-fit: cover; border-radius: 5px; }
+.lightbox { border: 0; padding: 0; background: #000; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; }
+.lightbox::backdrop { background: rgba(0,0,0,.9); }
+.lightbox img { width: 100%; height: calc(100% - 40px); object-fit: contain; display: block; }
+.lightbox .lbname { margin: 0; text-align: center; color: var(--muted); font-size: 13px; line-height: 40px; }
+.lightbox button { position: absolute; background: rgba(20,22,26,.7); color: #fff; border: 0; font-size: 34px; width: 52px; height: 52px; border-radius: 26px; cursor: pointer; }
+.lightbox .lbprev { left: 10px; top: 50%; transform: translateY(-50%); }
+.lightbox .lbnext { right: 10px; top: 50%; transform: translateY(-50%); }
+.lightbox .lbclose { right: 10px; top: 10px; font-size: 28px; }
+.screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 600px) {
+  .thumbs { grid-template-columns: repeat(3, 1fr); }
+  .recordtable .ph { width: 52px; }
+  .fieldlist { grid-template-columns: 1fr; }
+  .fieldlist dd { margin-bottom: 6px; }
+}

@@ -516,8 +516,11 @@ final class Abilities {
 	 * The tools, by MCP name. Lists come back wrapped in an object ({"stories": [...]}), since an MCP tool's
 	 * structured result must be an object.
 	 */
-	/** The tool list's version (DSP-121): from 2 on, tools and inputs are only ever added, never renamed or removed. */
-	const TOOLS_VERSION = 2;
+	/**
+	 * The tool list's version (DSP-121): from 2 on, tools and inputs are only ever added, never renamed or removed, but
+	 * for one: in 3, experiment became record (DSP-249), when experiments became records.
+	 */
+	const TOOLS_VERSION = 3;
 
 	/**
 	 * The tools folded into others in tools_version 2 (DSP-121), each with the call that does it now. They stay callable
@@ -537,6 +540,7 @@ final class Abilities {
 		'complete_untimed' => 'move(key, to: "done", untimed: true, note)',
 		'create_project'   => 'update_project(project, create: true, name)',
 		'share_project'    => 'update_project(project, share or unshare: the person)',
+		'experiment'       => 'record(project, id, title, note, parent, link, epic): experiments are records now, E3 is R3',
 	);
 
 	/** The retired tools, each answering with what replaced it. */
@@ -749,8 +753,11 @@ final class Abilities {
 				$out = Projects::share( $a, $in['project'], $in[ $field ], $stop );
 			}
 		}
+		if ( ! empty( $in['records'] ) ) { // DSP-248: the record type, statuses, tracking and fields
+			$out = array( 'records' => Service\Records::settings( $a, $in['project'], $in['records'] ) );
+		}
 		$fields = array_intersect_key( $in, array_flip( array( 'description', 'name', 'status', 'review', 'one_agent', 'private', 'repo', 'github_repos', 'areas', 'lead', 'test_commands', 'size_unit', 'size_how', 'size_total' ) ) );
-		return $fields || null === $out ? Projects::update( $a, $in['project'], $fields ) : $out;
+		return $fields || null === $out ? Projects::update( $a, $in['project'], $fields ) + ( $out ?? array() ) : $out;
 	}
 
 	public static function tools(): array {
@@ -797,8 +804,8 @@ final class Abilities {
 			'get_story'      => $t( 'Get a story', 'One story to pick up cold: what we know, body, estimate, time, the latest timeline, long entries cut (full: true for all, whole).',
 				array( 'key' => $key, 'full' => $full ), array( 'key' ),
 				fn( $a, $in ) => self::read_story( $a, Stories::get( $a, $in['key'], ! empty( $in['full'] ) ) ), true ),
-			'search'         => $t( 'Search', 'One search across the project\'s stories, docs, notes, ideas and experiments, best first, with excerpts.',
-				array( 'project' => $project, 'query' => $s( 'Words, or what it is about.' ), 'kinds' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Any of story, doc, note, idea, experiment.' ), 'limit' => $i( 'At most this many.' ) ), array( 'project', 'query' ),
+			'search'         => $t( 'Search', 'One search across the project\'s stories, docs, notes, ideas and records, best first, with excerpts.',
+				array( 'project' => $project, 'query' => $s( 'Words, or what it is about.' ), 'kinds' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Any of story, doc, note, idea, record.' ), 'limit' => $i( 'At most this many.' ) ), array( 'project', 'query' ),
 				fn( $a, $in ) => array( 'results' => array_map( fn( $h ) => array_diff_key( $h, array( 'score' => 0 ) ), Search::run( $a, $in['project'], $in['query'], $in['kinds'] ?? array(), (int) ( $in['limit'] ?? 20 ) ) ) ) + self::by_words(), true ),
 			'get_doc'        => $t( 'Read a doc or note', 'Reads a project\'s doc by slug (an older one by version), or a note by its number.',
 				array( 'project' => $project, 'slug' => $s( 'Like vision or deploy.' ), 'version' => $i( 'An older version.' ), 'note' => $i( 'A note\'s number.' ) ), array(),
@@ -862,7 +869,7 @@ final class Abilities {
 
 			// Projects.
 			'update_project' => $t( 'Change a project', 'Changes the fields given; create: true starts it, share and unshare add or take off a member.',
-				array( 'project' => $project, 'create' => $b( 'Start it, with name.' ), 'name' => $s( 'Its name.' ), 'description' => $s( 'What it is.' ), 'status' => $s( 'active, paused or archived.' ), 'review' => $b( 'Another agent reviews work before Done.' ), 'one_agent' => $b( 'Old name: review, reversed.' ), 'private' => $b( 'Only members see it.' ), 'repo' => $s( 'Its git remote.' ), 'areas' => $areas, 'github_repos' => $s( 'GitHub repos it watches: owner/name, comma-separated.' ), 'lead' => $s( 'Its lead agent\'s name.' ), 'test_commands' => $s( 'Its test commands, comma-separated; "" for the usual.' ), 'size_unit' => $s( 'Unit stories are measured in.' ), 'size_how' => $s( 'How to count it.' ), 'size_total' => $size, 'share' => $s( 'Add this person: user name or email.' ), 'unshare' => $s( 'Take this person off.' ) ), array( 'project' ),
+				array( 'project' => $project, 'create' => $b( 'Start it, with name.' ), 'name' => $s( 'Its name.' ), 'description' => $s( 'What it is.' ), 'status' => $s( 'active, paused or archived.' ), 'review' => $b( 'Another agent reviews work before Done.' ), 'one_agent' => $b( 'Old name: review, reversed.' ), 'private' => $b( 'Only members see it.' ), 'repo' => $s( 'Its git remote.' ), 'areas' => $areas, 'github_repos' => $s( 'GitHub repos it watches: owner/name, comma-separated.' ), 'lead' => $s( 'Its lead agent\'s name.' ), 'test_commands' => $s( 'Its test commands, comma-separated; "" for the usual.' ), 'size_unit' => $s( 'Unit stories are measured in.' ), 'size_how' => $s( 'How to count it.' ), 'size_total' => $size, 'records' => array( 'type' => 'object', 'description' => '{type, statuses, tracking, fields: [{label, type, choices}]}' ), 'share' => $s( 'Add this person: user name or email.' ), 'unshare' => $s( 'Take this person off.' ) ), array( 'project' ),
 				fn( $a, $in ) => self::project_changed( $a, $in ), false, true ),
 
 			// The owner, decisions and what's worth knowing.
@@ -878,10 +885,10 @@ final class Abilities {
 			'add_note'       => $t( 'Add a note', 'Keeps something worth knowing: how to connect, where a token lives (never the token), a trap.',
 				array( 'project' => $project, 'title' => $s( 'One line, as someone would search for it.' ), 'body' => $s( 'No passwords or keys: say where they live.' ), 'tags' => $tags, 'key' => $s( 'Its story, if any.' ), 'replaces' => $i( 'The note it replaces.' ) ), array( 'project', 'title', 'body' ),
 				fn( $a, $in ) => self::without_body( Notes::add( $a, $in['project'], $in['title'], $in['body'], $in['tags'] ?? array(), $in['key'] ?? null, isset( $in['replaces'] ) ? (int) $in['replaces'] : null ) ) ),
-			// What was tried and what came of it, never clocked (DSP-233).
-			'experiment'     => $t( 'Experiments', 'Titles and dated notes under an epic, never clocked. title: adds. id and note, title, parent or link: changes. id: reads. Neither: lists.',
-				array( 'project' => $project, 'id' => $s( 'Like E12.' ), 'title' => $s( 'What was tried.' ), 'epic' => $s( 'Its epic.' ), 'note' => $s( 'A result.' ), 'parent' => $s( 'Above it; 0: none.' ), 'link' => $s( 'E3,E7; -E3 unlinks.' ), 'full' => $full ), array( 'project' ),
-				fn( $a, $in ) => Service\Experiments::tool( $a, $in ) ),
+			// What a project tracks rather than builds, never clocked (DSP-248; experiments until DSP-249).
+			'record'         => $t( 'Records', 'Things a project tracks (items, runs), never clocked. title: adds. id and what changes: changes. id: reads. Neither: lists.',
+				array( 'project' => $project, 'id' => $s( 'Like R12.' ), 'title' => $s( 'What it is.' ), 'status' => $s( 'One of the project\'s.' ), 'note' => $s( 'Dated, added.' ), 'fields' => array( 'type' => 'object', 'description' => '{label: value}; "" clears.' ), 'parent' => $s( 'Above it; 0: none.' ), 'link' => $s( 'R3,R7; -R3 unlinks.' ), 'epic' => $s( 'Its epic; 0: none.' ), 'file' => $s( 'Name, newline, base64.' ), 'where' => $s( 'Rarity >= R-5; Status = Sold' ), 'sort' => $s( 'Value desc, title' ), 'offset' => $i( 'Next page.' ), 'full' => $full ), array( 'project' ),
+				fn( $a, $in ) => Service\Records::tool( $a, $in ) ),
 			// A bank of ideas, kept apart from the board (DSP-153).
 			'add_ideas'      => $t( 'Add ideas', 'Adds or edits up to 500 ideas in the bank, off the board, to sort.',
 				array( 'project' => $project, 'ideas' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ), 'description' => '[{title, body, group, source, number, remove}]' ) ), array( 'project', 'ideas' ),

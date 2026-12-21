@@ -38,7 +38,7 @@ use Dispatch\Time;
 const VERSION = '0.1.0';
 
 /** Bumped when the routes change, so they are written again on the next page load. */
-const ROUTES_VERSION = '14';
+const ROUTES_VERSION = '15';
 
 add_action( 'init', __NAMESPACE__ . '\\routes' );
 add_filter( 'query_vars', fn( $v ) => array_merge( $v, array( 'dispatch_view', 'dispatch_project', 'dispatch_key', 'dispatch_slug' ) ) );
@@ -88,7 +88,11 @@ function routes(): void {
 	add_rewrite_rule( "^p/$p/?$", 'index.php?dispatch_view=board&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/e/([0-9]+|none)/?$", 'index.php?dispatch_view=epic&dispatch_project=$matches[1]&dispatch_slug=$matches[2]', 'top' );
 	add_rewrite_rule( "^p/$p/notes/?$", 'index.php?dispatch_view=notes&dispatch_project=$matches[1]', 'top' );
-	add_rewrite_rule( "^p/$p/experiments/?$", 'index.php?dispatch_view=experiments&dispatch_project=$matches[1]', 'top' );
+	// Records (DSP-252): the list, and one by its number; the old Experiments address is the same list. A tracking
+	// project's front page is its records (DSP-253), and its board is at /stories/.
+	add_rewrite_rule( "^p/$p/(?:records|experiments)/?$", 'index.php?dispatch_view=records&dispatch_project=$matches[1]', 'top' );
+	add_rewrite_rule( "^p/$p/records/[A-Za-z]?([0-9]+)/?$", 'index.php?dispatch_view=record&dispatch_project=$matches[1]&dispatch_slug=$matches[2]', 'top' );
+	add_rewrite_rule( "^p/$p/stories/?$", 'index.php?dispatch_view=stories&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/transcripts/?$", 'index.php?dispatch_view=transcripts&dispatch_project=$matches[1]', 'top' );
 	add_rewrite_rule( "^p/$p/transcripts/([0-9]+)/?$", 'index.php?dispatch_view=transcript&dispatch_project=$matches[1]&dispatch_slug=$matches[2]', 'top' );
 	add_rewrite_rule( "^p/$p/questions/?$", 'index.php?dispatch_view=questions&dispatch_project=$matches[1]', 'top' );
@@ -185,6 +189,11 @@ function screen( string $view, array $args ): array {
 				$left   = \Dispatch\Service\Ideas::left_for( array_column( array_merge( $listed, $others ), 'key' ) );
 				return array( 'view' => 'projects', 'title' => __( 'Projects', 'dispatch-theme' ), 'projects' => $mine, 'others' => $others, 'by_friend' => $by_friend, 'friends' => \Dispatch\Service\Friends::of( $actor ), 'ideas_left' => $left, 'has_keys' => (bool) \Dispatch\AgentKeys::list( $actor->user_id ) );
 			case 'board':
+				if ( (int) Projects::row( $actor, $args['project'] )['tracking'] && '' === $args['view'] && ! isset( $_GET['needs_part'] ) && ! isset( $_GET['epic_part'] ) && ! isset( $_GET['every_part'] ) && ! isset( $_GET['area'] ) && ! isset( $_GET['release'] ) && ! isset( $_GET['need'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- DSP-253: a tracking project opens on its records
+					return records_screen( $actor, $args['project'] );
+				}
+				// no break: the board
+			case 'stories':
 				$need = isset( $_GET['needs_part'] ) ? sanitize_key( wp_unslash( $_GET['needs_part'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- "Load more" under Needs you (DSP-192)
 				if ( isset( NEEDS_LISTS[ $need ] ) ) {
 					$from = max( 0, (int) ( $_GET['from'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -253,9 +262,10 @@ function screen( string $view, array $args ): array {
 			case 'guide':
 				$actor->must( \Dispatch\Roles::READ, 'read the guide' );
 				return array( 'view' => 'guide', 'title' => __( 'Guide', 'dispatch-theme' ), 'markdown' => \Dispatch\Guide::markdown() );
-			case 'experiments': // DSP-233: every experiment, by epic
-				$project = Projects::get( $actor, $args['project'] );
-				return array( 'view' => 'experiments', 'title' => __( 'Experiments', 'dispatch-theme' ), 'project' => $project, 'experiments' => \Dispatch\Service\Experiments::list( $actor, $project['key'], '', true )['experiments'], 'epics' => \Dispatch\Service\Experiments::epics( $actor, $project['key'] ), 'read_only' => null !== Projects::friend_only( $actor, Projects::row( $actor, $project['key'] ) ) );
+			case 'records': // DSP-252: a project's records, in a table
+				return records_screen( $actor, $args['project'] );
+			case 'record': // DSP-252: one record, whole
+				return record_screen( $actor, $args['project'], (int) $args['slug'] );
 			case 'notes':
 				return array( 'view' => 'notes', 'title' => __( 'Notes', 'dispatch-theme' ), 'project' => Projects::get( $actor, $args['project'] ), 'notes' => Notes::recent( $actor, $args['project'], 100 ) );
 			case 'transcripts': // DSP-107
@@ -310,10 +320,18 @@ function handle_post(): void {
 		wp_safe_redirect( url( 'setup' ) );
 		exit;
 	}
+	if ( 'records' === get_query_var( 'dispatch_view' ) && isset( $_GET['csv'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read: the records as CSV (DSP-254)
+		try {
+			records_csv( Actor::current(), strtoupper( (string) get_query_var( 'dispatch_project' ) ) );
+		} catch ( Error $e ) {
+			status_header( $e->status );
+			wp_die( esc_html( $e->getMessage() ), esc_html__( 'Not here', 'dispatch-theme' ), array( 'response' => (int) $e->status ) );
+		}
+	}
 	if ( 'attachment' === get_query_var( 'dispatch_view' ) ) {
 		// A story's file (DSP-43), sent by Dispatch to someone who can see the story; a refusal shows as a page.
 		try {
-			\Dispatch\Service\Attachments::send( Actor::current(), (int) get_query_var( 'dispatch_slug' ) );
+			\Dispatch\Service\Attachments::send( Actor::current(), (int) get_query_var( 'dispatch_slug' ), ! empty( $_GET['thumb'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read: which size to send
 		} catch ( Error $e ) {
 			status_header( $e->status );
 			wp_die( esc_html( $e->getMessage() ), esc_html__( 'Not here', 'dispatch-theme' ), array( 'response' => (int) $e->status ) );
@@ -701,8 +719,13 @@ function url( string $view, string $a = '', string $b = '' ): string {
 			return home_url( "/p/$a/releases/" );
 		case 'ideas':
 			return home_url( "/p/$a/ideas/" );
+		case 'records':
 		case 'experiments':
-			return home_url( "/p/$a/experiments/" );
+			return home_url( "/p/$a/records/" );
+		case 'record': // $b: its number, like R12 or 12
+			return home_url( "/p/$a/records/R" . \Dispatch\Service\Records::number( $b ) . '/' );
+		case 'stories':
+			return home_url( "/p/$a/stories/" );
 		case 'assets':
 		case 'downloads':
 			return home_url( "/p/$a/assets/" );
@@ -1483,8 +1506,8 @@ function epic_board( Actor $actor, string $project_key, string $slug ): array {
 	$cols['done'] = drawn_first( $actor, $project['key'], $cols['done'] );
 	return array(
 		'view'    => 'epic',
-		// The epic's experiments (DSP-233), with the same forms as the Experiments page.
-		'experiments' => 'none' === $slug ? array() : \Dispatch\Service\Experiments::list( $actor, $project['key'], $project['key'] . '-' . (int) $slug, true )['experiments'],
+		// The epic's records (DSP-233's experiments, DSP-249), each linked to its page.
+		'records'     => 'none' === $slug ? array() : \Dispatch\Service\Records::list( $actor, $project['key'], array( 'epic' => $project['key'] . '-' . (int) $slug, 'limit' => \Dispatch\Service\Records::LIST_MAX ) ),
 		'read_only'   => null !== Projects::friend_only( $actor, Projects::row( $actor, $project['key'] ) ),
 		'title'   => $epic['title'],
 		'project' => $project,
@@ -1496,4 +1519,85 @@ function epic_board( Actor $actor, string $project_key, string $slug ): array {
 		'places'  => $places,
 		'area'    => $area,
 	);
+}
+
+/** Every one of a project's records, a page of LIST_MAX at a time, as the list gives them. */
+function all_records( Actor $actor, string $project ): array {
+	$out  = \Dispatch\Service\Records::list( $actor, $project, array( 'limit' => \Dispatch\Service\Records::LIST_MAX ) );
+	$rows = $out['records'];
+	while ( isset( $out['next_offset'] ) ) {
+		$out  = \Dispatch\Service\Records::list( $actor, $project, array( 'limit' => \Dispatch\Service\Records::LIST_MAX, 'offset' => $out['next_offset'] ) );
+		$rows = array_merge( $rows, $out['records'] );
+	}
+	return array( 'records' => $rows ) + $out;
+}
+
+/**
+ * The records page (DSP-252): every record, for the table to sort and filter in the browser, with the project's type,
+ * statuses and fields; its settings for the owner (DSP-253).
+ */
+function records_screen( Actor $actor, string $project ): array {
+	$row  = Projects::row( $actor, $project );
+	$list = all_records( $actor, $project );
+	return array(
+		'view'      => 'records',
+		'title'     => \Dispatch\Service\Records::plural( $row ),
+		'project'   => Projects::get( $actor, $project ),
+		'type'      => $list['type'],
+		'plural'    => \Dispatch\Service\Records::plural( $row ),
+		'statuses'  => $list['statuses'],
+		'fields'    => $list['fields'],
+		'records'   => $list['records'],
+		'tracking'  => (bool) (int) $row['tracking'],
+		'read_only' => null !== Projects::friend_only( $actor, $row ),
+		'can_set'   => Projects::owns( $actor, (int) $row['id'] ),
+	);
+}
+
+/** One record's page (DSP-252): its gallery, fields, notes and what sits under it. */
+function record_screen( Actor $actor, string $project, int $number ): array {
+	$row = Projects::row( $actor, $project );
+	$r   = \Dispatch\Service\Records::get( $actor, $project, $number );
+	return array(
+		'view'      => 'record',
+		'title'     => "{$r['id']} {$r['title']}",
+		'project'   => Projects::get( $actor, $project ),
+		'record'    => $r,
+		'plural'    => \Dispatch\Service\Records::plural( $row ),
+		'statuses'  => \Dispatch\Service\Records::statuses( $row ),
+		'fields'    => \Dispatch\Service\RecordFields::shape( \Dispatch\Service\RecordFields::of( (int) $row['id'] ) ),
+		'parent'    => $r['parent'] ? \Dispatch\Service\Records::get( $actor, $project, \Dispatch\Service\Records::number( $r['parent'] ) )['title'] : null,
+		'read_only' => null !== Projects::friend_only( $actor, $row ),
+	);
+}
+
+/**
+ * A project's records as CSV (DSP-254), every field a column, for Schedule A and a published catalogue: number, title,
+ * status, parent, then the fields in order, then how many files. Sent and stopped.
+ */
+function records_csv( Actor $actor, string $project ): void {
+	$row  = Projects::row( $actor, $project );
+	$list = all_records( $actor, $project );
+	nocache_headers();
+	header( 'Content-Type: text/csv; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="' . $row['pkey'] . '-' . strtolower( \Dispatch\Service\Records::plural( $row ) ) . '-' . gmdate( 'Y-m-d' ) . '.csv"' );
+	header( 'X-Content-Type-Options: nosniff' );
+	$out = fopen( 'php://output', 'w' );
+	fwrite( $out, "\xEF\xBB\xBF" ); // a BOM, so spreadsheets read it as UTF-8
+	foreach ( records_csv_rows( $list ) as $line ) {
+		fputcsv( $out, $line, ',', '"', '' );
+	}
+	fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	exit;
+}
+
+/** The CSV's rows: the header, then each record; a value that would start a spreadsheet formula gets a ' first. */
+function records_csv_rows( array $list ): array {
+	$cell = fn( $v ) => preg_match( '/^[=+\-@\t\r]/', (string) $v ) ? "'" . $v : (string) $v;
+	$rows = array( array_merge( array( 'Number', 'Title', 'Status', 'Under' ), array_column( $list['fields'], 'label' ), array( 'Files' ) ) );
+	foreach ( $list['records'] as $r ) {
+		$f      = (array) $r['fields'];
+		$rows[] = array_map( $cell, array_merge( array( $r['id'], $r['title'], $r['status'], (string) $r['parent'] ), array_map( fn( $d ) => $f[ $d['slug'] ] ?? '', $list['fields'] ), array( (string) $r['files'] ) ) );
+	}
+	return $rows;
 }

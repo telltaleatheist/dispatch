@@ -42,5 +42,6 @@ Unless the owner turns on review by another agent, agents close their own work a
 - **Questions for the owner**: one queue, answered on the site or in the conversation.
 - **Ideas**: a bank the owner sorts with yes, no and later. Yes makes a story.
 - **Releases**: stories gathered into a release, with notes drafted from their titles.
+- **Records**: the things a project tracks rather than builds, such as a library's items or a trainer's runs. The project names them, sets their statuses and fields, and nests them (a set over its volumes). Each has photos, dated notes and links. The website shows them as a table to sort and filter, and as a CSV. A project whose work is its records can open on them instead of its board.
 
 Secrets never go in Dispatch. A note says where a secret lives, never what it is.

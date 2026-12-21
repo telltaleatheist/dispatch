@@ -52,7 +52,9 @@ add_filter( 'document_title_parts', fn() => array( 'title' => $d['title'], 'site
 				?></a>
 				<a class="display" href="<?php echo esc_url( url( 'docs', $project_key ) ); ?>"><?php esc_html_e( 'Docs', 'dispatch-theme' ); ?></a>
 				<a class="display" href="<?php echo esc_url( url( 'notes', $project_key ) ); ?>"><?php esc_html_e( 'Notes', 'dispatch-theme' ); ?></a>
-				<a class="display" href="<?php echo esc_url( url( 'experiments', $project_key ) ); ?>"><?php esc_html_e( 'Experiments', 'dispatch-theme' ); ?></a>
+				<?php $nav_row = \Dispatch\Db::row( 'SELECT id, record_type, tracking FROM {projects} WHERE pkey = %s', $project_key ); ?>
+				<?php if ( $nav_row && (int) $nav_row['tracking'] ) : ?><a class="display" href="<?php echo esc_url( url( 'stories', $project_key ) ); ?>"><?php esc_html_e( 'Stories', 'dispatch-theme' ); ?></a><?php endif; ?>
+				<a class="display" href="<?php echo esc_url( url( 'records', $project_key ) ); ?>"><?php echo esc_html( $nav_row ? \Dispatch\Service\Records::plural( $nav_row ) : __( 'Records', 'dispatch-theme' ) ); ?></a>
 				<a class="display" href="<?php echo esc_url( url( 'transcripts', $project_key ) ); ?>"><?php esc_html_e( 'Transcripts', 'dispatch-theme' ); ?></a>
 				<a class="display" href="<?php echo esc_url( url( 'releases', $project_key ) ); ?>"><?php esc_html_e( 'Releases', 'dispatch-theme' ); ?></a>
 				<a class="display" href="<?php echo esc_url( url( 'calibration', $project_key ) ); ?>"><?php esc_html_e( 'Calibration', 'dispatch-theme' ); ?></a>

@@ -130,7 +130,7 @@ class Test_Tools_V2 extends Dispatch_TestCase {
 
 	public function test_the_guide_lists_each_retired_name_with_its_replacement() {
 		$md = Guide::markdown();
-		$this->assertStringContainsString( 'This is tools_version 2', $md );
+		$this->assertStringContainsString( 'This is tools_version ' . Abilities::TOOLS_VERSION, $md );
 		foreach ( Abilities::RETIRED as $old => $new ) {
 			$this->assertStringContainsString( "- `$old`: `$new`", $md );
 		}

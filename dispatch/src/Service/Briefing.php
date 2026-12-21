@@ -138,12 +138,22 @@ final class Briefing {
 		if ( $measured ) {
 			$briefing['measured'] = $measured;
 		}
+		// Records (DSP-253): how many the project has in each status; a tracking project's lead the briefing with them.
+		$records = Records::counts( $project );
+		if ( $records || (int) $project['tracking'] ) {
+			$briefing['records'] = array(
+				'type'      => Records::type( $project ),
+				'tracking'  => (bool) (int) $project['tracking'],
+				'by_status' => $records ?: array_fill_keys( Records::statuses( $project ), 0 ),
+				'how'       => 'record(project) lists them (where, sort); record(project, id) reads one; get_guide(section: "record").',
+			);
+		}
 		$missing = self::still_to_set_up( $briefing, $counts );
 		if ( $missing ) {
 			$briefing['still_to_set_up'] = $missing;
 		}
 		// Real stories at each size on the one points scale, and how the project's points have run against it (DSP-246).
-		$scale = Scale::line( $actor, (int) $project['id'], $key );
+		$scale = (int) $project['tracking'] && ! $counts['done'] ? null : Scale::line( $actor, (int) $project['id'], $key );
 		if ( null !== $scale ) {
 			$briefing['references'] = $scale;
 		}
@@ -443,6 +453,13 @@ final class Briefing {
 		if ( $counts['inbox'] ) {
 			return "Nothing is Ready. {$counts['inbox']} " . ( 1 === $counts['inbox'] ? 'story waits' : 'stories wait' ) . " in Inbox: triage them (type, body, points, confidence, reason) so they can be worked.$hint";
 		}
+		if ( ! empty( $b['records']['tracking'] ) ) { // DSP-253: a tracking project's work is its records
+			$type = strtolower( $b['records']['type'] );
+			$by   = array_filter( $b['records']['by_status'] );
+			$have = $by ? implode( ', ', array_map( fn( $st, $n ) => "$n $st", array_keys( $by ), $by ) ) : 'none yet';
+			$first = array_key_first( $b['records']['by_status'] );
+			return "$key tracks {$type}s ($have). record(project: \"$key\", where: \"Status = $first\") lists the ones at the start; record(project, title) adds one; record(project, id, note, fields, status) records what was found.$hint";
+		}
 		return "Nothing is waiting in $key. Add stories with add_story, or break an epic into pieces.$hint";
 	}
 
@@ -534,7 +551,8 @@ final class Briefing {
 		if ( ! $b['decisions'] ) {
 			$missing['decisions'] = $step( 4, 'no decisions recorded yet; record each standing permission and gate with record_decision.' );
 		}
-		if ( ! in_array( 'anchors', $slugs, true ) ) {
+		// A tracking project (DSP-253) sizes no stories until it has finished some: no anchors asked for till then.
+		if ( ! in_array( 'anchors', $slugs, true ) && ! ( ! empty( $b['records']['tracking'] ) && ! $counts['done'] ) ) {
 			$missing['anchors'] = $step( 5, 'the anchors doc, update_doc with slug "anchors": 4 to 6 finished pieces of past work, sized after the fact.' )
 				. ( $counts['done'] ? '' : ' With no finished stories yet, size against the guide\'s Points table until some are done, then make them the anchors.' );
 		}

@@ -114,7 +114,7 @@ class Test_Abilities extends Dispatch_TestCase {
 	}
 
 	/** The most bytes the MCP tool list may take (DSP-98; 58,367 before). */
-	const TOOL_LIST_BUDGET = 28100; // tools_version 2 (DSP-121), plus add_ideas (decision #333), core_memory (decision #410) and experiment (DSP-233): 29 tools
+	const TOOL_LIST_BUDGET = 28600; // tools_version 2 (DSP-121), plus add_ideas (decision #333), core_memory (decision #410), experiment (DSP-233), then record in its place with fields, filters and files, and update_project's records (DSP-249, decision 938): 29 tools
 
 	/** Sends one JSON-RPC message to the Dispatch MCP server the way an HTTP client would. */
 	private function mcp( string $method, array $params = array(), ?string $session = null ): WP_REST_Response {
@@ -188,14 +188,14 @@ class Test_Abilities extends Dispatch_TestCase {
 			$this->assertNotContains( $old, $listed );
 			$out = $this->body( $this->mcp( 'tools/call', array( 'name' => $old, 'arguments' => array( 'key' => 'SHOP-1', 'project' => 'SHOP' ) ), $session ) )['result'];
 			$this->assertTrue( $out['isError'], $old );
-			$this->assertStringContainsString( "$old is retired (tools_version 2): use $new.", $out['content'][0]['text'] );
+			$this->assertStringContainsString( "$old is retired (tools_version " . Abilities::TOOLS_VERSION . "): use $new.", $out['content'][0]['text'] );
 		}
 		$this->assertNotContains( 'get_updates', $listed );
 		$updates = $this->body( $this->mcp( 'tools/call', array( 'name' => 'get_updates', 'arguments' => array( 'project' => 'SHOP' ) ), $session ) )['result'];
 		$this->assertFalse( $updates['isError'], 'get_updates still works by name.' );
 		$this->assertArrayHasKey( 'events', $updates['structuredContent'] );
 		$me = $this->body( $this->mcp( 'tools/call', array( 'name' => 'whoami', 'arguments' => new stdClass() ), $session ) )['result']['structuredContent'];
-		$this->assertSame( 2, $me['tools_version'] );
+		$this->assertSame( Dispatch\Abilities::TOOLS_VERSION, $me['tools_version'] );
 	}
 
 	public function test_a_tool_call_returns_the_result_and_a_refusal_is_an_error_result() {

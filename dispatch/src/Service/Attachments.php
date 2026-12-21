@@ -21,6 +21,14 @@ final class Attachments {
 	const MAX_BYTES = 10485760;
 	/** The most files one story keeps. */
 	const MAX_PER_STORY = 50;
+	/** The most files one record keeps (DSP-251): a book's photos, page by page. */
+	const MAX_PER_RECORD = 300;
+	/** The largest file a record takes as it arrives (a phone's photo), before a photo is made smaller. */
+	const MAX_RECORD_BYTES = 26214400;
+	/** A record's photo is kept at most this many pixels on its long edge: enough to read a title page. */
+	const PHOTO_EDGE = 3000;
+	/** And its thumbnail. */
+	const THUMB_EDGE = 400;
 	/** Images a browser may show as they are; anything else goes as plain text or a download. */
 	const IMAGES = array( 'image/png', 'image/jpeg', 'image/gif', 'image/webp' );
 
@@ -90,6 +98,115 @@ final class Attachments {
 		} );
 	}
 
+	/**
+	 * Keeps a file on a record (DSP-251), private like a story's. A photo (JPEG, PNG or WebP) is turned upright from
+	 * its camera's orientation, made at most PHOTO_EDGE pixels on its long edge, and given a THUMB_EDGE thumbnail.
+	 */
+	public static function add_to_record( Actor $actor, array $record, string $name, string $data ): array {
+		$actor->must( Roles::WRITE, 'attach files' );
+		$name = self::clean_name( $name );
+		if ( '' === $data ) {
+			throw new Error( 'invalid', "$name is empty.", 400 );
+		}
+		if ( strlen( $data ) > self::MAX_RECORD_BYTES ) {
+			throw new Error( 'too_big', "$name is " . self::size( strlen( $data ) ) . ': a file on a record is ' . self::size( self::MAX_RECORD_BYTES ) . ' at most.', 413 );
+		}
+		$dir   = self::dir();
+		$mime  = self::mime( $data );
+		$thumb = '';
+		if ( in_array( $mime, array( 'image/jpeg', 'image/png', 'image/webp' ), true ) ) {
+			[ $data, $thumb ] = self::photo( $dir, $data, $mime );
+		}
+		$ref = 'R' . $record['number'];
+		return Db::transaction( function () use ( $actor, $record, $name, $data, $mime, $thumb, $dir, $ref ) {
+			if ( (int) Db::value( 'SELECT COUNT(*) FROM {attachments} WHERE record_id = %d', $record['id'] ) >= self::MAX_PER_RECORD ) {
+				throw new Error( 'invalid', "$ref has " . self::MAX_PER_RECORD . ' files already.', 400 );
+			}
+			$stored = bin2hex( random_bytes( 16 ) );
+			if ( false === file_put_contents( "$dir/$stored", $data ) ) {
+				throw new Error( 'storage', "Dispatch couldn't keep $name.", 500 );
+			}
+			try {
+				$id = Db::insert( 'attachments', array(
+					'project_id'       => (int) $record['project_id'],
+					'story_id'         => 0,
+					'record_id'        => (int) $record['id'],
+					'name'             => $name,
+					'mime'             => $mime,
+					'bytes'            => strlen( $data ),
+					'sha256'           => hash( 'sha256', $data ),
+					'stored'           => $stored,
+					'thumb'            => $thumb,
+					'created_by_user'  => $actor->user_id,
+					'created_by_agent' => mb_substr( $actor->agent, 0, 100 ),
+					'created_at'       => Db::now(),
+				) );
+				Db::update( 'records', array( 'updated_at' => Db::now() ), array( 'id' => (int) $record['id'] ) );
+				History::record( $actor, (int) $record['project_id'], 'attachment', $id, array( 'created' => array( null, "$ref: $name" ) ) );
+			} catch ( \Throwable $e ) {
+				wp_delete_file( "$dir/$stored" );
+				if ( '' !== $thumb ) {
+					wp_delete_file( "$dir/$thumb" );
+				}
+				throw $e;
+			}
+			return self::shape( Db::row( 'SELECT * FROM {attachments} WHERE id = %d', $id ), $ref );
+		} );
+	}
+
+	/** A record's files, oldest first, each as a story's are, with its thumbnail's address if it is a photo. */
+	public static function for_record( int $record_id ): array {
+		return array_map( fn( $r ) => self::shape( $r, '' ), Db::rows( 'SELECT * FROM {attachments} WHERE record_id = %d ORDER BY id', $record_id ) );
+	}
+
+	/** A record's first $n photos: id, name, url and thumbnail. */
+	public static function photos_for_record( int $record_id, int $n ): array {
+		return array_map( fn( $r ) => array_intersect_key( self::shape( $r, '' ), array_flip( array( 'id', 'name', 'url', 'thumb' ) ) ), Db::rows( "SELECT * FROM {attachments} WHERE record_id = %d AND thumb <> '' ORDER BY id LIMIT %d", $record_id, $n ) );
+	}
+
+	/** How many files a record has. */
+	public static function count_for_record( int $record_id ): int {
+		return (int) Db::value( 'SELECT COUNT(*) FROM {attachments} WHERE record_id = %d', $record_id );
+	}
+
+	/**
+	 * A photo turned upright, made no bigger than PHOTO_EDGE (and so without the camera's metadata, location and all,
+	 * whenever it is redrawn), and its thumbnail kept: [its bytes, the thumbnail's stored name]. A photo the image
+	 * library can't read is kept as it came, with no thumbnail.
+	 */
+	private static function photo( string $dir, string $data, string $mime ): array {
+		$ext = array( 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp' )[ $mime ];
+		$tmp = wp_tempnam( "photo.$ext" );
+		file_put_contents( $tmp, $data );
+		try {
+			$ed = wp_get_image_editor( $tmp );
+			if ( is_wp_error( $ed ) ) {
+				return array( $data, '' );
+			}
+			$turned = method_exists( $ed, 'maybe_exif_rotate' ) && true === $ed->maybe_exif_rotate();
+			$size   = $ed->get_size();
+			if ( $turned || max( $size['width'], $size['height'] ) > self::PHOTO_EDGE ) {
+				$ed->resize( self::PHOTO_EDGE, self::PHOTO_EDGE, false );
+				$ed->set_quality( 85 );
+				$saved = $ed->save( "$tmp.out.$ext", $mime );
+				if ( ! is_wp_error( $saved ) ) {
+					$data = (string) file_get_contents( $saved['path'] );
+					wp_delete_file( $saved['path'] );
+				}
+			}
+			$ed->resize( self::THUMB_EDGE, self::THUMB_EDGE, false );
+			$ed->set_quality( 80 );
+			$thumb = bin2hex( random_bytes( 16 ) );
+			$saved = $ed->save( "$tmp.thumb.jpg", 'image/jpeg' );
+			if ( is_wp_error( $saved ) || ! rename( $saved['path'], "$dir/$thumb" ) ) {
+				return array( $data, '' );
+			}
+			return array( $data, $thumb );
+		} finally {
+			wp_delete_file( $tmp );
+		}
+	}
+
 	/** A story's files, oldest first: name, size, type, who and when, and where to fetch it. */
 	public static function of( int $story_id, string $key ): array {
 		return array_map( fn( $r ) => self::shape( $r, $key ), Db::rows( 'SELECT * FROM {attachments} WHERE story_id = %d ORDER BY id', $story_id ) );
@@ -99,13 +216,20 @@ final class Attachments {
 	 * One file, for sending: [row, path on disk, the type to send it as, whether a browser may show it]. Refused unless
 	 * $actor can see its story.
 	 */
-	public static function open( Actor $actor, int $id ): array {
+	public static function open( Actor $actor, int $id, bool $thumb = false ): array {
 		$actor->must( Roles::READ, 'see attachments' );
-		$row = Db::row( 'SELECT a.*, p.pkey, s.number FROM {attachments} a JOIN {stories} s ON s.id = a.story_id JOIN {projects} p ON p.id = a.project_id WHERE a.id = %d', $id );
+		$row = Db::row( 'SELECT a.*, p.pkey, s.number FROM {attachments} a LEFT JOIN {stories} s ON s.id = a.story_id JOIN {projects} p ON p.id = a.project_id WHERE a.id = %d', $id );
 		if ( ! $row ) {
 			throw new Error( 'not_found', "There's no attachment $id.", 404 );
 		}
-		Stories::row( $actor, "{$row['pkey']}-{$row['number']}" ); // refused, as not found, for a project they can't see
+		if ( (int) $row['record_id'] ) { // a record's (DSP-251): refused, as not found, for a project they can't see
+			Projects::row( $actor, $row['pkey'] );
+		} else {
+			Stories::row( $actor, "{$row['pkey']}-{$row['number']}" ); // refused, as not found, for a project they can't see
+		}
+		if ( $thumb && '' !== $row['thumb'] ) { // its thumbnail, a JPEG
+			$row = array( 'stored' => $row['thumb'], 'mime' => 'image/jpeg', 'bytes' => (int) filesize( self::dir() . '/' . $row['thumb'] ), 'name' => 'thumb-' . preg_replace( '/\.\w+$/', '', $row['name'] ) . '.jpg' ) + $row;
+		}
 		$path = self::dir() . '/' . $row['stored'];
 		if ( ! is_file( $path ) ) {
 			throw new Error( 'not_found', "Attachment $id's file is missing.", 404 );
@@ -118,11 +242,11 @@ final class Attachments {
 	 * Sends a file and stops. Never run as a page: no script runs from it (the sandbox), the browser keeps the type
 	 * it is told (nosniff), and it is kept by this browser only (private), since a file never changes.
 	 */
-	public static function send( Actor $actor, int $id ): void {
-		[ $row, $path, $type, $inline ] = self::open( $actor, $id );
+	public static function send( Actor $actor, int $id, bool $thumb = false ): void {
+		[ $row, $path, $type, $inline ] = self::open( $actor, $id, $thumb );
 		nocache_headers();
 		header( 'Content-Type: ' . $type );
-		header( 'Content-Length: ' . (int) $row['bytes'] );
+		header( 'Content-Length: ' . (int) filesize( $path ) );
 		header( 'Content-Disposition: ' . ( $inline ? 'inline' : 'attachment' ) . '; filename="' . str_replace( '"', '', $row['name'] ) . "\"; filename*=UTF-8''" . rawurlencode( $row['name'] ) );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( "Content-Security-Policy: sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" );
@@ -177,6 +301,6 @@ final class Attachments {
 			'at'    => Projects::iso( $r['created_at'] ),
 			'url'   => home_url( "/a/{$r['id']}/" ),
 			'rest'  => rest_url( "dispatch/v1/attachments/{$r['id']}" ),
-		);
+		) + ( '' !== (string) ( $r['thumb'] ?? '' ) ? array( 'thumb' => home_url( "/a/{$r['id']}/?thumb=1" ) ) : array() );
 	}
 }

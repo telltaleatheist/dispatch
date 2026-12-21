@@ -22,7 +22,7 @@ class Test_Schema extends WP_UnitTestCase {
 
 	public function test_every_table_exists_with_its_columns() {
 		$expect = array(
-			'projects'     => array( 'id', 'pkey', 'name', 'description', 'status', 'one_agent', 'private', 'standing_epic_id', 'next_number', 'created_at', 'repo', 'transcripts', 'github_repos', 'areas', 'lead', 'test_commands', 'size_unit', 'size_how', 'size_total' ),
+			'projects'     => array( 'id', 'pkey', 'name', 'description', 'status', 'one_agent', 'private', 'standing_epic_id', 'next_number', 'created_at', 'repo', 'transcripts', 'github_repos', 'areas', 'lead', 'test_commands', 'size_unit', 'size_how', 'size_total', 'record_type', 'record_statuses', 'tracking' ),
 			'stories'      => array( 'id', 'project_id', 'number', 'type', 'title', 'body', 'status', 'points', 'confidence',
 				'estimate_reason', 'sort_order', 'parent_id', 'needs_owner', 'claimed_by_user',
 				'claimed_by_agent', 'claimed_at', 'last_activity_at', 'assigned_agent', 'assigned_at', 'first_claimed_at', 'active_since', 'active_seconds', 'measured_size', 'areas',
@@ -43,7 +43,7 @@ class Test_Schema extends WP_UnitTestCase {
 			'transcripts'  => array( 'id', 'project_id', 'user_id', 'agent', 'session', 'stories', 'started_at', 'ended_at', 'bytes', 'stored_bytes', 'cut', 'body', 'created_at', 'updated_at' ),
 			'links'        => array( 'id', 'project_id', 'story_id', 'kind', 'target', 'target_story_id', 'note', 'created_by_user', 'created_by_agent', 'created_at' ),
 			'releases'     => array( 'id', 'project_id', 'name', 'notes', 'shipped_at', 'shipped_by_user', 'shipped_by_agent', 'created_at', 'updated_at' ),
-			'attachments'  => array( 'id', 'project_id', 'story_id', 'name', 'mime', 'bytes', 'sha256', 'stored', 'created_by_user', 'created_by_agent', 'created_at' ),
+			'attachments'  => array( 'id', 'project_id', 'story_id', 'name', 'mime', 'bytes', 'sha256', 'stored', 'record_id', 'thumb', 'created_by_user', 'created_by_agent', 'created_at' ),
 			'oauth'        => array( 'id', 'kind', 'hash', 'user_id', 'app_uuid', 'client_id', 'redirect_uri', 'challenge', 'resource', 'expires_at', 'used_at', 'created_at' ),
 			'reviews'      => array( 'id', 'project_id', 'story_id', 'user_id', 'agent', 'opened_at', 'closed_at', 'seconds', 'history_id' ),
 			'test_runs'    => array( 'id', 'project_id', 'story_id', 'tokens_id', 'kind', 'user_id', 'agent', 'command', 'seconds', 'whole', 'passed', 'ran_at', 'ended_at', 'source', 'ref' ),
@@ -55,8 +55,10 @@ class Test_Schema extends WP_UnitTestCase {
 			'core_preset_items' => array( 'id', 'preset_id', 'position', 'text', 'created_by_user', 'created_by_agent', 'created_at', 'changed_by_user', 'changed_by_agent', 'changed_at' ),
 			'embeddings'   => array( 'kind', 'object_id', 'project_id', 'model', 'hash', 'bits', 'vec', 'embedded_at' ),
 			'friends'      => array( 'id', 'from_user', 'to_user', 'status', 'asked_at', 'answered_at' ),
-			'experiments'  => array( 'id', 'project_id', 'number', 'epic_id', 'parent_id', 'title', 'notes', 'created_by_user', 'created_by_agent', 'created_at', 'updated_at' ),
-			'experiment_links' => array( 'a_id', 'b_id' ),
+			'records'      => array( 'id', 'project_id', 'number', 'epic_id', 'parent_id', 'title', 'status', 'notes', 'field_text', 'created_by_user', 'created_by_agent', 'created_at', 'updated_at' ),
+			'record_links' => array( 'a_id', 'b_id' ),
+			'record_fields' => array( 'id', 'project_id', 'slug', 'label', 'type', 'choices', 'sort_order' ),
+			'record_values' => array( 'record_id', 'field_id', 'value', 'num' ),
 			'asset_folders'    => array( 'id', 'project_id', 'name', 'created_by_user', 'created_at' ),
 		);
 		$this->assertSame( array_keys( $expect ), Schema::TABLES );

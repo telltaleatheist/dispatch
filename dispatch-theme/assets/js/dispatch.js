@@ -8,7 +8,10 @@
 	var cfg = window.DISPATCH || {};
 	// The words people see, translated like the theme's PHP (wp-i18n is loaded first).
 	var __ = window.wp && wp.i18n ? wp.i18n.__ : function (s) { return s; };
-	var sprintf = window.wp && wp.i18n ? wp.i18n.sprintf : function (s, a) { return s.replace('%d', a); };
+	var sprintf = window.wp && wp.i18n ? wp.i18n.sprintf : function (s) {
+		var args = Array.prototype.slice.call(arguments, 1), i = 0;
+		return s.replace(/%(?:(\d+)\$)?[sd]/g, function (m, n) { return String(args[n ? n - 1 : i++]); });
+	};
 
 	/** Calls one Dispatch tool. Resolves with its result; rejects with {code, message}. */
 	function run(tool, input, readonly) {
@@ -34,16 +37,21 @@
 		});
 	}
 
-	/** Turns a form into a tool's input: empty fields are left out, data-list fields become lists. */
+	/**
+	 * Turns a form into a tool's input: empty fields are left out (data-blank ones go as "", to clear a value),
+	 * data-list fields become lists, and a name like fields[Rarity] goes into an object (DSP-252).
+	 */
 	function inputOf(form) {
 		var input = JSON.parse(form.getAttribute('data-fixed') || '{}');
 		Array.prototype.forEach.call(form.elements, function (el) {
-			if (!el.name || el.disabled || el.type === 'submit') { return; }
+			if (!el.name || el.disabled || el.type === 'submit' || el.type === 'file') { return; }
 			if (el.type === 'checkbox') { if (el.checked) { input[el.name] = true; } return; }
 			var v = el.value.trim();
-			if (v === '') { return; }
+			if (v === '' && !el.hasAttribute('data-blank')) { return; }
 			if (el.hasAttribute('data-list')) { v = v.split(',').map(function (s) { return s.trim(); }).filter(Boolean); }
 			if (el.hasAttribute('data-number')) { v = parseInt(v, 10); }
+			var m = el.name.match(/^([a-z_]+)\[(.+)\]$/);
+			if (m) { input[m[1]] = input[m[1]] || {}; input[m[1]][m[2]] = v; return; }
 			input[el.name] = v;
 		});
 		return input;
@@ -58,7 +66,7 @@
 	function done(form, result) {
 		var to = form && form.getAttribute('data-then');
 		if (to) {
-			location.href = to.replace('{key}', result.key || '').replace('{slug}', result.slug || '');
+			location.href = to.replace('{key}', result.key || '').replace('{slug}', result.slug || '').replace('{id}', result.id || '');
 		} else {
 			location.reload();
 		}
@@ -590,6 +598,290 @@
 			assets.addEventListener('touchend', function (e) { cancel(); if (held) { e.preventDefault(); held = false; } });
 			assets.addEventListener('touchcancel', cancel);
 			assets.addEventListener('contextmenu', function (e) { if (held || hold) { e.preventDefault(); } });
+		}
+	}
+
+	// Records (DSP-252): the table sorts by a column, filters by words, status and any field, and shows the columns
+	// chosen, all in the browser and remembered per project; the owner's settings form (DSP-253).
+	var recs = document.querySelector('.records[data-project]');
+	if (recs) {
+		var rproject = recs.getAttribute('data-project');
+		var rstore = function (name, value) {
+			try {
+				if (value === undefined) { return JSON.parse(localStorage.getItem('dispatch-records-' + name + '-' + rproject) || 'null'); }
+				localStorage.setItem('dispatch-records-' + name + '-' + rproject, JSON.stringify(value));
+			} catch (err) { /* private windows: forget it */ }
+			return null;
+		};
+		var rdata = JSON.parse(recs.querySelector('.recorddata').textContent);
+		var rfields = {};
+		rdata.fields.forEach(function (f) { rfields[f.slug] = f; });
+		var rby = {};
+		rdata.records.forEach(function (r) { rby[r.id] = r; });
+		var tbody = recs.querySelector('.recordtable tbody');
+		var rows = tbody ? Array.prototype.slice.call(tbody.querySelectorAll('tr')) : [];
+		var rstate = Object.assign({ q: '', status: '', sort: 'number', desc: false, filters: {}, cols: null }, rstore('state') || {});
+
+		var numOf = function (r, slug) {
+			var f = rfields[slug], v = (r.fields || {})[slug];
+			if (v === undefined || v === null || v === '') { return null; }
+			if (f.type === 'number') { return parseFloat(v); }
+			if (f.type === 'choice') { return f.choices.indexOf(v); }
+			if (f.type === 'yesno') { return v === 'Yes' ? 1 : 0; }
+			if (f.type === 'date') { return parseInt(String(v).replace(/-/g, '').padEnd(8, '0'), 10); }
+			return null;
+		};
+		var keyOf = function (row, r) {
+			if (rstate.sort === 'number') { return parseInt(r.id.slice(1), 10); }
+			if (rstate.sort === 'title') { return r.title.toLowerCase(); }
+			if (rstate.sort === 'status') { return rdata.statuses.indexOf(r.status); }
+			if (rstate.sort === 'files') { return parseInt(row.getAttribute('data-files'), 10) || null; }
+			var f = rfields[rstate.sort];
+			if (!f) { return null; }
+			var n = numOf(r, f.slug);
+			if (n !== null) { return n; }
+			var v = (r.fields || {})[f.slug];
+			return v === undefined || v === '' ? null : String(v).toLowerCase();
+		};
+		var passes = function (r) {
+			if (rstate.status && r.status !== rstate.status) { return false; }
+			if (rstate.q) {
+				var hay = (r.id + ' ' + r.title + ' ' + Object.keys(r.fields || {}).map(function (k) { return r.fields[k]; }).join(' ')).toLowerCase();
+				if (rstate.q.toLowerCase().split(/\s+/).some(function (w) { return w && hay.indexOf(w) < 0; })) { return false; }
+			}
+			return Object.keys(rstate.filters).every(function (slug) {
+				var want = rstate.filters[slug], f = rfields[slug];
+				if (!f || !want) { return true; }
+				var v = (r.fields || {})[slug], empty = v === undefined || v === null || v === '';
+				if (want.op === 'empty') { return empty; }
+				if (want.op === 'set') { return !empty; }
+				if (f.type === 'choice') {
+					if (empty) { return false; }
+					var at = f.choices.indexOf(v);
+					return want.op === '=' ? at === want.at : at >= want.at;
+				}
+				if (f.type === 'yesno') { return v === want.value; }
+				if (f.type === 'number' || f.type === 'date') {
+					if (empty) { return false; }
+					var n = numOf(r, slug);
+					var bound = function (s) { return f.type === 'number' ? parseFloat(String(s).replace(/[,$£€\s]/g, '')) : parseInt(String(s).replace(/-/g, '').padEnd(8, '0'), 10); };
+					if (want.min !== '' && want.min !== undefined && n < bound(want.min)) { return false; }
+					if (want.max !== '' && want.max !== undefined) {
+						var hi = f.type === 'date' ? parseInt(String(want.max).replace(/-/g, '').padEnd(8, '9'), 10) : bound(want.max);
+						if (n > hi) { return false; }
+					}
+					return true;
+				}
+				return !empty && String(v).toLowerCase().indexOf(String(want.value).toLowerCase()) >= 0;
+			});
+		};
+		var draw = function () {
+			var shown = 0;
+			var sorted = rows.slice().sort(function (a, b) {
+				var ra = rby[a.getAttribute('data-id')], rb = rby[b.getAttribute('data-id')];
+				var ka = keyOf(a, ra), kb = keyOf(b, rb);
+				if (ka === null && kb === null) { return parseInt(ra.id.slice(1), 10) - parseInt(rb.id.slice(1), 10); }
+				if (ka === null) { return 1; }
+				if (kb === null) { return -1; }
+				var c = ka < kb ? -1 : (ka > kb ? 1 : 0);
+				return (rstate.desc ? -c : c) || parseInt(ra.id.slice(1), 10) - parseInt(rb.id.slice(1), 10);
+			});
+			sorted.forEach(function (row) {
+				var ok = passes(rby[row.getAttribute('data-id')]);
+				row.hidden = !ok;
+				if (ok) { shown++; }
+				tbody.appendChild(row);
+			});
+			var count = recs.querySelector('.shown');
+			var total = count.getAttribute('data-total');
+			count.textContent = shown === +total ? total : sprintf(/* translators: 1: how many are shown, 2: how many there are */ __('%1$s of %2$s', 'dispatch-theme'), shown, total);
+			var none = recs.querySelector('.nomatch');
+			if (none) { none.hidden = shown > 0 || !rows.length; }
+			recs.querySelectorAll('.recordtable th[data-sort]').forEach(function (th) {
+				var on = th.getAttribute('data-sort') === rstate.sort;
+				th.setAttribute('aria-sort', on ? (rstate.desc ? 'descending' : 'ascending') : 'none');
+			});
+			recs.querySelectorAll('.statuschips .chip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-status') === rstate.status); });
+			var n = Object.keys(rstate.filters).filter(function (k) { return rstate.filters[k]; }).length;
+			var nf = recs.querySelector('.nfilters');
+			if (nf) { nf.textContent = n ? '(' + n + ')' : ''; }
+			if (rstate.cols) {
+				recs.querySelectorAll('[data-col]').forEach(function (el) { el.hidden = rstate.cols.indexOf(el.getAttribute('data-col')) < 0; });
+				recs.querySelectorAll('.recordcolumns input').forEach(function (box) { box.checked = rstate.cols.indexOf(box.value) >= 0; });
+			}
+			rstore('state', rstate);
+		};
+		recs.querySelectorAll('.recordtable th[data-sort] button').forEach(function (b) {
+			b.addEventListener('click', function () {
+				var by = b.parentNode.getAttribute('data-sort');
+				rstate.desc = rstate.sort === by ? !rstate.desc : false;
+				rstate.sort = by;
+				draw();
+			});
+		});
+		var search = recs.querySelector('.recordsearch');
+		search.value = rstate.q;
+		search.addEventListener('input', function () { rstate.q = search.value.trim(); draw(); });
+		recs.querySelectorAll('.statuschips .chip').forEach(function (c) {
+			c.addEventListener('click', function () { rstate.status = c.getAttribute('data-status'); draw(); });
+		});
+		recs.querySelectorAll('.recordfilters label[data-field]').forEach(function (label) {
+			var slug = label.getAttribute('data-field'), type = label.getAttribute('data-type');
+			var inputs = label.querySelectorAll('.ff');
+			var have = rstate.filters[slug];
+			var read = function () {
+				if (type === 'number' || type === 'date') {
+					var min = inputs[0].value.trim(), max = inputs[1].value.trim();
+					return min || max ? { min: min, max: max } : null;
+				}
+				var v = inputs[0].value;
+				if (!v) { return null; }
+				if (v === 'empty' || v === 'set') { return { op: v }; }
+				if (type === 'choice') { return { op: v[0] === '>' ? '>=' : '=', at: parseInt(v.slice(1), 10) }; }
+				if (type === 'yesno') { return { op: '=', value: v.slice(1) }; }
+				return { op: '~', value: v.trim() };
+			};
+			if (have) { // put back what was remembered
+				if (type === 'number' || type === 'date') { inputs[0].value = have.min || ''; inputs[1].value = have.max || ''; }
+				else if (have.op === 'empty' || have.op === 'set') { inputs[0].value = have.op; }
+				else if (type === 'choice') { inputs[0].value = (have.op === '>=' ? '>' : '=') + have.at; }
+				else if (type === 'yesno') { inputs[0].value = '=' + have.value; }
+				else { inputs[0].value = have.value; }
+			}
+			Array.prototype.forEach.call(inputs, function (el) {
+				el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () { rstate.filters[slug] = read(); draw(); });
+			});
+		});
+		var clear = recs.querySelector('.clearfilters');
+		if (clear) {
+			clear.addEventListener('click', function () {
+				rstate.filters = {};
+				recs.querySelectorAll('.recordfilters .ff').forEach(function (el) { el.value = ''; });
+				draw();
+			});
+		}
+		recs.querySelectorAll('.recordcolumns input').forEach(function (box) {
+			box.addEventListener('change', function () {
+				rstate.cols = Array.prototype.map.call(recs.querySelectorAll('.recordcolumns input:checked'), function (b) { return b.value; });
+				draw();
+			});
+		});
+		if (rows.length) { draw(); }
+
+		// The owner's settings: the type, statuses, tracking and fields, sent as update_project's records.
+		var sform = recs.querySelector('.settingsform');
+		if (sform) {
+			sform.addEventListener('submit', function (e) {
+				e.preventDefault();
+				var fields = [];
+				sform.querySelectorAll('.fieldtable tbody tr').forEach(function (tr) {
+					var was = tr.getAttribute('data-was'), label = tr.querySelector('.flabel').value.trim();
+					var gone = tr.querySelector('.fremove'), type = tr.querySelector('.ftype').value;
+					var choices = tr.querySelector('.fchoices').value.trim();
+					if (was && gone && gone.checked) { fields.push({ label: was, remove: true }); return; }
+					if (!was && !label) { return; }
+					var f = { label: was || label, type: type };
+					if (was && label && label !== was) { f.rename = label; }
+					if (type === 'choice') { f.choices = choices; }
+					fields.push(f);
+				});
+				var records = {
+					type: sform.elements.type.value.trim() || 'Record',
+					statuses: sform.elements.statuses.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean),
+					tracking: sform.elements.tracking.checked,
+					fields: fields
+				};
+				var button = sform.querySelector('[type=submit]');
+				button.disabled = true;
+				run('update_project', { project: sform.getAttribute('data-project'), records: records }).then(function () { location.reload(); }, function (err) {
+					showError(sform, err.message);
+					button.disabled = false;
+				});
+			});
+		}
+	}
+
+	// A record's page (DSP-252): its status saved as it is picked, photos and files sent one at a time with progress,
+	// and the photos opened full size, one after another (arrows, a swipe on a phone).
+	var rec = document.querySelector('.record[data-record]');
+	if (rec) {
+		var recIn = { project: rec.getAttribute('data-project'), id: rec.getAttribute('data-record') };
+		var pick = rec.querySelector('select[data-autosave=status]');
+		if (pick) {
+			pick.addEventListener('change', function () {
+				pick.disabled = true;
+				run('record', Object.assign({ status: pick.value }, recIn)).then(function () { pick.disabled = false; }, function (err) {
+					var box = rec.querySelector('.statuserror');
+					box.textContent = err.message;
+					box.hidden = false;
+					pick.disabled = false;
+				});
+			});
+		}
+		var up = rec.querySelector('.uploader');
+		if (up) {
+			up.querySelectorAll('input[type=file]').forEach(function (input) {
+				input.addEventListener('change', function () {
+					var files = Array.prototype.slice.call(input.files);
+					if (!files.length) { return; }
+					var said = up.querySelector('.progress'), err = up.querySelector('.error');
+					err.hidden = true;
+					up.querySelectorAll('input[type=file]').forEach(function (i) { i.disabled = true; });
+					var i = 0;
+					var next = function () {
+						if (i >= files.length) { location.reload(); return; }
+						said.textContent = sprintf(/* translators: 1: which file is being sent, 2: how many in all */ __('Sending %1$s of %2$s…', 'dispatch-theme'), i + 1, files.length);
+						var body = new FormData();
+						body.append('project', recIn.project);
+						body.append('record', recIn.id);
+						body.append('file', files[i]);
+						fetch(up.getAttribute('data-rest'), { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': cfg.nonce }, body: body }).then(function (r) {
+							return r.json().catch(function () { return {}; }).then(function (b) {
+								if (!r.ok) { throw { message: b.message || sprintf(__('The server answered %d.', 'dispatch-theme'), r.status) }; }
+								i++;
+								next();
+							});
+						}).catch(function (e) {
+							err.textContent = files[i].name + ': ' + (e.message || __("Couldn't reach the server. Check the connection and try again.", 'dispatch-theme')) + (i ? ' ' + sprintf(/* translators: %d: how many files were kept before the one that failed */ __('%d sent before it are kept.', 'dispatch-theme'), i) : '');
+							err.hidden = false;
+							said.textContent = '';
+							up.querySelectorAll('input[type=file]').forEach(function (x) { x.disabled = false; });
+							if (i) { setTimeout(function () { location.reload(); }, 4000); }
+						});
+					};
+					next();
+				});
+			});
+		}
+		var lb = document.querySelector('dialog.lightbox');
+		var shots = Array.prototype.slice.call(rec.querySelectorAll('.thumbs a[data-full]'));
+		if (lb && lb.showModal && shots.length) {
+			var at = 0;
+			var show = function (n) {
+				at = (n + shots.length) % shots.length;
+				lb.querySelector('img').src = shots[at].getAttribute('data-full');
+				lb.querySelector('.lbname').textContent = shots[at].getAttribute('title') + ' · ' + (at + 1) + ' / ' + shots.length;
+			};
+			shots.forEach(function (a, n) {
+				a.addEventListener('click', function (e) { e.preventDefault(); show(n); lb.showModal(); });
+			});
+			lb.querySelector('.lbprev').addEventListener('click', function () { show(at - 1); });
+			lb.querySelector('.lbnext').addEventListener('click', function () { show(at + 1); });
+			lb.querySelector('.lbclose').addEventListener('click', function () { lb.close(); });
+			lb.addEventListener('click', function (e) { if (e.target === lb) { lb.close(); } });
+			document.addEventListener('keydown', function (e) {
+				if (!lb.open) { return; }
+				if (e.key === 'ArrowLeft') { show(at - 1); }
+				if (e.key === 'ArrowRight') { show(at + 1); }
+			});
+			var x0 = null;
+			lb.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+			lb.addEventListener('touchend', function (e) {
+				if (x0 === null) { return; }
+				var dx = e.changedTouches[0].clientX - x0;
+				if (Math.abs(dx) > 40) { show(at + (dx < 0 ? 1 : -1)); }
+				x0 = null;
+			});
 		}
 	}
 
