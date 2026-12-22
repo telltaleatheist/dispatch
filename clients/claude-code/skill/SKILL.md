@@ -116,8 +116,8 @@ else changes it, and never on their own.
 Start a subagent only when the person's workflow uses them (said in the project's `rules` doc or in the
 conversation); otherwise work inline or through the person's dev sessions. Subagents use up the person's usage
 faster. A subagent keeps track exactly like a dev (`whoami`, `check_out`, `log_work`, `check_in`, closing its own
-work only where the project lets it) and passes `helper` with the name its lead gave it (like `dev 1`) on **every** Dispatch call, never
-`agent` (refused). The token hook refuses a subagent's call without `helper` once, naming one. The lead closes its helper's story only
+work only where the project lets it) and passes two names on **every** Dispatch call: `agent`, its lead's
+agent name, and `helper`, the name its lead gave it (like `dev 1`). The token hook refuses a subagent's call that lacks one, saying what to pass. The lead closes its helper's story only
 when the hook measured the helper's tokens from the subagent's transcript. A lead may hold its own card while its helpers
 build and it reviews: their work and its reviews count once, on their own stories, never again on the card. Details in `devs.md`.
 

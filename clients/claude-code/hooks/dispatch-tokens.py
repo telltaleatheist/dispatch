@@ -1422,8 +1422,8 @@ def auto_review_closed(r, who, path, helper):
          tests=test_runs(calls, test_commands_of(r["key"])))
 
 
-SUBAGENTS = ('A subagent you start for Dispatch work passes helper: "<the name you give it>" on every Dispatch call, '
-             'never agent; its work is recorded as yours / its name, and you review and close it.')
+SUBAGENTS = ('A subagent you start for Dispatch work passes agent: "<your agent name>" and helper: "<the name you give '
+             'it>" on every Dispatch call; its work is recorded as yours / its name, and you review and close it.')
 LESSONS = ("A lesson you want kept goes to Dispatch: a memory (the owner reviews them), a note, a decision or the story's "
            "what we know. The project's CLAUDE.md and core memory change only when the owner asks.")  # DSP-171
 
@@ -1487,8 +1487,10 @@ def deny(reason):
 
 def pre_tool_use(event):
     """Before a Dispatch call (DSP-101, DSP-160, DSP-163). It never changes the call. A subagent's call (Claude Code
-    puts its agent_id on the hook input) with no helper is refused once, naming the helper to pass, so its work is
-    recorded as the session's helper; its first call with helper carries the project's core memory (core_memory_once).
+    puts its agent_id on the hook input) with no helper is refused once, naming the helper to pass, and so is one whose
+    agent isn't the session's name where DISPATCH_AGENT is unset (DSP-256: Dispatch would go by the key's name, and
+    refuse the tokens this hook sends under the session's), so its work is recorded as the session's helper; its first
+    call that passes carries the project's core memory (core_memory_once).
     A session's call with no agent, where DISPATCH_AGENT is unset and the hook knows
     the session's name, is refused, naming the agent to pass: Claude Code's MCP calls are stateless (protocol
     2026-07-28, no Mcp-Session-Id), so Dispatch can't remember a name between calls and each call carries it. A name a
@@ -1500,15 +1502,19 @@ def pre_tool_use(event):
     if not dispatch_tool(event.get("tool_name")) or not isinstance(inp, dict):
         return
     if event.get("agent_id"):
-        if isinstance(inp.get("helper"), str) and inp["helper"].strip():
+        session = given_name() or session_name(event)[0]
+        told = clean_name(inp.get("agent")) if isinstance(inp.get("agent"), str) else ""
+        lead = "" if given_name() else session  # the header names the session; without it, only the call can
+        helper = helper_of(event)
+        if helper and (not lead or told.lower() == lead.lower()):
             if dispatch_tool(event.get("tool_name")) == "get_story":
                 note_read(event, inp)
             return core_memory_once(event, inp)
-        session = given_name() or session_name(event)[0]
-        helper = subagent_helper(event, inp, session)
-        return deny(f'you are a subagent of {session or "this session"}, so pass helper: "{helper}" (or the name your '
-                    'lead gave you) on this and every Dispatch call, and leave agent out. Send this call again with '
-                    'it; your work is then recorded as your lead\'s helper.')
+        both = f'agent: "{lead}" (your lead) and ' if lead else ""
+        helper = f'"{helper}"' if helper else f'"{subagent_helper(event, inp, session)}" (or the name your lead gave you)'
+        return deny(f'you are a subagent of {session or "this session"}, so pass {both}helper: {helper} on this and '
+                    f'every Dispatch call{"" if lead else ", and leave agent out"}. Send this call again with '
+                    f'{"both" if lead else "it"}; your work is then recorded as your lead\'s helper.')
     if dispatch_tool(event.get("tool_name")) == "get_story":
         note_read(event, inp)
     if given_name():

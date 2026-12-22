@@ -386,13 +386,14 @@ story out right when you start, check it in whenever you stop, and check it in a
   workflow uses them, said for the project or in the conversation; they use up usage faster. A helper keeps track
   exactly like a dev, and since it shares its lead's connection, every tool takes `helper`: the name its lead gave it,
   1 to 40 letters, digits, spaces or dashes. The call is recorded as "<session's name> / <helper>", like
-  `dispatch lead / dev 1`. The lead's brief says the name, and the helper puts it on every call; it checks out, logs
+  `dispatch lead / dev 1`. The lead's brief says the name, and the helper puts it, with its lead's name as `agent`, on every call; it checks out, logs
   and checks in under that name, and the lead, under its own name, reviews and moves the work to Done (to the review
   rule they are different agents). Two helpers working at once need different names. Leave `helper` out when you
-  aren't one. A helper passes `helper`, never `agent`: the session's header wins over `agent`, so a call whose
-  `agent` isn't the session's name and has no `helper` is refused (DSP-160). The Dispatch hook never changes a call
-  (auto mode refuses a call a hook rewrote, DSP-163): it refuses once a subagent's call that has no `helper` (Claude
-  Code marks a subagent's calls with its agent id), naming the helper to pass: the `agent` it passed, or "sub " and
+  aren't one. A helper passes both: its lead's agent name as `agent` and its own as `helper`. Without `agent`, a
+  session that sends no X-Dispatch-Agent header has the work recorded under its key's name and the tokens lost
+  (DSP-256); with the header, a call whose `agent` isn't the session's name and has no `helper` is refused (DSP-160). The Dispatch hook never changes a call
+  (auto mode refuses a call a hook rewrote, DSP-163): it refuses a subagent's call that lacks either (Claude
+  Code marks a subagent's calls with its agent id), naming what to pass; for `helper`, the `agent` it passed, or "sub " and
   the start of that id. Where review by another agent is on, a helper's name alone could be typed by the session itself,
   so the session's move of its helper's story to Done counts as a review only when Dispatch has tokens for it that the
   hook read from the subagent's own transcript; otherwise it is marked self-reviewed, as is a session's helper closing

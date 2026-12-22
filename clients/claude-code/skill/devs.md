@@ -57,12 +57,12 @@ Part of the Dispatch skill. SKILL.md, beside this file, has the rules; this is t
   conversation. Otherwise work inline, or through the person's dev sessions. Subagents use up the person's usage
   faster.
 - **A subagent keeps track exactly like a dev:** `whoami`, `check_out`, `log_work`, `check_in`, closing its
-  own work only where the project lets it. It shares its lead's connection, so every Dispatch call it makes carries `helper` with the name its
+  own work only where the project lets it. It shares its lead's connection, so every Dispatch call it makes carries `agent`, its lead's agent name, and `helper`, the name its
   lead gave it (1 to 40 letters, digits, spaces or dashes, like `dev 1`; two at once get different names), recorded
   as "<session's name> / <helper>", like `dispatch lead / dev 1`. Without it, its work lands under the lead's name
-  and the lead can't review it. The lead's brief says the name, and tells it to pass `helper`, never `agent`
-  (a name passed as `agent` is refused, since the session's header wins). The Dispatch hook refuses a subagent's
-  call that has no `helper` once, naming the one to pass: the `agent` it passed, or "sub " and the start of its agent
+  and the lead can't review it. The lead's brief says both names. Without `agent`, a session that sends no name header has its helper's work
+  recorded under the agent key's name, and its tokens are lost. The Dispatch hook refuses a subagent's
+  call that lacks either, naming what to pass; for `helper`, the `agent` it passed, or "sub " and the start of its agent
   id. It never changes the call itself, which auto mode would refuse. The lead reviews under its
   own name, without `helper`. The token hook counts a helper's stretch from its own transcript, and marks it so.
 - **The lead closes its helper's story only on that evidence.** Where review by another agent is on, the session
