@@ -57,7 +57,7 @@ class Test_Briefing_Calibration extends Dispatch_TestCase {
 		$this->assertCount( 150, $only['calibration']['stories'] );
 	}
 
-	/** One that was slow to work out is kept for an hour and given to the next session; a quick one never is (DSP-257). */
+	/** One that was slow to work out is kept for a day and given to the next session; a quick one never is (DSP-257). */
 	public function test_a_slow_summary_is_kept_and_a_quick_one_is_not() {
 		$kept = Calibration::kept_as( (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'APP'" ) );
 		$this->assertSame( 150, $this->briefing( array( 'full' => true ) )['calibration']['timed'] );

@@ -200,7 +200,15 @@ final class WallClock {
 		if ( count( $need ) <= self::ONE_BY_ONE ) {
 			return; // busy() reads each as it is asked for
 		}
-		foreach ( self::spans( self::status_rows( self::ids( array_column( Db::rows( "SELECT DISTINCT object_id FROM {history} WHERE object_type = 'story' AND field = 'status'" ), 'object_id' ) ) ) ) as $s ) {
+		$ids = array();
+		foreach ( array_chunk( array_keys( $need ), 500 ) as $some ) { // by name alone: another user's agent of the same name only adds a story or two
+			$names = array_values( array_unique( array_map( fn( $w ) => explode( '|', $w, 2 )[1], $some ) ) );
+			$in    = implode( ',', array_fill( 0, count( $names ), '%s' ) );
+			foreach ( Db::rows( "SELECT DISTINCT object_id FROM {history} WHERE object_type = 'story' AND field = 'status' AND agent IN ($in) AND new_value = 'active'", ...$names ) as $r ) {
+				$ids[] = $r['object_id'];
+			}
+		}
+		foreach ( self::spans( self::status_rows( self::ids( $ids ) ) ) as $s ) {
 			if ( isset( $need[ $s[3] ] ) ) {
 				$need[ $s[3] ][] = array( $s[0], $s[1], $s[2] );
 			}

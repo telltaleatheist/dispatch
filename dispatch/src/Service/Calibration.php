@@ -29,10 +29,11 @@ final class Calibration {
 	const HINDSIGHT_MIN = 15;
 	/** How far an epic's or type's estimates must miss, either way, before triage mentions it (DSP-140). */
 	const HINT_AT = 1.3;
-	/** A briefing's calibration that takes this long to work out is kept for an hour (for_briefing). */
+	/** A briefing's calibration that takes this long to work out is kept for a day (for_briefing). */
 	const SLOW_SECONDS = 3;
 
-	public static function get( Actor $actor, string $project_key ): array {
+	/** $brief: only what summary() keeps, leaving out the figures that read the whole project's history again. */
+	public static function get( Actor $actor, string $project_key, bool $brief = false ): array {
 		$actor->must( Roles::READ, 'see calibration' );
 		$project = Projects::row( $actor, $project_key );
 		[ 'stories' => $stories, 'timed' => $timed, 'enough' => $enough, 'curve' => $curve, 'sizes' => $sizes, 'hindsight' => $hindsight, 'forecast' => $forecast ] = self::figures( (int) $project['id'], $project['pkey'] );
@@ -42,7 +43,7 @@ final class Calibration {
 				$picks[] = array( 'points' => $p ) + $r;
 			}
 		}
-		return array(
+		$out = array(
 			'project' => $project['pkey'],
 			'timed'   => count( $timed ),
 			'note'    => $enough
@@ -60,12 +61,17 @@ final class Calibration {
 			// DSP-133: the work changed (re-scoped) apart from the size judged badly (mis-estimated).
 			'rescoped'     => count( array_filter( $stories, fn( $s ) => $s['rescoped'] ) ),
 			'misestimated' => $enough ? self::misestimated( $timed ) : null,
+			'overhead' => self::overhead( (int) $project['id'] ),
+			'waiting' => self::waiting( (int) $project['id'] ),
+		);
+		if ( $brief ) {
+			return $out;
+		}
+		return $out + array(
 			'curve'   => $curve,
 			'tokens'  => self::tokens( (int) $project['id'] ),
-			'overhead' => self::overhead( (int) $project['id'] ),
 			'reviews' => self::reviews( (int) $project['id'] ),
 			'tests'   => TestRuns::by_type( (int) $project['id'] ), // DSP-120
-			'waiting' => self::waiting( (int) $project['id'] ),
 			// DSP-130: every agent's work and waiting intervals on the project, overlap counted once.
 			'wall_clock' => array( 'minutes' => WallClock::project( (int) $project['id'] ) ),
 			// DSP-131: what is done and left in the project's measured-size unit, the rate, finish and burndown.
@@ -161,7 +167,7 @@ final class Calibration {
 
 	/**
 	 * The full briefing's calibration: summary(), worked out afresh unless that took SLOW_SECONDS or more, when it is
-	 * kept for an hour. Thousands of finished stories take half a minute, and every session starting asks (DSP-257).
+	 * kept for a day. Thousands of finished stories take half a minute, and every session starting asks (DSP-257).
 	 */
 	public static function for_briefing( Actor $actor, string $key ): array {
 		$actor->must( Roles::READ, 'see calibration' );
@@ -171,9 +177,9 @@ final class Calibration {
 			return $kept;
 		}
 		$began = microtime( true );
-		$out   = self::summary( self::get( $actor, $key ) );
+		$out   = self::summary( self::get( $actor, $key, true ) );
 		if ( microtime( true ) - $began >= self::SLOW_SECONDS ) {
-			set_transient( $cache, $out, HOUR_IN_SECONDS );
+			set_transient( $cache, $out, DAY_IN_SECONDS );
 		}
 		return $out;
 	}
