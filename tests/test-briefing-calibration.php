@@ -56,4 +56,16 @@ class Test_Briefing_Calibration extends Dispatch_TestCase {
 		$this->assertSame( wp_json_encode( $whole ), wp_json_encode( $only['calibration'] ), 'only: calibration gives all of it.' );
 		$this->assertCount( 150, $only['calibration']['stories'] );
 	}
+
+	/** One that was slow to work out is kept for an hour and given to the next session; a quick one never is (DSP-257). */
+	public function test_a_slow_summary_is_kept_and_a_quick_one_is_not() {
+		$kept = Calibration::kept_as( (int) Db::value( "SELECT id FROM {projects} WHERE pkey = 'APP'" ) );
+		$this->assertSame( 150, $this->briefing( array( 'full' => true ) )['calibration']['timed'] );
+		$this->assertFalse( get_transient( $kept ) );
+		set_transient( $kept, array( 'timed' => 7 ), HOUR_IN_SECONDS );
+		$this->assertSame( 7, $this->briefing( array( 'full' => true ) )['calibration']['timed'] );
+		$this->assertSame( 150, $this->briefing( array( 'only' => 'calibration' ) )['calibration']['timed'], 'Asked for whole, it is worked out.' );
+		$this->expectException( \Dispatch\Error::class );
+		Calibration::for_briefing( $this->lead, 'NOPE' );
+	}
 }

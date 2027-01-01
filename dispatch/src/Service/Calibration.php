@@ -29,6 +29,8 @@ final class Calibration {
 	const HINDSIGHT_MIN = 15;
 	/** How far an epic's or type's estimates must miss, either way, before triage mentions it (DSP-140). */
 	const HINT_AT = 1.3;
+	/** A briefing's calibration that takes this long to work out is kept for an hour (for_briefing). */
+	const SLOW_SECONDS = 3;
 
 	public static function get( Actor $actor, string $project_key ): array {
 		$actor->must( Roles::READ, 'see calibration' );
@@ -155,6 +157,30 @@ final class Calibration {
 			$out['bias'] = array_intersect_key( $out['bias'], array_flip( array( 'stories', 'overall', 'by_type', 'by_epic', 'lines' ) ) );
 		}
 		return $out + array( 'whole' => 'get_briefing(project, only: calibration) gives all of it: every timed story, by_hindsight, the curve, tokens, reviews, tests and wall_clock.' );
+	}
+
+	/**
+	 * The full briefing's calibration: summary(), worked out afresh unless that took SLOW_SECONDS or more, when it is
+	 * kept for an hour. Thousands of finished stories take half a minute, and every session starting asks (DSP-257).
+	 */
+	public static function for_briefing( Actor $actor, string $key ): array {
+		$actor->must( Roles::READ, 'see calibration' );
+		$cache = self::kept_as( (int) Projects::row( $actor, $key )['id'] );
+		$kept  = get_transient( $cache );
+		if ( is_array( $kept ) ) {
+			return $kept;
+		}
+		$began = microtime( true );
+		$out   = self::summary( self::get( $actor, $key ) );
+		if ( microtime( true ) - $began >= self::SLOW_SECONDS ) {
+			set_transient( $cache, $out, HOUR_IN_SECONDS );
+		}
+		return $out;
+	}
+
+	/** The transient a project's slow summary is kept in. */
+	public static function kept_as( int $project_id ): string {
+		return "dispatch_calibration_$project_id";
 	}
 
 	/**

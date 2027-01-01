@@ -128,6 +128,36 @@ class Test_Test_Waits extends Dispatch_TestCase {
 		$this->assertSame( array( 200, 100 ), array( $paused_at_claim['build_minutes'], $paused_at_claim['waiting_on_tests_minutes'] ), 'Paused the moment it was claimed.' );
 	}
 
+	/** Past a few agents their stretches come from one read of the history, the same as each agent's own (DSP-257). */
+	public function test_many_agents_are_read_at_once_and_the_same() {
+		global $wpdb;
+		$whos = array();
+		for ( $i = 1; $i <= WallClock::ONE_BY_ONE + 3; $i++ ) {
+			$dev = new Actor( $this->omar->user_id, "dev $i" );
+			$key = $this->story( "Story $i" );
+			Workflow::check_out( $dev, $key );
+			if ( $i % 2 ) {
+				$this->finish( $dev, $key, time() + 60 * $i );
+			}
+			$whos[] = WallClock::who( $dev->user_id, "dev $i" );
+		}
+		$whos[] = WallClock::who( 1, 'never worked' );
+		$each   = array();
+		foreach ( $whos as $who ) {
+			WallClock::busy( $who, $each );
+		}
+		$all    = array();
+		$before = $wpdb->num_queries;
+		WallClock::read_busy( $whos, $all );
+		$this->assertSame( 3, $wpdb->num_queries - $before, 'The stories, their history and the reviews: no query per agent.' );
+		$this->assertNotEmpty( $all[ $whos[0] ] );
+		$this->assertEquals( $each, $all );
+		foreach ( $whos as $who ) {
+			WallClock::busy( $who, $all );
+		}
+		$this->assertSame( 3, $wpdb->num_queries - $before, 'busy() asks for nothing read already.' );
+	}
+
 	public function test_union_minus_and_overlap() {
 		$this->assertSame( array( array( 0, 30 ), array( 40, 50 ) ), WallClock::union( array( array( 40, 50 ), array( 0, 10 ), array( 5, 30 ), array( 30, 30 ) ) ) );
 		$this->assertSame( array( array( 0, 10 ), array( 20, 25 ), array( 35, 40 ) ), WallClock::minus( array( array( 0, 40 ) ), array( array( 10, 20 ), array( 25, 35 ) ) ) );

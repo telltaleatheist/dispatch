@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Raise this when any table below, or a role in Roles, changes. */
-	const VERSION = 54;
+	const VERSION = 55;
 
 	const OPTION = 'dispatch_schema_version';
 
@@ -128,6 +128,7 @@ final class Schema {
 		// record_values start empty; projects.record_type, record_statuses and tracking are empty or 0 (a Record, the
 		// default statuses, not tracking); attachments.record_id and thumb are 0 and empty (every file is a story's).
 		Service\Records::carry_over_experiments();
+		// Version 55: the history table gets the field_agent index (DSP-257), for what one agent checked out.
 		// The roles ride on the same version: raise VERSION when they change too. Version 10: the member role is labeled
 		// "Dispatch user" and is the default role for new people (DSP-78).
 		Roles::install();
@@ -255,6 +256,7 @@ final class Schema {
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   KEY object (object_type,object_id),
+  KEY field_agent (object_type,field,agent,user_id),
   KEY project_created (project_id,created_at)
 ) $collate;",
 

@@ -27,6 +27,9 @@ use Dispatch\Db;
  */
 final class WallClock {
 
+	/** Up to this many agents, busy() reads each on its own; past it, read_busy() reads them all at once. */
+	const ONE_BY_ONE = 5;
+
 	/** The wall clock of each finished story among $story_ids that has one: story id => split, in whole minutes. */
 	public static function of( array $story_ids ): array {
 		$ids = self::ids( $story_ids );
@@ -39,7 +42,7 @@ final class WallClock {
 			return array();
 		}
 		$moves = array();
-		foreach ( Db::rows( "SELECT object_id, new_value, created_at, user_id, agent FROM {history} WHERE object_type = 'story' AND field = 'status' AND object_id IN ($in) ORDER BY id", ...$ids ) as $h ) {
+		foreach ( self::status_rows( $ids ) as $h ) {
 			$moves[ (int) $h['object_id'] ][] = array( self::time( $h['created_at'] ), (string) $h['new_value'], self::who( $h['user_id'], $h['agent'] ) );
 		}
 		$opened = array();
@@ -47,20 +50,31 @@ final class WallClock {
 			$opened[ (int) $r['story_id'] ][] = self::time( $r['opened_at'] );
 		}
 		$busy  = array(); // each agent's Active and review stretches, read once
+		$whos  = array();
+		foreach ( $moves as $list ) {
+			foreach ( $list as [ , $status, $who ] ) {
+				if ( 'active' === $status ) {
+					$whos[ $who ] = $who;
+				}
+			}
+		}
+		self::read_busy( array_values( $whos ), $busy );
 		$waits = TestRuns::waiting( $ids, $busy );
 		$out   = array();
 		foreach ( $stories as $s ) {
 			$id        = (int) $s['id'];
+			$from      = self::time( $s['first_claimed_at'] );
+			$to        = self::time( $s['closed_at'] );
 			$elsewhere = array();
 			$reviewing = array();
 			foreach ( $moves[ $id ] ?? array() as [ , $status, $who ] ) {
 				if ( 'active' === $status && ! isset( $elsewhere[ $who ] ) ) {
-					$other             = array_filter( self::busy( $who, $busy ), fn( $b ) => $b[2] !== $id );
+					$other             = array_filter( self::busy( $who, $busy ), fn( $b ) => $b[2] !== $id && $b[1] > $from && $b[0] < $to ); // split() looks no further than the story's own span
 					$elsewhere[ $who ] = self::union( array_map( fn( $b ) => array( $b[0], $b[1] ), $other ) );
 					$reviewing[ $who ] = self::union( array_map( fn( $b ) => array( $b[0], $b[1] ), array_filter( $other, fn( $b ) => 'review' === ( $b[3] ?? '' ) ) ) );
 				}
 			}
-			$out[ $id ] = self::split( self::time( $s['first_claimed_at'] ), self::time( $s['closed_at'] ), $moves[ $id ] ?? array(), $opened[ $id ] ?? array(), $waits[ $id ] ?? array(), $elsewhere, $reviewing );
+			$out[ $id ] = self::split( $from, $to, $moves[ $id ] ?? array(), $opened[ $id ] ?? array(), $waits[ $id ] ?? array(), $elsewhere, $reviewing );
 		}
 		return $out;
 	}
@@ -141,7 +155,7 @@ final class WallClock {
 	/** The intervals project() adds up, as one union. */
 	public static function project_intervals( int $project_id ): array {
 		$all = array();
-		foreach ( self::spans( Db::rows( "SELECT object_id, new_value, created_at, user_id, agent FROM {history} WHERE object_type = 'story' AND field = 'status' AND object_id IN (SELECT id FROM {stories} WHERE project_id = %d) ORDER BY id", $project_id ) ) as $s ) {
+		foreach ( self::spans( self::status_rows( self::ids( array_column( Db::rows( 'SELECT id FROM {stories} WHERE project_id = %d', $project_id ), 'id' ) ) ) ) as $s ) {
 			$all[] = array( $s[0], $s[1] );
 		}
 		foreach ( Db::rows( 'SELECT opened_at, closed_at FROM {reviews} WHERE project_id = %d', $project_id ) as $r ) {
@@ -164,12 +178,8 @@ final class WallClock {
 		}
 		[ $user_id, $agent ] = explode( '|', $who, 2 );
 		$out = array();
-		$rows = Db::rows(
-			"SELECT object_id, new_value, created_at, user_id, agent FROM {history} WHERE object_type = 'story' AND field = 'status' AND object_id IN
-				(SELECT object_id FROM {history} WHERE object_type = 'story' AND field = 'status' AND new_value = 'active' AND user_id = %d AND agent = %s) ORDER BY id",
-			(int) $user_id, $agent
-		);
-		foreach ( self::spans( $rows ) as $s ) {
+		$ids = self::ids( array_column( Db::rows( "SELECT DISTINCT object_id FROM {history} WHERE object_type = 'story' AND field = 'status' AND new_value = 'active' AND user_id = %d AND agent = %s", (int) $user_id, $agent ), 'object_id' ) );
+		foreach ( self::spans( self::status_rows( $ids ) ) as $s ) {
 			if ( $s[3] === $who ) {
 				$out[] = array( $s[0], $s[1], $s[2] );
 			}
@@ -180,8 +190,40 @@ final class WallClock {
 		return $memo[ $who ] = $out;
 	}
 
+	/**
+	 * busy() for many agents at once, into $memo: past a few, every agent's stretches come from one read of the status
+	 * history and one of the reviews. A project worked by thousands of short-lived helpers otherwise took a query each,
+	 * and one full briefing ran for hours (DSP-257).
+	 */
+	public static function read_busy( array $whos, array &$memo ): void {
+		$need = array_diff_key( array_fill_keys( $whos, array() ), $memo );
+		if ( count( $need ) <= self::ONE_BY_ONE ) {
+			return; // busy() reads each as it is asked for
+		}
+		foreach ( self::spans( self::status_rows( self::ids( array_column( Db::rows( "SELECT DISTINCT object_id FROM {history} WHERE object_type = 'story' AND field = 'status'" ), 'object_id' ) ) ) ) as $s ) {
+			if ( isset( $need[ $s[3] ] ) ) {
+				$need[ $s[3] ][] = array( $s[0], $s[1], $s[2] );
+			}
+		}
+		foreach ( Db::rows( 'SELECT story_id, user_id, agent, opened_at, closed_at FROM {reviews}' ) as $r ) {
+			$who = self::who( $r['user_id'], $r['agent'] );
+			if ( isset( $need[ $who ] ) ) {
+				$need[ $who ][] = array_merge( self::review_span( $r ), array( (int) $r['story_id'], 'review' ) );
+			}
+		}
+		$memo += $need;
+	}
+
+	/** These stories' status history, each story's in order, a batch of stories at a time so a big project fits in memory. */
+	private static function status_rows( array $story_ids ): \Generator {
+		foreach ( array_chunk( $story_ids, 500 ) as $ids ) {
+			$in = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+			yield from Db::rows( "SELECT object_id, new_value, created_at, user_id, agent FROM {history} WHERE object_type = 'story' AND field = 'status' AND object_id IN ($in) ORDER BY id", ...$ids );
+		}
+	}
+
 	/** The Active stretches in a set of status history rows (in order): [from, to, story id, who checked it out]. */
-	private static function spans( array $rows ): array {
+	private static function spans( iterable $rows ): array {
 		$open = array();
 		$out  = array();
 		foreach ( $rows as $h ) {

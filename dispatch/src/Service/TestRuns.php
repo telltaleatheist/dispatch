@@ -197,7 +197,9 @@ final class TestRuns {
 		}
 		$in  = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$out = array();
-		foreach ( Db::rows( "SELECT story_id, user_id, agent, ran_at, ended_at, seconds FROM {test_runs} WHERE story_id IN ($in) AND source <> 'hook'", ...$ids ) as $r ) {
+		$runs = Db::rows( "SELECT story_id, user_id, agent, ran_at, ended_at, seconds FROM {test_runs} WHERE story_id IN ($in) AND source <> 'hook'", ...$ids );
+		WallClock::read_busy( array_values( array_unique( array_map( fn( $r ) => WallClock::who( $r['user_id'], $r['agent'] ), $runs ) ) ), $busy );
+		foreach ( $runs as $r ) {
 			$from = WallClock::time( $r['ran_at'] );
 			$to   = $r['ended_at'] ? WallClock::time( $r['ended_at'] ) : $from + (int) $r['seconds'];
 			$own  = WallClock::union( array_map( fn( $b ) => array( $b[0], $b[1] ), WallClock::busy( WallClock::who( $r['user_id'], $r['agent'] ), $busy ) ) );

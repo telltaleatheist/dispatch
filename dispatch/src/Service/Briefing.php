@@ -165,7 +165,7 @@ final class Briefing {
 				$briefing['releases'] = $releases;
 			}
 			// How long each size really takes (DSP-42), summed up (DSP-182): only: calibration gives it whole.
-			$briefing['calibration'] = Calibration::summary( Calibration::get( $actor, $key ) );
+			$briefing['calibration'] = Calibration::for_briefing( $actor, $key );
 			// What the plan's week is worth in tokens (DSP-157), from the newest reading: site-wide, the same in every project.
 			$plan = Plan::latest( $actor );
 			if ( $plan ) {
